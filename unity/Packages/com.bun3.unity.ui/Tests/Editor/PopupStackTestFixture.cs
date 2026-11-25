@@ -86,6 +86,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         /// <summary>When true, also enables dim-click close (<see cref="Popup.CloseOnDimClick"/>).</summary>
         protected bool WithDimClick;
 
+        /// <summary>Post-open input grace period (seconds) given to factory-created popups.</summary>
+        protected float PostOpenDelay;
+
         [SetUp]
         public void SetUp()
         {
@@ -93,6 +96,7 @@ namespace Bun3.Unity.UI.Editor.Tests
             Released = new List<Popup>();
             PendingOpen = false;
             PendingClose = false;
+            PostOpenDelay = 0f;
             Stack = new PopupStack(CreatePopup, ReleasePopup);
         }
 
@@ -116,6 +120,12 @@ namespace Bun3.Unity.UI.Editor.Tests
                 popup.OpenSource = new UniTaskCompletionSource();
             if (PendingClose)
                 popup.CloseSource = new UniTaskCompletionSource();
+            if (PostOpenDelay > 0f)
+            {
+                var serialized = new UnityEditor.SerializedObject(popup);
+                serialized.FindProperty("_postOpenInteractionDelay").floatValue = PostOpenDelay;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             if (WithDim)
             {

@@ -5,6 +5,12 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-11-26
+
+### Changed
+
+- Transition raycast blocking is skipped when the open or close transition completes within the same call (no animation, no awaited work), since no input can arrive in between. A popup without transitions no longer gets a `CanvasGroup` added or toggled, which avoided re-notifying every graphic under a shared host on each open/close. Instant opens with `postOpenInteractionDelay > 0` still block until the delay ends.
+
 ## [0.4.0] - 2026-10-12
 
 ### Added

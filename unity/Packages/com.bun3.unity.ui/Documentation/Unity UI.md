@@ -196,7 +196,8 @@ var picked = await _stack.PushForResultAsync<ItemPickPopup, ItemInstance>(); // 
 // (string-key overloads remain for data-driven opens; those are checked at runtime.)
 
 // 9. Input protection (all serialized flags on Popup, on by default where safe):
-//    - raycasts are blocked during open/close transitions (+optional post-open delay)
+//    - raycasts are blocked during open/close transitions (+optional post-open delay);
+//      a transition that completes within the same call leaves the CanvasGroup untouched
 //    - EventSystem selection is cleared on open
 //    - closeOnDimClick: clicking the dim closes the popup (respects close scopes)
 //    Built-in scale-pop/fade animations (legacy animated/faded/animDuration) run from the

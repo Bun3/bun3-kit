@@ -64,10 +64,16 @@ namespace Bun3.Unity.UI.Popups
                 OnCovered();
         }
 
-        /// <summary>Called by the stack on Opening/Closing entry — blocks misinputs during the transition.</summary>
-        internal void OnTransitionStarted()
+        /// <summary>Called by the stack once the open/close transition has started — blocks misinputs during it.</summary>
+        /// <param name="completedInstantly">The transition already finished within the same call.</param>
+        internal void OnTransitionStarted(bool completedInstantly)
         {
             if (!_blockInteractionDuringTransition)
+                return;
+
+            // No input can arrive during a transition that ends in the same frame; only the post-open grace period
+            // still needs the block. Skipping it avoids re-notifying every graphic under a shared host CanvasGroup.
+            if (completedInstantly && !(Phase == PopupPhase.Opening && _postOpenInteractionDelay > 0f))
                 return;
 
             _interactionGroup ??= gameObject.GetOrAdd<CanvasGroup>();

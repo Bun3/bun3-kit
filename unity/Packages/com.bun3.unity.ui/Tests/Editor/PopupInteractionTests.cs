@@ -29,15 +29,40 @@ namespace Bun3.Unity.UI.Editor.Tests
             PendingClose = true;
             Stack.Push("p1");
             var popup = Created[0];
-            var group = popup.GetComponent<CanvasGroup>();
-
-            Assert.IsTrue(group.blocksRaycasts);
 
             Stack.Close(popup);
 
+            var group = popup.GetComponent<CanvasGroup>();
+            Assert.IsNotNull(group, "A CanvasGroup for transition blocking must be attached.");
             Assert.IsFalse(group.blocksRaycasts, "Raycasts must be blocked during the close transition.");
 
             popup.CloseSource.TrySetResult();
+        }
+
+        [Test]
+        public void InstantTransitions_LeaveRaycastsUntouched()
+        {
+            Stack.Push("p1");
+            var popup = Created[0];
+
+            Assert.IsNull(popup.GetComponent<CanvasGroup>(), "An open that ends in the same call must not toggle raycasts.");
+
+            var host = popup.gameObject;
+            Stack.Close(popup);
+
+            Assert.IsTrue(host == null || host.GetComponent<CanvasGroup>() == null,
+                "A close that ends in the same call must not toggle raycasts.");
+        }
+
+        [Test]
+        public void InstantOpen_WithPostOpenDelay_StillBlocksRaycasts()
+        {
+            PostOpenDelay = 1f;
+            Stack.Push("p1");
+            var group = Created[0].GetComponent<CanvasGroup>();
+
+            Assert.IsNotNull(group);
+            Assert.IsFalse(group.blocksRaycasts, "The post-open grace period must keep raycasts blocked.");
         }
 
         [Test]

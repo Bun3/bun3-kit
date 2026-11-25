@@ -303,13 +303,14 @@ namespace Bun3.Unity.UI.Popups
 
             InsertSorted(popup, layer);
             popup.Attach(this, key, layer);
-            popup.OnTransitionStarted();
             Opened?.Invoke(popup);
             NotifyStackOrderChanged();
 
             try
             {
-                await popup.PlayShowAsync(token);
+                var show = popup.PlayShowAsync(token);
+                popup.OnTransitionStarted(show.Status.IsCompleted());
+                await show;
             }
             catch (OperationCanceledException)
             {

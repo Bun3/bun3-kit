@@ -67,11 +67,12 @@ namespace Bun3.Unity.UI.Popups
             }
 
             popup.SetPhase(PopupPhase.Closing);
-            popup.OnTransitionStarted();
 
             try
             {
-                await popup.PlayHideAsync(_lifetime.Token);
+                var hide = popup.PlayHideAsync(_lifetime.Token);
+                popup.OnTransitionStarted(hide.Status.IsCompleted());
+                await hide;
             }
             catch (OperationCanceledException)
             {
