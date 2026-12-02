@@ -7,7 +7,8 @@ namespace Bun3.Unity.Colliders.Editor
 {
     /// <summary>
     /// Scene view tool for the active collider: click a point to select it, Shift or Ctrl/Cmd click to toggle, drag a box
-    /// to select (Shift or Ctrl/Cmd adds), Edit &gt; Delete to delete the selection, Esc to clear it.
+    /// to select (Shift or Ctrl/Cmd adds), drag the move handle at the selection centre to move the selection together,
+    /// Edit &gt; Delete to delete the selection, Esc to clear it.
     /// </summary>
     public abstract class ColliderPointTool : EditorTool
     {
@@ -39,6 +40,7 @@ namespace Bun3.Unity.Colliders.Editor
                 selected.Clear();
                 owner = collider;
             }
+            MoveSelection(collider);
             var e = Event.current;
             int control = GUIUtility.GetControlID(FocusType.Passive);
             switch (e.GetTypeForControl(control))
@@ -46,7 +48,8 @@ namespace Bun3.Unity.Colliders.Editor
                 case EventType.Layout:
                     HandleUtility.AddDefaultControl(control);
                     break;
-                case EventType.MouseDown when e.button == 0 && !e.alt:
+                // Only when no handle is closer, so the move handle keeps its clicks.
+                case EventType.MouseDown when e.button == 0 && !e.alt && HandleUtility.nearestControl == control:
                     GUIUtility.hotControl = control;
                     dragStart = e.mousePosition;
                     dragging = false;
@@ -86,6 +89,33 @@ namespace Bun3.Unity.Colliders.Editor
         }
 
         static bool IsDelete(string command) => command == "SoftDelete" || command == "Delete";
+
+        void MoveSelection(Collider2D collider)
+        {
+            if (selected.Count == 0) return;
+            var sum = Vector3.zero;
+            int count = 0;
+            for (int p = 0; p < ColliderPoints.PathCount(collider); p++)
+            {
+                var path = ColliderPoints.GetPath(collider, p);
+                for (int i = 0; i < path.Length; i++)
+                {
+                    if (!selected.Contains(new ColliderPoint(p, i))) continue;
+                    sum += ColliderPoints.ToWorld(collider, path[i]);
+                    count++;
+                }
+            }
+            // Points edited elsewhere (Edit Collider) can leave stale indices behind.
+            if (count == 0)
+            {
+                selected.Clear();
+                return;
+            }
+            var center = sum / count;
+            EditorGUI.BeginChangeCheck();
+            var moved = Handles.PositionHandle(center, Quaternion.identity);
+            if (EditorGUI.EndChangeCheck()) ColliderPoints.Move(collider, selected, moved - center);
+        }
 
         void ClearSelection()
         {

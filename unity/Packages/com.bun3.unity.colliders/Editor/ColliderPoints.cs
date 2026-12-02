@@ -32,11 +32,14 @@ namespace Bun3.Unity.Colliders.Editor
         public override int GetHashCode() => HashCode.Combine(Path, Index);
     }
 
-    /// <summary>Reads and deletes the points of <see cref="PolygonCollider2D"/> and <see cref="EdgeCollider2D"/>.</summary>
+    /// <summary>Reads, deletes and moves the points of <see cref="PolygonCollider2D"/> and <see cref="EdgeCollider2D"/>.</summary>
     public static class ColliderPoints
     {
         /// <summary>Undo name recorded by <see cref="Delete"/>.</summary>
         public const string DeleteUndoName = "Delete Collider Points";
+
+        /// <summary>Undo name recorded by <see cref="Move"/>.</summary>
+        public const string MoveUndoName = "Move Collider Points";
 
         /// <summary>Number of point paths: the polygon's paths, 1 for an edge, 0 for other colliders.</summary>
         public static int PathCount(Collider2D collider) => collider switch
@@ -87,6 +90,46 @@ namespace Bun3.Unity.Colliders.Editor
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Moves the points by a world-space delta with Undo, converting it through the collider's Transform so the points
+        /// follow the handle exactly; the collider offset is unchanged. Returns false when no point is given.
+        /// </summary>
+        public static bool Move(Collider2D collider, ICollection<ColliderPoint> points, Vector2 worldDelta)
+        {
+            if (points.Count == 0) return false;
+            Vector2 local = collider.transform.InverseTransformVector(worldDelta);
+            switch (collider)
+            {
+                case PolygonCollider2D polygon:
+                    Undo.RecordObject(polygon, MoveUndoName);
+                    for (int p = 0; p < polygon.pathCount; p++)
+                    {
+                        var path = polygon.GetPath(p);
+                        if (Shift(path, p, points, local)) polygon.SetPath(p, path);
+                    }
+                    return true;
+                case EdgeCollider2D edge:
+                    Undo.RecordObject(edge, MoveUndoName);
+                    var edgePoints = edge.points;
+                    if (Shift(edgePoints, 0, points, local)) edge.points = edgePoints;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        static bool Shift(Vector2[] path, int pathIndex, ICollection<ColliderPoint> moved, Vector2 delta)
+        {
+            bool changed = false;
+            for (int i = 0; i < path.Length; i++)
+            {
+                if (!moved.Contains(new ColliderPoint(pathIndex, i))) continue;
+                path[i] += delta;
+                changed = true;
+            }
+            return changed;
         }
 
         static Vector2[] Keep(Vector2[] path, int pathIndex, ICollection<ColliderPoint> deleted) =>
