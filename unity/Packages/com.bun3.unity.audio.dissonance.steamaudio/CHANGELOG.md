@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-08
+
+### Fixed
+
+- Remote speech no longer goes silent on a machine where Steam Audio cannot run. The renderer factory may return null; positional speech then plays as dual mono at the published path gain and non-positional speech plays as before. `DissonancePlanarAcousticOutput` returns null when `SteamAudioAvailability.IsAvailable` is false and implements `PublishStraightLine`.
+
 ## [0.5.0] - 2026-11-16
 
 ### Fixed

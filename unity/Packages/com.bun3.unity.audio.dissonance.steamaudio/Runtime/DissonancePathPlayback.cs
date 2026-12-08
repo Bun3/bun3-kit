@@ -56,17 +56,18 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         /// </summary>
         public DissonancePathPlayback(SpeechSession session, SteamAudioPathRenderer renderer, long generation,
             float[] coefficients, SA.CoordinateSpace3 listener)
-            : this(session, new DissonancePlaybackResources(renderer), generation, coefficients, listener) { }
+            : this(session, new DissonancePlaybackResources(
+                renderer ?? throw new ArgumentNullException(nameof(renderer)), renderer.FrameSize),
+                generation, coefficients, listener) { }
 
         internal DissonancePathPlayback(SpeechSession session, DissonancePlaybackResources resources, long generation,
             float[] coefficients, SA.CoordinateSpace3 listener)
         {
             var renderer = resources.Renderer;
-            if (renderer == null) throw new ArgumentNullException(nameof(renderer));
             if (generation <= 0) throw new ArgumentOutOfRangeException(nameof(generation));
-            if (coefficients == null || coefficients.Length != renderer.CoefficientCount)
+            if (coefficients == null || renderer != null && coefficients.Length != renderer.CoefficientCount)
                 throw new ArgumentException("Coefficient count must match the renderer.", nameof(coefficients));
-            if (session.OutputWaveFormat.SampleRate != renderer.SampleRate)
+            if (renderer != null && session.OutputWaveFormat.SampleRate != renderer.SampleRate)
                 throw new ArgumentException("Prepared session and renderer sample rates must match.", nameof(session));
             _resources = resources;
             resources.Channels.Clear();
@@ -76,17 +77,17 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             Array.Clear(_stereo, 0, _stereo.Length);
             _coefficients = (float[])coefficients.Clone();
             // Validate native parameters and warm processing outside the audio callback.
-            if (!resources.Warmed)
+            if (renderer != null && !resources.Warmed)
             {
                 renderer.Render(_mono, _stereo, _coefficients, 1, 1, 1, listener);
                 resources.Warmed = true;
             }
-            renderer.Reset();
+            renderer?.Reset();
             _renderer = renderer;
             _session = session;
             _priority = (int)session.PlaybackOptions.Priority;
             _settings = new PathPlaybackSettings(listener);
-            Parameters = new DissonancePathMailbox(generation, renderer.CoefficientCount);
+            Parameters = new DissonancePathMailbox(generation, _coefficients.Length);
             Parameters.TryPublish(generation, _coefficients, _settings);
             Parameters.TrySetBlocked(generation, false);
             _offset = _stereo.Length;
@@ -230,7 +231,7 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             if (Parameters.TryRead(_coefficients, out var settings)) _settings = settings;
             if (_inputComplete)
             {
-                if (_renderer.TailSamplesRemaining == 0) return false;
+                if (_renderer == null || _renderer.TailSamplesRemaining == 0) return false;
                 _renderer.RenderTail(_stereo, _settings.Gain);
                 return true;
             }
@@ -247,9 +248,15 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             Volatile.Write(ref _amplitude, amplitude);
             if (_amplitude > _peakDecoded) Volatile.Write(ref _peakDecoded, _amplitude);
 
-            if (positional != _lastPositional) _renderer.Reset();
+            if (positional != _lastPositional) _renderer?.Reset();
             _lastPositional = positional;
-            if (positional)
+            if (positional && _renderer == null)
+            {
+                // Steam Audio cannot run here: dual mono at the published straight-line gain.
+                for (int i = 0; i < _mono.Length; i++)
+                    _stereo[2 * i] = _stereo[2 * i + 1] = _mono[i] * _settings.Gain;
+            }
+            else if (positional)
             {
                 _renderer.RenderSpatial(_mono, _stereo, _coefficients, _settings.EqLow, _settings.EqMid,
                     _settings.EqHigh, _settings.Listener, _settings.Gain, _settings.NormalizeEq, _settings.SpatialBlend);
@@ -408,15 +415,16 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         internal bool Warmed;
         internal readonly List<RemoteChannel> Channels = new();
 
-        internal DissonancePlaybackResources(SteamAudioPathRenderer renderer)
+        // A null renderer plays positional speech as dual mono at the path gain.
+        internal DissonancePlaybackResources(SteamAudioPathRenderer renderer, int frameSize)
         {
-            Renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-            Mono = new float[renderer.FrameSize];
-            Stereo = new float[renderer.FrameSize * 2];
+            Renderer = renderer;
+            Mono = new float[frameSize];
+            Stereo = new float[frameSize * 2];
         }
 
         /// <inheritdoc/>
-        public void Dispose() => Renderer.Dispose();
+        public void Dispose() => Renderer?.Dispose();
     }
 
 }

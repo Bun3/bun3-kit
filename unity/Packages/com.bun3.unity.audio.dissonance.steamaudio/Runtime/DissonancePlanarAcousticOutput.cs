@@ -10,6 +10,10 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         readonly PlanarAcousticBinding binding = new();
         readonly DissonanceSteamAudioPlayback playback;
         readonly IResolvedSoundAcousticSettings settings;
+        static readonly SA.CoordinateSpace3 Listener = new()
+        {
+            right = new SA.Vector3 { x = 1 }, up = new SA.Vector3 { y = 1 }, ahead = new SA.Vector3 { z = -1 }
+        };
         long preparedGeneration;
         /// <inheritdoc/>
         public PlanarAcousticSourceHandle SourceHandle => binding.Handle;
@@ -41,12 +45,10 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             this.playback = playback != null ? playback : throw new System.ArgumentNullException(nameof(playback));
             this.settings = settings ?? throw new System.ArgumentNullException(nameof(settings));
             playback.StartBlocked = true;
-            playback.Configure(CreateRenderer, binding.Coefficients, new SA.CoordinateSpace3
-            {
-                right = new SA.Vector3 { x = 1 }, up = new SA.Vector3 { y = 1 }, ahead = new SA.Vector3 { z = -1 }
-            });
+            playback.Configure(CreateRenderer, binding.Coefficients, Listener);
         }
-        static SteamAudioPathRenderer CreateRenderer(int rate, int frame) => SteamAudioPathRenderer.CreateDefault(rate, frame);
+        static SteamAudioPathRenderer CreateRenderer(int rate, int frame) =>
+            SteamAudioAvailability.IsAvailable ? SteamAudioPathRenderer.CreateDefault(rate, frame) : null;
         /// <summary>Detaches the source registration. Playback owns its DSP lifetime.</summary>
         public void Dispose() => BlockAndDetach();
 
@@ -89,6 +91,22 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             var pathSettings = new PathPlaybackSettings(path.Listener, result.EqLow, result.EqMid,
                 result.EqHigh, path.Gain, result.NormalizeEq, GetSpatialBlend(world, acoustic));
             bool published = parameters.TryPublish(parameters.Generation, binding.Coefficients, pathSettings);
+            parameters.TrySetBlocked(parameters.Generation, !published);
+        }
+
+        /// <inheritdoc/>
+        public void PublishStraightLine(Vector2 listener)
+        {
+            var parameters = playback != null ? playback.Parameters : null;
+            if (parameters == null) return;
+            if (settings == null || !settings.IsAvailable)
+            {
+                parameters.TrySetBlocked(parameters.Generation, true);
+                return;
+            }
+            float gain = PlanarAcousticBinding.StraightLineGain(settings.Acoustics, Vector2.Distance(Position, listener));
+            bool published = parameters.TryPublish(parameters.Generation, binding.Coefficients,
+                new PathPlaybackSettings(Listener, gain: gain));
             parameters.TrySetBlocked(parameters.Generation, !published);
         }
 

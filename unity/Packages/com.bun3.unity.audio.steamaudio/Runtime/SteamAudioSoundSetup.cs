@@ -61,7 +61,8 @@ namespace Bun3.Unity.Audio.SteamAudio
         /// <see cref="SoundSystemConfig.OcclusionChecksPerFrame"/> to 0, keeps an existing
         /// <see cref="SoundSystemConfig.OnDisposed"/> hook, and reports the detected <see cref="SteamAudioSpatializerSupport"/>
         /// once per system: an error when the Steam Audio spatializer is not selected, a warning when the stock plugin lacks
-        /// near-field mono. Positional voices stay blocked until an acoustic session publishes a covered path. Use one live
+        /// near-field mono. Without a running spatializer, positional voices play 2D at the published straight-line gain.
+        /// Positional voices stay blocked until an acoustic session publishes a covered path. Use one live
         /// <see cref="SoundSystem"/> per config. Returns <paramref name="config"/>.
         /// </summary>
         /// <exception cref="ArgumentNullException"><paramref name="config"/> or <paramref name="acousticOutputs"/> is null.</exception>
@@ -84,14 +85,14 @@ namespace Bun3.Unity.Audio.SteamAudio
         {
             private readonly PlanarAcousticOutputs _acousticOutputs;
             private readonly List<PlanarAcousticSfxBinding> _bindings = new();
-            private bool _reported;
+            private bool _reported, _native;
 
             internal NativeOutputAssembly(PlanarAcousticOutputs acousticOutputs) => _acousticOutputs = acousticOutputs;
 
             internal ISoundVoiceOutput CreateVoiceOutput(AudioSource source)
             {
                 if (!_reported) Report(SteamAudioSpatializer.Detect());
-                var output = new SteamAudioSoundOutput(source);
+                var output = new SteamAudioSoundOutput(source, _native);
                 var binding = new PlanarAcousticSfxBinding(source, output);
                 _acousticOutputs.Register(binding);
                 _bindings.Add(binding);
@@ -101,9 +102,12 @@ namespace Bun3.Unity.Audio.SteamAudio
             private void Report(SteamAudioSpatializerSupport support)
             {
                 _reported = true;
+                _native = support != SteamAudioSpatializerSupport.Missing && SteamAudioAvailability.IsAvailable;
+                // The availability probe already reported a machine that cannot run Steam Audio.
+                if (!SteamAudioAvailability.IsAvailable) return;
                 if (support == SteamAudioSpatializerSupport.Missing)
                     Debug.LogError("Bun3.Unity.Audio.SteamAudio: native output needs Project Settings > Audio > Spatializer Plugin = \""
-                        + SteamAudioSpatializer.PluginName + "\"; positional sound plays unspatialized.");
+                        + SteamAudioSpatializer.PluginName + "\"; positional sound plays 2D with straight-line attenuation.");
                 else if (support == SteamAudioSpatializerSupport.Stock)
                     Debug.LogWarning("Bun3.Unity.Audio.SteamAudio: the stock Steam Audio spatializer has no pathing stereo width; "
                         + "near-field mono is unavailable. Install the patched audioplugin_phonon.dll (see Native~/README.md).");

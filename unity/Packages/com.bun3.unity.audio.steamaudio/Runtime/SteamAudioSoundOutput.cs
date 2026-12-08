@@ -7,14 +7,16 @@ namespace Bun3.Unity.Audio.SteamAudio
     /// <summary>
     /// Positional SoundSystem output rendered by the Steam Audio Unity spatializer. Unity plays the authored clip;
     /// this output only selects the spatializer and writes its parameters, so no managed code runs on the audio thread.
+    /// Without the spatializer it plays 2D and applies the published path gain through <see cref="OutputGain"/>.
     /// Main thread only.
     /// </summary>
-    public sealed class SteamAudioSoundOutput : ISpatialSoundVoiceOutput, IResolvedSoundAcousticSettings
+    public sealed class SteamAudioSoundOutput : ISpatialSoundVoiceOutput, IAttenuatingSoundVoiceOutput, IResolvedSoundAcousticSettings
     {
         // Unity feeds a mono clip into the spatializer at 1/sqrt(2) per channel; the spatializer downmix averages them.
         private const float MonoInputCompensation = 1.41421356f;
 
         private readonly AudioSource _source;
+        private readonly bool _native;
         private SoundDef _definition;
         private long _generation, _activeGeneration;
         private bool _loop, _blocked = true, _normalizeEq, _disposed;
@@ -24,11 +26,17 @@ namespace Bun3.Unity.Audio.SteamAudio
         private SteamAudioSoundFailure _failure;
 
         /// <summary>Creates an output for one pooled voice source.</summary>
+        /// <param name="source">The pooled voice source.</param>
+        /// <param name="native">False when the Steam Audio spatializer cannot run: voices play 2D at the published gain.</param>
         /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
-        public SteamAudioSoundOutput(AudioSource source)
+        public SteamAudioSoundOutput(AudioSource source, bool native = true)
         {
             _source = source != null ? source : throw new ArgumentNullException(nameof(source));
+            _native = native;
         }
+
+        /// <inheritdoc/>
+        public float OutputGain => _native ? 1 : IsActive && !_blocked ? _pathGain : 0;
 
         /// <inheritdoc/>
         public bool IsAvailable => _definition != null;
@@ -107,9 +115,9 @@ namespace Bun3.Unity.Audio.SteamAudio
             _blocked = StartBlocked;
             _activeGeneration = ++_generation;
             _source.pitch = Mathf.Clamp(logicalPitch, 0, 3);
-            _source.spatialBlend = 1;
+            _source.spatialBlend = _native ? 1 : 0;
             _source.dopplerLevel = 0;
-            _source.spatialize = true;
+            _source.spatialize = _native;
             Apply();
             return VoiceOutputStartResult.Started;
         }
@@ -133,7 +141,7 @@ namespace Bun3.Unity.Audio.SteamAudio
         /// <summary>Registers the simulation source whose pathing outputs the spatializer renders, or clears it with zero.</summary>
         public void SetSimulationSource(IntPtr source)
         {
-            if (source == _registered || _disposed) return;
+            if (source == _registered || _disposed || !_native) return;
             Unregister();
             if (source != IntPtr.Zero)
             {
@@ -173,7 +181,7 @@ namespace Bun3.Unity.Audio.SteamAudio
 
         private void Apply()
         {
-            if (_source == null) return;
+            if (_source == null || !_native) return;
             // Re-sent every time: a recreated effect instance comes back with the plugin defaults (direct on, pathing off).
             SteamAudioSpatializerParams.ConfigurePathingOnly(_source);
             _source.SetSpatializerFloat(SteamAudioSpatializerParams.SimulationOutputsHandle, _unityHandle);

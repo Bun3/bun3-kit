@@ -80,7 +80,10 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         /// <summary>Gets the current generation's publication mailbox, or null between speech sessions.</summary>
         public DissonancePathMailbox Parameters => _decoder?.Pump?.Parameters;
 
-        /// <summary>Configures the main-thread renderer factory and copied fixed path parameters.</summary>
+        /// <summary>
+        /// Configures the main-thread renderer factory and copied fixed path parameters. A factory returning null
+        /// plays positional speech as dual mono at the published path gain.
+        /// </summary>
         public void Configure(Func<int, int, SteamAudioPathRenderer> createRenderer, float[] coefficients, SA.CoordinateSpace3 listener)
         {
             if (createRenderer == null) throw new ArgumentNullException(nameof(createRenderer));

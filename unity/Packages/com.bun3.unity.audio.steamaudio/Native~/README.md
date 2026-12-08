@@ -14,7 +14,7 @@ Requires Python, Git, CMake and a Visual Studio C++ toolchain. Build in a **new 
 python build_diagnostics.py E:/Temp/steam-audio-diagnostics --generator "Visual Studio 18 2026" --cmake C:/tools/cmake/bin/cmake.exe
 ```
 
-The script pins the upstream v4.8.1 commit and applies the adjacent patch. Upstream dependencies and their licenses remain in the checkout. This build targets **Windows x64, Default scene, CPU simulation, PFFFT**. It does not include Embree, Radeon Rays, TrueAudio Next or IPP. It is not a feature-equivalent replacement for every SDK configuration. Other platforms remain on the stock SDK until separately built and verified.
+The script pins the upstream v4.8.1 commit and applies the adjacent patch. Upstream dependencies and their licenses remain in the checkout. This build targets **Windows x64, Default scene, CPU simulation, PFFFT, no AVX**: it runs on every x64 CPU, including Atom, Pentium, Celeron and Lakefield parts without AVX. It does not include Embree, Radeon Rays, TrueAudio Next or IPP. It is not a feature-equivalent replacement for every SDK configuration. Other platforms remain on the stock SDK until separately built and verified.
 
 Close every Editor/player loading the target project's library before replacement. Back up `Assets/Plugins/SteamAudio/Binaries/Windows/x86_64/phonon.dll` outside Assets, then replace only that DLL with the generated `core/build-bun3/src/core/Release/phonon.dll`. Keep its existing Unity importer metadata. Restart and run `SteamAudioAcousticAssetTests.FinalPathDiagnosticsAreOptionalBoundedAndDoNotChangeAudio`. Restore the backup and restart to return to the stock SDK. Do not hot-swap a loaded DLL or load two copies and pass native handles between them.
 

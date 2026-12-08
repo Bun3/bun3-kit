@@ -53,10 +53,18 @@ namespace Bun3.Unity.Audio.SteamAudio
             AudioSettings.OnAudioConfigurationChanged += OnDeviceChanged;
             TryReinitialize();
         }
-        /// <summary>Finds the active listener and publishes current paths at the requested interval, immediately after geometry or source changes.</summary>
+        /// <summary>
+        /// Finds the active listener and publishes current paths at the requested interval, immediately after geometry or source changes.
+        /// On a machine where Steam Audio cannot run it publishes straight-line attenuation every tick instead.
+        /// </summary>
         public void Tick(float now, double simulationTime, float interval)
         {
-            if (disposed || World == null) return;
+            if (disposed) return;
+            if (World == null)
+            {
+                if (!SteamAudioAvailability.IsAvailable) PublishStraightLine(now);
+                return;
+            }
             try
             {
                 if (float.IsNaN(interval) || float.IsInfinity(interval) || interval <= 0)
@@ -79,6 +87,14 @@ namespace Bun3.Unity.Audio.SteamAudio
             }
             catch { ReleaseWorld(); throw; }
         }
+        private void PublishStraightLine(float now)
+        {
+            RefreshListener(now);
+            if (listener == null) { outputs.Block(); return; }
+            Vector2 position = listener.transform.position;
+            var items = outputs.Items;
+            for (int i = 0; i < items.Count; i++) items[i].PublishStraightLine(position);
+        }
         private void RefreshListener(float now)
         {
             if (listener != null && !listener.isActiveAndEnabled) { listener = null; nextListenerSearch = 0; }
@@ -100,6 +116,11 @@ namespace Bun3.Unity.Audio.SteamAudio
         {
             if (disposed) return false;
             ReleaseWorld();
+            if (!SteamAudioAvailability.IsAvailable)
+            {
+                LastInitializationError = SteamAudioAvailability.Error;
+                return false;
+            }
             try
             {
                 World = createWorld() ?? throw new InvalidOperationException("The world factory returned null.");
@@ -110,7 +131,7 @@ namespace Bun3.Unity.Audio.SteamAudio
         }
         private void OnDeviceChanged(bool changed)
         {
-            if (!disposed && !TryReinitialize()) Debug.LogException(LastInitializationError);
+            if (!disposed && !TryReinitialize() && SteamAudioAvailability.IsAvailable) Debug.LogException(LastInitializationError);
         }
         private void ReleaseWorld()
         {

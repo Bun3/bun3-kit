@@ -77,7 +77,7 @@ namespace Bun3.Unity.Audio
         {
             if (_outputActive[slot])
             {
-                return 1f;
+                return _outputs[slot] is IAttenuatingSoundVoiceOutput attenuating ? attenuating.OutputGain : 1f;
             }
             var occlusion = Table.Slots[slot].OcclusionCurrent;
             var definition = Table.Slots[slot].Def;

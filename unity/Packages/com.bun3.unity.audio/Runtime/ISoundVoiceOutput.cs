@@ -21,6 +21,13 @@ namespace Bun3.Unity.Audio
         VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch, SpatialMode spatial);
     }
 
+    /// <summary>An optional output extension whose gain the sound system multiplies into source volume while it owns the voice.</summary>
+    public interface IAttenuatingSoundVoiceOutput : ISoundVoiceOutput
+    {
+        /// <summary>Volume multiplier in [0, 1] for the started voice. Read on the sound system's thread every tick.</summary>
+        float OutputGain { get; }
+    }
+
     /// <summary>
     /// A prewarmed per-source output owner. Control methods run on the sound system's thread and must not reenter it.
     /// Implementations own spatial processing, driver configuration and reader-safe native reclamation;

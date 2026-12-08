@@ -43,6 +43,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             public void Prepare(PlanarAcousticWorld world) { }
             public void Publish(PlanarAcousticWorld world) { }
             public void Gate(PlanarAcousticWorld world, Vector2 listener) { }
+            public void PublishStraightLine(Vector2 listener) { }
             public void Block() { }
             public void BlockAndDetach() { Detaches++; }
         }
@@ -70,6 +71,17 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             if (map != null) UnityEngine.Object.DestroyImmediate(map);
             if (asset != null) UnityEngine.Object.DestroyImmediate(asset);
             context?.Release();
+        }
+
+        [Test]
+        public void StraightLineGainFallsWithDistanceAndEndsAtMaxDistance()
+        {
+            SoundAcousticSettings acoustic = SoundAcousticSettings.Default;
+            Assert.That(PlanarAcousticBinding.StraightLineGain(acoustic, 0.5f), Is.EqualTo(1f));
+            Assert.That(PlanarAcousticBinding.StraightLineGain(acoustic, 3f), Is.EqualTo(1f / 3f).Within(1e-4f));
+            Assert.That(PlanarAcousticBinding.StraightLineGain(acoustic, 40f), Is.Zero);
+            acoustic.DistanceAttenuation = false;
+            Assert.That(PlanarAcousticBinding.StraightLineGain(acoustic, 40f), Is.EqualTo(1f));
         }
 
         [Test]

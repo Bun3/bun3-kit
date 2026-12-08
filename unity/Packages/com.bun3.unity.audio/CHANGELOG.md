@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-12-08
+
+### Added
+
+- `IAttenuatingSoundVoiceOutput`: a started output can scale the source volume with `OutputGain`. The system multiplies it into the voice volume every tick and before `Play`, so an output that cannot render natively can still attenuate.
+
 ## [0.10.0] - 2026-11-06
 
 ### Added

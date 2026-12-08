@@ -303,6 +303,7 @@ namespace Bun3.Unity.Audio
                     _outputActive[slot] = true;
                     voice.ExternalCompletion = true;
                     ResetOcclusionFilter(slot);
+                    source.volume *= OcclusionVolumeMultiplier(slot);
                     source.Play();
                     return true;
                 case VoiceOutputStartResult.Unsupported:

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0] - 2026-12-08
+
+### Added
+
+- `SteamAudioAvailability`: probes once whether phonon loads and creates a context. On failure it logs one error with the exception and, in Windows players, the `LoadLibrary` Win32 error, whether `phonon.dll` is present and whether the CPU has AVX.
+- `IPlanarAcousticOutput.PublishStraightLine` (breaking for implementers) and `PlanarAcousticBinding.StraightLineGain`. On a machine where Steam Audio cannot run, `PlanarAcousticSessionScope.Tick` publishes the straight-line distance gain of each output every tick instead of staying silent. Walls do not attenuate.
+- `SteamAudioSoundOutput(source, native: false)`: without a running spatializer the voice plays 2D and applies the published gain through `OutputGain`. `ApplyNativeOutput` selects it when the spatializer is missing or Steam Audio cannot run.
+
+### Changed
+
+- `PlanarAcousticSessionScope` no longer calls the world factory, or logs its failure on device changes, on a machine where Steam Audio cannot run.
+- `Native~/build_diagnostics.py` builds without AVX: `STEAMAUDIO_ENABLE_AVX=OFF` and PFFFT without `/arch:AVX`. The previous binaries executed AVX instructions during context and HRTF creation and crashed on x64 CPUs without AVX (Atom, Pentium, Celeron, Lakefield).
+
 ## [0.7.2] - 2026-11-17
 
 ### Fixed

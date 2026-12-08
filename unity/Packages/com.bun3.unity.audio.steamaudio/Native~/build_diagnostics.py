@@ -49,11 +49,19 @@ def main():
     run("git", "apply", str(Path(__file__).with_name("steam-audio-4.8.1-diagnostics.patch")), cwd=root)
     dependencies = root / "core/build/get_dependencies.py"
     dependencies.write_text(dependencies.read_text().replace("Visual Studio 17 2022", args.generator))
+    # The shipped binaries must run on x64 CPUs without AVX (Atom/Tremont, Pentium, Celeron).
+    manifest = dependencies.with_name("dependencies.json")
+    manifest_text = manifest.read_text()
+    for flag in ["-DTARGET_C_ARCH=AVX", "-DTARGET_CXX_ARCH=AVX"]:
+        if flag not in manifest_text:
+            raise RuntimeError("Unexpected PFFFT architecture flags; refusing to build.")
+        manifest_text = manifest_text.replace(flag, flag[:-3] + "none")
+    manifest.write_text(manifest_text)
     for dependency in ["zlib", "pffft", "mysofa", "flatbuffers"]:
         run(sys.executable, "get_dependencies.py", "--platform", "windows", "--architecture", "x64",
             "--toolchain", "vs2022", "--dependency", dependency, cwd=dependencies.parent, env=env)
     build = root / "core/build-bun3"
-    options = ["IPP", "MKL", "FFTS", "EMBREE", "RADEONRAYS", "TRUEAUDIONEXT"]
+    options = ["AVX", "IPP", "MKL", "FFTS", "EMBREE", "RADEONRAYS", "TRUEAUDIONEXT"]
     targets = ["TESTS", "BENCHMARKS", "SAMPLES", "ITESTS", "DOCS"]
     run(cmake, "-S", str(root / "core"), "-B", str(build), "-G", args.generator, "-A", "x64",
         *["-DSTEAMAUDIO_ENABLE_" + name + "=OFF" for name in options],

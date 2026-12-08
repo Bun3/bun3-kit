@@ -80,6 +80,19 @@ namespace Bun3.Unity.Audio.SteamAudio
                 !world.IsRouteCovered(source.transform.position, listener)) Block();
         }
 
+        /// <inheritdoc/>
+        public void PublishStraightLine(Vector2 listener)
+        {
+            if (!output.IsActive) return;
+            if (!output.IsAvailable || source == null)
+            {
+                output.Block();
+                return;
+            }
+            output.SetPath(PlanarAcousticBinding.StraightLineGain(output.Acoustics,
+                Vector2.Distance(source.transform.position, listener)), 1, false);
+        }
+
         /// <summary>Silences the active native generation.</summary>
         public void Block() => output.Block();
 

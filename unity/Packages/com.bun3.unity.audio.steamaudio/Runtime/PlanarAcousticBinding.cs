@@ -13,6 +13,8 @@ namespace Bun3.Unity.Audio.SteamAudio
         void Publish(PlanarAcousticWorld world);
         /// <summary>Applies immediate connectivity gating between scheduled simulations.</summary>
         void Gate(PlanarAcousticWorld world, Vector2 listener);
+        /// <summary>Publishes straight-line distance attenuation without walls while no acoustic world can run.</summary>
+        void PublishStraightLine(Vector2 listener);
         /// <summary>Silences the current output generation.</summary>
         void Block();
         /// <summary>Silences output and releases its source registration.</summary>
@@ -66,6 +68,15 @@ namespace Bun3.Unity.Audio.SteamAudio
             float maximum = SanitizeFallbackDistance(fallbackMaximum, .01f);
             SetSourceMinimumDistance(Mathf.Max(0, minimum));
             SetSourceDistanceRange(Mathf.Max(.01f, maximum), .2f);
+        }
+
+        /// <summary>The gain <see cref="ApplyDistanceProfile"/> gives a path of <paramref name="distance"/> metres.</summary>
+        public static float StraightLineGain(SoundAcousticSettings acoustic, float distance)
+        {
+            if (!acoustic.DistanceAttenuation) return 1;
+            if (acoustic.AttenuationProfile != null) return acoustic.AttenuationProfile.GetSnapshot().Evaluate(distance);
+            return DistanceAttenuationProfile.Evaluate(distance, Mathf.Max(0, SanitizeFallbackDistance(acoustic.MinDistance, 0)),
+                Mathf.Max(.01f, SanitizeFallbackDistance(acoustic.MaxDistance, .01f)), .2f);
         }
 
         static float SanitizeFallbackDistance(float distance, float fallback) =>

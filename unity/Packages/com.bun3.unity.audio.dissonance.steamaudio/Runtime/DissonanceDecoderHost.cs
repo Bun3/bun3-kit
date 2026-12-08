@@ -39,7 +39,7 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             int rate, int frame, long generation, float[] coefficients, SA.CoordinateSpace3 listener)
         {
             if (_retiring || Pump != null) throw new InvalidOperationException("The previous reader must be reclaimed before reuse.");
-            if (_resources == null) _resources = new DissonancePlaybackResources(factory(rate, frame));
+            if (_resources == null) _resources = new DissonancePlaybackResources(factory(rate, frame), frame);
             return new DissonancePathPlayback(session, _resources, generation, coefficients, listener);
         }
 
