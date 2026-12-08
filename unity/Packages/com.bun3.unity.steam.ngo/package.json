@@ -1,7 +1,7 @@
 {
   "name": "com.bun3.unity.steam.ngo",
   "displayName": "Bun3 Steam NGO Transport",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "unity": "6000.3",
   "description": "Netcode for GameObjects transport over Steam Datagram Relay peer-to-peer sockets.",
   "author": {

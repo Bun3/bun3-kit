@@ -96,7 +96,8 @@ namespace Bun3.Unity.Steam.Ngo
         public override void Send(ulong clientId, ArraySegment<byte> payload, NetworkDelivery networkDelivery)
         {
             uint connection = joined ? hostConnection : (uint)clientId;
-            if (connection == 0) return;
+            // A connection closed by the peer stays in NGO until its queued disconnect is polled; its handle is gone.
+            if (connection == 0 || !joined && !steamIds.ContainsKey(clientId)) return;
             var result = Sockets.Send(connection, payload, SendFlags(networkDelivery));
             if (result == EResult.k_EResultOK || result == EResult.k_EResultNoConnection || result == EResult.k_EResultInvalidState) return;
             if (networkDelivery == NetworkDelivery.Unreliable || networkDelivery == NetworkDelivery.UnreliableSequenced) return;
