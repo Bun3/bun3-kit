@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-09
+
+### Changed
+
+- On a machine where Steam Audio cannot run, positional speech attenuates by the route length from `PlanarAcousticGridRoutes` and is blocked when walls and closed doors leave no route. `DissonancePlanarAcousticOutput` implements `PublishFallback`. Requires `com.bun3.unity.audio.steamaudio` 0.9.0.
+
 ## [0.6.0] - 2026-12-08
 
 ### Fixed

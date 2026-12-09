@@ -41,8 +41,8 @@ namespace Bun3.Unity.Audio.SteamAudio
             {
                 _error = error;
                 _state = 2;
-                Debug.LogError("Bun3.Unity.Audio.SteamAudio: Steam Audio is unavailable on this machine; positional sound uses " +
-                    $"straight-line attenuation without walls. {error.GetType().Name}: {error.Message} {DescribeLibrary()}");
+                Debug.LogError("Bun3.Unity.Audio.SteamAudio: Steam Audio is unavailable on this machine; positional sound plays without " +
+                    $"native spatial rendering. {error.GetType().Name}: {error.Message} {DescribeLibrary()}");
             }
         }
 

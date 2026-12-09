@@ -43,7 +43,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             public void Prepare(PlanarAcousticWorld world) { }
             public void Publish(PlanarAcousticWorld world) { }
             public void Gate(PlanarAcousticWorld world, Vector2 listener) { }
-            public void PublishStraightLine(Vector2 listener) { }
+            public void PublishFallback(PlanarAcousticGridRoutes routes, Vector2 listener) { }
             public void Block() { }
             public void BlockAndDetach() { Detaches++; }
         }

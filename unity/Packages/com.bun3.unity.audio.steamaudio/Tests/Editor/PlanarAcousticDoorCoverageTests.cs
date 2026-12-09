@@ -129,6 +129,37 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             Assert.That(shortest, Is.LessThan(8f), "An open door must not keep its widened native mesh.");
         }
 
+        [Test]
+        public void GridRoutesDetourAroundAClosedDoorAndEndWhenNoRouteRemains()
+        {
+            var routes = new PlanarAcousticGridRoutes(map);
+            routes.SetListener(Listener);
+            Assert.That(routes.Distance(Source, Listener), Is.EqualTo(2.7f).Within(.01f), "A visible source is the straight line away.");
+
+            var door = Box(new Vector2(.5f, .5f));
+            routes.SetObstacle(1, door, true);
+            routes.SetListener(Listener);
+            Assert.That(routes.Distance(Source, Listener), Is.GreaterThan(8f).And.LessThan(float.PositiveInfinity),
+                "A closed door leaves only the detour through the far gap.");
+
+            routes.SetObstacle(2, Box(new Vector2(5.5f, .5f)), true);
+            routes.SetListener(Listener);
+            Assert.That(routes.Distance(Source, Listener), Is.EqualTo(float.PositiveInfinity), "No route means silence.");
+
+            routes.SetObstacle(1, door, false);
+            routes.SetListener(Listener);
+            Assert.That(routes.Distance(Source, Listener), Is.LessThan(4f), "Reopening restores the short route.");
+        }
+
+        BoxCollider2D Box(Vector2 center)
+        {
+            var door = new GameObject("door", typeof(BoxCollider2D));
+            doors.Add(door);
+            var box = door.GetComponent<BoxCollider2D>();
+            box.offset = center; box.size = Vector2.one;
+            return box;
+        }
+
         BoxCollider2D Close(PlanarAcousticWorld world, int id, Vector2 center) => Close(world, id, center, Vector2.one);
 
         BoxCollider2D Close(PlanarAcousticWorld world, int id, Vector2 center, Vector2 size)

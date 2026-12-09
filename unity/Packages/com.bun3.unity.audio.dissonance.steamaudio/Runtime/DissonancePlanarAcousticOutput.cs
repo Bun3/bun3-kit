@@ -95,7 +95,7 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         }
 
         /// <inheritdoc/>
-        public void PublishStraightLine(Vector2 listener)
+        public void PublishFallback(PlanarAcousticGridRoutes routes, Vector2 listener)
         {
             var parameters = playback != null ? playback.Parameters : null;
             if (parameters == null) return;
@@ -104,7 +104,13 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
                 parameters.TrySetBlocked(parameters.Generation, true);
                 return;
             }
-            float gain = PlanarAcousticBinding.StraightLineGain(settings.Acoustics, Vector2.Distance(Position, listener));
+            float distance = PlanarAcousticGridRoutes.Distance(routes, Position, listener);
+            if (float.IsPositiveInfinity(distance))
+            {
+                parameters.TrySetBlocked(parameters.Generation, true);
+                return;
+            }
+            float gain = PlanarAcousticBinding.StraightLineGain(settings.Acoustics, distance);
             bool published = parameters.TryPublish(parameters.Generation, binding.Coefficients,
                 new PathPlaybackSettings(Listener, gain: gain));
             parameters.TrySetBlocked(parameters.Generation, !published);

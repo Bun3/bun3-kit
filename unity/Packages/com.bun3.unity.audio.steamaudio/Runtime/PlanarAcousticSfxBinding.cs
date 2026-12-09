@@ -81,7 +81,7 @@ namespace Bun3.Unity.Audio.SteamAudio
         }
 
         /// <inheritdoc/>
-        public void PublishStraightLine(Vector2 listener)
+        public void PublishFallback(PlanarAcousticGridRoutes routes, Vector2 listener)
         {
             if (!output.IsActive) return;
             if (!output.IsAvailable || source == null)
@@ -89,8 +89,9 @@ namespace Bun3.Unity.Audio.SteamAudio
                 output.Block();
                 return;
             }
-            output.SetPath(PlanarAcousticBinding.StraightLineGain(output.Acoustics,
-                Vector2.Distance(source.transform.position, listener)), 1, false);
+            float distance = PlanarAcousticGridRoutes.Distance(routes, source.transform.position, listener);
+            if (float.IsPositiveInfinity(distance)) { output.Block(); return; }
+            output.SetPath(PlanarAcousticBinding.StraightLineGain(output.Acoustics, distance), 1, false);
         }
 
         /// <summary>Silences the active native generation.</summary>

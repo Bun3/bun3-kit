@@ -13,8 +13,11 @@ namespace Bun3.Unity.Audio.SteamAudio
         void Publish(PlanarAcousticWorld world);
         /// <summary>Applies immediate connectivity gating between scheduled simulations.</summary>
         void Gate(PlanarAcousticWorld world, Vector2 listener);
-        /// <summary>Publishes straight-line distance attenuation without walls while no acoustic world can run.</summary>
-        void PublishStraightLine(Vector2 listener);
+        /// <summary>
+        /// Publishes distance attenuation while no acoustic world can run: along <paramref name="routes"/> around walls and
+        /// closed doors, or along the straight line when <paramref name="routes"/> is null.
+        /// </summary>
+        void PublishFallback(PlanarAcousticGridRoutes routes, Vector2 listener);
         /// <summary>Silences the current output generation.</summary>
         void Block();
         /// <summary>Silences output and releases its source registration.</summary>

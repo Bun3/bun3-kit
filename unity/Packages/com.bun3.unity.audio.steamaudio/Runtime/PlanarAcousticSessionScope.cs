@@ -33,6 +33,7 @@ namespace Bun3.Unity.Audio.SteamAudio
     {
         private readonly PlanarAcousticOutputs outputs;
         private readonly Func<PlanarAcousticWorld> createWorld;
+        private readonly Func<PlanarAcousticGridRoutes> createRoutes;
         private readonly Func<bool> updateGeometry;
         private readonly Action releaseGeometry;
         private AudioListener listener;
@@ -40,29 +41,37 @@ namespace Bun3.Unity.Audio.SteamAudio
         private bool disposed;
         /// <summary>The current world; null after disposal or failed device reconstruction.</summary>
         public PlanarAcousticWorld World { get; private set; }
+        /// <summary>Managed wall and door routes used while Steam Audio cannot run; null with a world or without a routes factory.</summary>
+        public PlanarAcousticGridRoutes Routes { get; private set; }
         /// <summary>Last world initialization failure; null after successful reconstruction.</summary>
         public Exception LastInitializationError { get; private set; }
-        /// <summary>Creates a world and subscribes to device changes. Geometry hooks must not mutate output registration.</summary>
+        /// <summary>
+        /// Creates a world and subscribes to device changes. Geometry hooks must not mutate output registration.
+        /// On a machine where Steam Audio cannot run, <paramref name="createRoutes"/> supplies the grid routes that
+        /// <paramref name="updateGeometry"/> then feeds through <see cref="Routes"/>; without it sound ignores walls.
+        /// </summary>
         public PlanarAcousticSessionScope(PlanarAcousticOutputs outputs, Func<PlanarAcousticWorld> createWorld,
-            Func<bool> updateGeometry, Action releaseGeometry)
+            Func<bool> updateGeometry, Action releaseGeometry, Func<PlanarAcousticGridRoutes> createRoutes = null)
         {
             this.outputs = outputs ?? throw new ArgumentNullException(nameof(outputs));
             this.createWorld = createWorld ?? throw new ArgumentNullException(nameof(createWorld));
             this.updateGeometry = updateGeometry;
             this.releaseGeometry = releaseGeometry;
+            this.createRoutes = createRoutes;
             AudioSettings.OnAudioConfigurationChanged += OnDeviceChanged;
             TryReinitialize();
         }
         /// <summary>
         /// Finds the active listener and publishes current paths at the requested interval, immediately after geometry or source changes.
-        /// On a machine where Steam Audio cannot run it publishes straight-line attenuation every tick instead.
+        /// On a machine where Steam Audio cannot run it publishes distance attenuation every tick instead, along
+        /// <see cref="Routes"/> when present and refreshed at the same interval.
         /// </summary>
         public void Tick(float now, double simulationTime, float interval)
         {
             if (disposed) return;
             if (World == null)
             {
-                if (!SteamAudioAvailability.IsAvailable) PublishStraightLine(now);
+                if (!SteamAudioAvailability.IsAvailable) PublishFallback(now, interval);
                 return;
             }
             try
@@ -87,13 +96,27 @@ namespace Bun3.Unity.Audio.SteamAudio
             }
             catch { ReleaseWorld(); throw; }
         }
-        private void PublishStraightLine(float now)
+        private void PublishFallback(float now, float interval)
         {
             RefreshListener(now);
             if (listener == null) { outputs.Block(); return; }
             Vector2 position = listener.transform.position;
+            if (Routes != null)
+            {
+                // A failing geometry hook degrades to straight lines instead of throwing every tick.
+                try
+                {
+                    bool geometryChanged = updateGeometry != null && updateGeometry();
+                    if (geometryChanged || !(now < nextTick))
+                    {
+                        nextTick = interval > 0 && !float.IsInfinity(interval) ? now + interval : now;
+                        Routes.SetListener(position);
+                    }
+                }
+                catch { Routes = null; throw; }
+            }
             var items = outputs.Items;
-            for (int i = 0; i < items.Count; i++) items[i].PublishStraightLine(position);
+            for (int i = 0; i < items.Count; i++) items[i].PublishFallback(Routes, position);
         }
         private void RefreshListener(float now)
         {
@@ -119,6 +142,8 @@ namespace Bun3.Unity.Audio.SteamAudio
             if (!SteamAudioAvailability.IsAvailable)
             {
                 LastInitializationError = SteamAudioAvailability.Error;
+                try { Routes = createRoutes?.Invoke(); }
+                catch (Exception error) { Debug.LogException(error); }
                 return false;
             }
             try
@@ -136,7 +161,7 @@ namespace Bun3.Unity.Audio.SteamAudio
         private void ReleaseWorld()
         {
             outputs.Detach();
-            World?.Dispose(); World = null;
+            World?.Dispose(); World = null; Routes = null;
             releaseGeometry?.Invoke();
             listener = null; nextTick = nextListenerSearch = 0;
         }

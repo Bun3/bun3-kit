@@ -42,7 +42,7 @@ namespace Bun3.Unity.Audio.SteamAudio
             public Vector2 Position;
             public SteamAudioSimulationSourceHandle Native;
         }
-        struct Quad
+        internal struct Quad
         {
             public Vector2 A, B, C, D;
             public bool Overlaps(Quad other) =>
@@ -350,7 +350,7 @@ namespace Bun3.Unity.Audio.SteamAudio
             CommitDoors(); return true;
         }
 
-        static Quad CreateDoorPolygon(Matrix4x4 matrix, Vector2 offset, Vector2 size)
+        internal static Quad CreateDoorPolygon(Matrix4x4 matrix, Vector2 offset, Vector2 size)
         {
             var half = size * .5f;
             return new Quad
@@ -391,7 +391,7 @@ namespace Bun3.Unity.Audio.SteamAudio
             return false;
         }
 
-        static Quad CellRun(AcousticGridFrame frame, int start, int end, int y)
+        internal static Quad CellRun(AcousticGridFrame frame, int start, int end, int y)
         {
             Vector3 corner = frame.Origin + frame.CellX * start + frame.CellY * y;
             Vector3 length = frame.CellX * (end - start);

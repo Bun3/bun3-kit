@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0] - 2026-12-09
+
+### Added
+
+- `PlanarAcousticGridRoutes`: shortest walkable distances from the listener over a map's occupancy grid and box obstacles, in managed code. `PlanarAcousticSessionScope` takes an optional `createRoutes` factory; on a machine where Steam Audio cannot run it exposes the result as `Routes`, calls `updateGeometry` so the caller can feed doors into it, and attenuates each output by route length. A source with no route is silent, so sound no longer passes walls and closed doors there.
+
+### Changed
+
+- `IPlanarAcousticOutput.PublishStraightLine(listener)` is now `PublishFallback(routes, listener)` (breaking for implementers). `routes` is null without a factory and the straight line is used as before.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added
