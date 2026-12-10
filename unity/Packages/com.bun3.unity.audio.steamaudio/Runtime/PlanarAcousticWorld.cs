@@ -169,6 +169,16 @@ namespace Bun3.Unity.Audio.SteamAudio
             return true;
         }
 
+        /// <summary>
+        /// Moves a listener inside a wall, a closed door or outside the grid to the nearest open cell so it still hears the
+        /// room it overlooks. Walkable positions return unchanged.
+        /// </summary>
+        public Vector2 ResolveListener(Vector2 position)
+        {
+            Ensure(); Validate(position);
+            return query.TryFindNearestWalkablePoint(Point(position), out var point) ? new Vector2(point.x, -point.z) : position;
+        }
+
         /// <summary>Simulates at a nondecreasing control-thread timestamp.</summary>
         public void Tick(Vector2 position, double time)
         {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0] - 2026-12-10
+
+### Changed
+
+- `PlanarAcousticSessionScope.Tick` moves a listener inside a wall, a closed door or outside the grid to the nearest open cell (`PlanarAcousticWorld.ResolveListener`) before gating and simulating. A free-flying listener such as a spectator camera over a wall used to silence every positional output. Requires `com.bun3.unity.acoustics` 0.3.0.
+
 ## [0.9.0] - 2026-12-09
 
 ### Added

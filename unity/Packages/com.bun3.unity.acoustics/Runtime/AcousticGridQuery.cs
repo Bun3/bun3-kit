@@ -85,6 +85,49 @@ namespace Bun3.Unity.Acoustics
         }
 
         /// <summary>
+        /// Returns <paramref name="position"/> when it is walkable, otherwise the center of the nearest open cell at the same
+        /// height. False when the height is outside the room or every cell is blocked. Allocation-free; the search
+        /// grows ring by ring from the position's cell, so a point already near an open cell stays cheap.
+        /// </summary>
+        public bool TryFindNearestWalkablePoint(Vector3 position, out Vector3 point)
+        {
+            EnsureThread();
+            point = position;
+            if (TryLocateWalkablePoint(position, out _, out _, out _)) return true;
+            if (!AcousticGridFrame.Finite(position)) return false;
+            var offset = position - _frame.Origin;
+            var height = Vector3.Dot(offset, _frame.HeightAxis);
+            if (!(height > _floor && height < _ceiling)) return false;
+            var u = Vector3.Dot(offset, _frame.CellX) / _frame.CellX.sqrMagnitude;
+            var v = Vector3.Dot(offset, _frame.CellY) / _frame.CellY.sqrMagnitude;
+            var cx = (int)Math.Floor(Math.Max(-1, Math.Min(_width, u)));
+            var cy = (int)Math.Floor(Math.Max(-1, Math.Min(_height, v)));
+            var maxRing = Math.Max(Math.Max(cx + 1, _width - cx), Math.Max(cy + 1, _height - cy));
+            int bestX = -1, bestY = -1;
+            var best = double.PositiveInfinity;
+            for (var ring = 0; ring <= maxRing; ring++)
+            {
+                // Every center in this ring is at least ring - 0.5 cells away along one axis.
+                var nearest = Math.Max(0, ring - .5);
+                if (nearest * nearest * Math.Min(_frame.CellX.sqrMagnitude, _frame.CellY.sqrMagnitude) >= best) break;
+                for (var dy = -ring; dy <= ring; dy++)
+                {
+                    var step = dy == -ring || dy == ring ? 1 : 2 * ring;
+                    for (var dx = -ring; dx <= ring; dx += Math.Max(1, step))
+                    {
+                        int x = cx + dx, y = cy + dy;
+                        if (x < 0 || y < 0 || x >= _width || y >= _height || _blocked[y * _width + x]) continue;
+                        var distance = (_frame.CellX * (x + .5f - u) + _frame.CellY * (y + .5f - v)).sqrMagnitude;
+                        if (distance < best) { best = distance; bestX = x; bestY = y; }
+                    }
+                }
+            }
+            if (bestX < 0) return false;
+            point = position + _frame.CellX * (bestX + .5f - u) + _frame.CellY * (bestY + .5f - v);
+            return true;
+        }
+
+        /// <summary>
         /// Allocates a diagnostic four-neighbor connectivity witness using current occupancy.
         /// Returns an empty array for invalid or disconnected endpoints. This is not a native sound path
         /// or a metric shortest path. Use only for on-demand diagnostics, not the audio update loop.

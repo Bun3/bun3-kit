@@ -70,6 +70,8 @@ Every walkable cell center is covered by at least one candidate under this discr
 
 `Query(source, listener)` returns a value snapshot with independent `Reachability`, `SourceCoverage`, `ListenerCoverage` and `Revision`. Connectivity uses four-neighbor components within the finite input rectangle. Disconnected grid regions do not prove a sealed native space: routes outside the rectangle, over unroofed walls or through geometry absent from the mask are outside this model.
 
+`TryFindNearestWalkablePoint(position, out point)` returns a walkable position unchanged and otherwise the center of the nearest open cell at the same height, searching ring by ring without allocation. Use it for a listener that may float over walls or outside the grid; it returns false above the ceiling, below the floor or when every cell is blocked.
+
 Endpoint height must lie strictly between the configured floor and ceiling. World mapping uses the supplied grid frame. Probe attachment checks the actual three-dimensional influence sphere, including its boundary, and a conservative continuous-position supercover segment through current walkable cells. Contact with a blocked cell edge or corner is rejected. Coordinates within one millionth of a cell of a grid line are snapped conservatively for boundary checks. The first grid-visible probe index is returned for diagnostics; it is not a native selected-probe handle.
 
 Coverage states are separate from connectivity:

@@ -40,6 +40,25 @@ namespace Bun3.Unity.Acoustics.Tests
         private static string Coverage(object result, string endpoint) => Value(Value(result, endpoint + "Coverage"), "Status").ToString();
 
         [Test]
+        public void NearestWalkablePointLeavesWallsTowardTheClosestOpenCell()
+        {
+            var blocked = new bool[5, 1];
+            blocked[1, 0] = blocked[2, 0] = blocked[3, 0] = true;
+            var query = (AcousticGridQuery)Create(blocked);
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(.3f, 1.5f, -.5f), out var open), Is.True);
+            Assert.That(open, Is.EqualTo(new Vector3(.3f, 1.5f, -.5f)));
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(1.2f, 1.5f, -.5f), out var left), Is.True);
+            Assert.That(Vector3.Distance(left, Center(0, 0)), Is.LessThan(1e-5f));
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(3.9f, 1.5f, -.5f), out var right), Is.True);
+            Assert.That(Vector3.Distance(right, Center(4, 0)), Is.LessThan(1e-5f));
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(-6f, 1.5f, -.5f), out var outside), Is.True);
+            Assert.That(Vector3.Distance(outside, Center(0, 0)), Is.LessThan(1e-5f));
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(1.2f, 9f, -.5f), out _), Is.False, "Above the ceiling.");
+            query.SetBlocked(0, 0, true); query.SetBlocked(4, 0, true);
+            Assert.That(query.TryFindNearestWalkablePoint(new Vector3(1.2f, 1.5f, -.5f), out _), Is.False);
+        }
+
+        [Test]
         public void DebugRouteWitnessFollowsLiveDoorOccupancy()
         {
             var query = (AcousticGridQuery)Create(new bool[3, 2]);

@@ -83,15 +83,16 @@ namespace Bun3.Unity.Audio.SteamAudio
                 bool geometryChanged = updateGeometry != null && updateGeometry();
                 bool needsInitialSimulation = false;
                 var items = outputs.Items;
+                var ear = World.ResolveListener(listener.transform.position);
                 for (int i = 0; i < items.Count; i++)
                 {
-                    items[i].Gate(World, listener.transform.position);
+                    items[i].Gate(World, ear);
                     needsInitialSimulation |= items[i].RequiresSimulation;
                 }
                 if (now < nextTick && !geometryChanged && !needsInitialSimulation) return;
                 nextTick = now + interval;
                 for (int i = 0; i < items.Count; i++) items[i].Prepare(World);
-                World.Tick(listener.transform.position, simulationTime);
+                World.Tick(ear, simulationTime);
                 for (int i = 0; i < items.Count; i++) items[i].Publish(World);
             }
             catch { ReleaseWorld(); throw; }
