@@ -161,7 +161,11 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
                 await room.SetJoinableAsync(true);
                 await room.SetPublicAsync(false);
                 Assert.That((await backend.ListPublicAsync(List())).Count, Is.EqualTo(0));
-                Assert.That(Directory.GetFiles(registry), Is.Empty);
+                var all = List();
+                all.IncludePrivate = true;
+                rooms = await backend.ListPublicAsync(all);
+                Assert.That(rooms.Count, Is.EqualTo(1));
+                Assert.That(rooms[0].IsPublic, Is.False, "A private room is listed only on request, marked private.");
             }
             finally
             {

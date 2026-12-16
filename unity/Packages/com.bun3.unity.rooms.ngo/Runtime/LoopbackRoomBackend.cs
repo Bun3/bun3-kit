@@ -16,7 +16,7 @@ namespace Bun3.Unity.Rooms.Ngo
     /// (<c>local-{clientId}</c>); a client sees the host and itself. Capacity and the lock are known only to the
     /// host; a client reports a capacity of 0 and a joinable room. No migration, invites or version checks:
     /// a client's room closes when its NGO client stops.
-    /// Public rooms are listed through a registry directory shared by processes of the same product on this machine:
+    /// Rooms are listed through a registry directory shared by processes of the same product on this machine:
     /// the host rewrites <c>{code}.json</c> every 2 seconds, lists skip entries older than 6 seconds, and a client
     /// learns <see cref="IRoom.IsPublic"/> by checking its room's entry every 2 seconds.
     /// </summary>
@@ -95,12 +95,12 @@ namespace Bun3.Unity.Rooms.Ngo
                 {
                     continue;
                 }
-                if (entry == null || !entry.open || !RoomCode.TryNormalize(entry.code, out _) ||
+                if (entry == null || !entry.open || (entry.isPrivate && !options.IncludePrivate) || !RoomCode.TryNormalize(entry.code, out _) ||
                     !string.Equals(entry.version ?? string.Empty, options.Version ?? string.Empty, StringComparison.Ordinal) ||
                     (entry.max > 0 && entry.members >= entry.max))
                     continue;
                 rooms.Add(new RoomListing(entry.code, string.IsNullOrEmpty(entry.name) ? null : entry.name, entry.members, entry.max,
-                    Requested(entry, options.DataKeys)));
+                    Requested(entry, options.DataKeys), !entry.isPrivate));
             }
             return UniTask.FromResult<IReadOnlyList<RoomListing>>(rooms);
         }
@@ -117,14 +117,15 @@ namespace Bun3.Unity.Rooms.Ngo
 
         private string EntryPath(string code) => Path.Combine(registry, string.Concat(code, ".json"));
 
-        private bool IsListed(string code)
+        private bool IsListedPublic(string code)
         {
             try
             {
                 string path = EntryPath(code);
-                return File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) <= Expiry;
+                return File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) <= Expiry &&
+                    JsonUtility.FromJson<Entry>(File.ReadAllText(path)) is { isPrivate: false };
             }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
             {
                 return false;
             }
@@ -144,6 +145,7 @@ namespace Bun3.Unity.Rooms.Ngo
             public int members;
             public int max;
             public bool open;
+            public bool isPrivate; // Absent in entries from older versions, which listed public rooms only.
             public string[] keys;
             public string[] values;
         }
@@ -171,7 +173,7 @@ namespace Bun3.Unity.Rooms.Ngo
                 Id = code.ToString();
                 manager.OnConnectionEvent += OnConnectionEvent;
                 manager.OnClientStopped += OnClientStopped;
-                if (!owner) StartTimer(PollAsync);
+                StartTimer(owner ? HeartbeatAsync : PollAsync);
             }
 
             public string Id { get; }
@@ -237,16 +239,7 @@ namespace Bun3.Unity.Rooms.Ngo
                 RequireOwner();
                 if (IsPublic == isPublic) return UniTask.CompletedTask;
                 IsPublic = isPublic;
-                if (isPublic)
-                {
-                    WriteEntry();
-                    StartTimer(HeartbeatAsync);
-                }
-                else
-                {
-                    StopTimer();
-                    DeleteEntry();
-                }
+                WriteEntry();
                 DataChanged?.Invoke();
                 return UniTask.CompletedTask;
             }
@@ -285,7 +278,7 @@ namespace Bun3.Unity.Rooms.Ngo
                 if (released) return;
                 released = true;
                 StopTimer();
-                if (IsOwner && IsPublic) DeleteEntry();
+                if (IsOwner) DeleteEntry();
                 manager.OnConnectionEvent -= OnConnectionEvent;
                 manager.OnClientStopped -= OnClientStopped;
                 if (backend.current == this) backend.current = null;
@@ -316,7 +309,7 @@ namespace Bun3.Unity.Rooms.Ngo
             {
                 while (!await UniTask.Delay(HeartbeatMs, DelayType.Realtime, cancellationToken: token).SuppressCancellationThrow())
                 {
-                    bool listed = backend.IsListed(Id);
+                    bool listed = backend.IsListedPublic(Id);
                     if (listed == IsPublic) continue;
                     IsPublic = listed;
                     DataChanged?.Invoke();
@@ -325,7 +318,7 @@ namespace Bun3.Unity.Rooms.Ngo
 
             private void WriteEntry()
             {
-                if (!IsOwner || !IsPublic || released) return;
+                if (!IsOwner || released) return;
                 var keys = new string[data.Count];
                 var values = new string[data.Count];
                 int i = 0;
@@ -336,7 +329,7 @@ namespace Bun3.Unity.Rooms.Ngo
                 }
                 var entry = new Entry
                 {
-                    code = Id, name = Name, version = version, members = Members.Count, max = MaxMembers, open = IsJoinable,
+                    code = Id, name = Name, version = version, members = Members.Count, max = MaxMembers, open = IsJoinable, isPrivate = !IsPublic,
                     keys = keys, values = values,
                 };
                 try

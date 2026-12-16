@@ -17,18 +17,22 @@ namespace Bun3.Unity.Rooms
         /// <summary>Room data keys to read with each room; null reads none.</summary>
         public IReadOnlyList<string> DataKeys;
 
+        /// <summary>Also return open rooms that are not public, marked by <see cref="RoomListing.IsPublic"/>.</summary>
+        public bool IncludePrivate;
+
         /// <summary><see cref="MaxResults"/> clamped to 1..<see cref="Limit"/>.</summary>
         public readonly int Count => MaxResults < 1 || MaxResults > Limit ? Limit : MaxResults;
     }
 
-    /// <summary>A public room from <see cref="IRoomBackend.ListPublicAsync"/>. Join it with <see cref="IRoomBackend.JoinByIdAsync"/>.</summary>
+    /// <summary>A room from <see cref="IRoomBackend.ListPublicAsync"/>. Join a public one with <see cref="IRoomBackend.JoinByIdAsync"/>.</summary>
     public sealed class RoomListing
     {
         private readonly IReadOnlyDictionary<string, string> data;
 
         /// <summary>Creates a listing. <paramref name="data"/> holds the requested keys and may be null.</summary>
-        public RoomListing(string id, string name, int memberCount, int maxMembers, IReadOnlyDictionary<string, string> data)
+        public RoomListing(string id, string name, int memberCount, int maxMembers, IReadOnlyDictionary<string, string> data, bool isPublic = true)
         {
+            IsPublic = isPublic;
             Id = id;
             Name = name;
             MemberCount = memberCount;
@@ -41,6 +45,9 @@ namespace Bun3.Unity.Rooms
 
         /// <summary>Room name; null when the backend does not know it.</summary>
         public string Name { get; }
+
+        /// <summary>False only for rooms returned by <see cref="RoomListOptions.IncludePrivate"/>.</summary>
+        public bool IsPublic { get; }
 
         /// <summary>Members when the list was made.</summary>
         public int MemberCount { get; }
