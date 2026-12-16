@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Steamworks;
@@ -383,6 +384,21 @@ namespace Bun3.Unity.Rooms.Steam.Tests
             Assert.That(api.LastFilters, Does.Contain(new KeyValuePair<string, string>(SteamLobbyBackend.PublicKey, "1")));
             Assert.That(api.LastFilters, Does.Contain(new KeyValuePair<string, string>(SteamLobbyBackend.VersionKey, "0.1")));
             Assert.That(hidden, Is.Not.EqualTo(listed));
+        });
+
+        [UnityTest]
+        public IEnumerator IncludePrivateListsPrivateRoomsMarked() => UniTask.ToCoroutine(async () =>
+        {
+            ulong publicLobby = AddPublicLobby("ABC234", "0.1", 2, 8, "Map_PoC");
+            ulong privateLobby = AddPublicLobby("BCD345", "0.1", 1, 8, "Map_PoC");
+            api.Lobbies[privateLobby].Data[SteamLobbyBackend.PublicKey] = "0";
+
+            var rooms = await backend.ListPublicAsync(new RoomListOptions { Version = "0.1", IncludePrivate = true });
+
+            Assert.That(rooms.Count, Is.EqualTo(2));
+            Assert.That(rooms.Single(r => r.Id == publicLobby.ToString()).IsPublic, Is.True);
+            Assert.That(rooms.Single(r => r.Id == privateLobby.ToString()).IsPublic, Is.False);
+            Assert.That(api.LastFilters, Has.No.Member(new KeyValuePair<string, string>(SteamLobbyBackend.PublicKey, "1")));
         });
 
         [UnityTest]

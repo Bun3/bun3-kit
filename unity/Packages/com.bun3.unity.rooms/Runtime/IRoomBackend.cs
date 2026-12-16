@@ -42,7 +42,8 @@ namespace Bun3.Unity.Rooms
         UniTask<IRoom> JoinByIdAsync(string roomId, RoomJoinOptions options, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Lists public, open rooms with the same version and a free slot, in backend order. Allowed while in a room;
+        /// Lists public, open rooms with the same version and a free slot, in backend order; with
+        /// <see cref="RoomListOptions.IncludePrivate"/> also private ones. Allowed while in a room;
         /// the result may include it. Fails with <see cref="RoomFailure.ServiceUnavailable"/> when the platform is unreachable.
         /// </summary>
         UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(RoomListOptions options, CancellationToken cancellationToken = default);

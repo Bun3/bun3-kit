@@ -134,7 +134,8 @@ namespace Bun3.Unity.Rooms.Steam
         }
 
         /// <summary>
-        /// Lists public, open lobbies with the same version and a free slot, worldwide. Allowed while in a room.
+        /// Lists public (or, with <see cref="RoomListOptions.IncludePrivate"/>, all) open lobbies with the same version and a
+        /// free slot, worldwide. Allowed while in a room.
         /// Lobbies with an unreadable code or member count are skipped.
         /// </summary>
         public async UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(RoomListOptions options, CancellationToken cancellationToken = default)
@@ -144,11 +145,8 @@ namespace Bun3.Unity.Rooms.Steam
             inFlight = true;
             try
             {
-                var filters = new[]
-                {
-                    new KeyValuePair<string, string>(PublicKey, "1"),
-                    new KeyValuePair<string, string>(VersionKey, options.Version ?? string.Empty),
-                };
+                var version = new KeyValuePair<string, string>(VersionKey, options.Version ?? string.Empty);
+                var filters = options.IncludePrivate ? new[] { version } : new[] { new KeyValuePair<string, string>(PublicKey, "1"), version };
                 int found = await api.FindLobbiesAsync(filters, true, options.Count, cancellationToken);
                 if (found < 0) throw new RoomException(RoomFailure.ServiceUnavailable);
                 var rooms = new List<RoomListing>(found);
@@ -166,7 +164,8 @@ namespace Bun3.Unity.Rooms.Steam
                         for (int k = 0; k < options.DataKeys.Count; k++) data[options.DataKeys[k]] = api.GetLobbyData(lobby, options.DataKeys[k]);
                     }
                     string name = api.GetLobbyData(lobby, NameKey);
-                    rooms.Add(new RoomListing(lobby.ToString(CultureInfo.InvariantCulture), string.IsNullOrEmpty(name) ? null : name, members, max, data));
+                    rooms.Add(new RoomListing(lobby.ToString(CultureInfo.InvariantCulture), string.IsNullOrEmpty(name) ? null : name, members, max, data,
+                        api.GetLobbyData(lobby, PublicKey) == "1"));
                 }
                 return rooms;
             }
