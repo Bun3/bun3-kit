@@ -32,7 +32,8 @@ def commit(repo, branch, base, title, kind):
     root = ".github/style" if kind == "tools" else "unity/Packages"
     git("add", "-A", "--", root)
     changes = {"additions": [], "deletions": []}
-    paths = git("diff", "--cached", "--name-only").splitlines()
+    # GitHub needs a deletion and an addition even when Git detects a rename.
+    paths = git("diff", "--cached", "--no-renames", "--name-only").splitlines()
     if not paths or any(not re.fullmatch(ALLOWED[kind], path) for path in paths):
         raise ValueError(f"Unexpected update files: {paths}")
     for path in paths:

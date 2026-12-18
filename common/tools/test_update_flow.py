@@ -80,6 +80,34 @@ class FlowTests(unittest.TestCase):
             self.assertEqual(updates.read(lock)["dependencies"][name]["hash"], updates.git("rev-parse", "HEAD"))
             self.assertEqual(updates.unity([name + "/v1.0.0"]), [])
 
+    def test_archive_rename_includes_old_package_deletion(self):
+        folder = updates.STYLE / "packages"
+        folder.mkdir(parents=True)
+        old = folder / "Bun3.RepositoryTools.1.0.0.nupkg"
+        new = folder / "Bun3.RepositoryTools.1.1.0.nupkg"
+        old.write_bytes(b"sample archive")
+        git = open_update.git
+        git("init", "-q")
+        git("config", "diff.renames", "true")
+        git("add", old)
+        git("-c", "commit.gpgsign=false", "-c", "user.name=test", "-c",
+            "user.email=test@example.com", "commit", "-qm", "initial")
+        base = git("rev-parse", "HEAD")
+        old.rename(new)
+
+        def github(path, payload=None):
+            if path == "graphql":
+                changes = payload["variables"]["input"]["fileChanges"]
+                self.assertEqual(changes["deletions"], [{"path": old.as_posix()}])
+                self.assertEqual([a["path"] for a in changes["additions"]], [new.as_posix()])
+                return {"data": {"createCommitOnBranch": {"commit": {"oid": "candidate"}}}}
+            if path.endswith("/git/commits/candidate"):
+                return {"tree": {"sha": git("write-tree")}, "parents": [{"sha": base}]}
+            return []
+
+        with patch.object(open_update, "api", side_effect=github):
+            self.assertEqual(open_update.commit("test/repo", "update", base, "update", "tools"), "candidate")
+
     def test_unity_never_emits_merge_outputs(self):
         for kind in ("unity", "tools"):
             output = Path("output-" + kind)
