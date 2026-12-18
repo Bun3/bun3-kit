@@ -16,14 +16,17 @@ Use `setup.bat -HooksOnly` to skip the AI setup. Existing custom hooks and custo
 - The hook reads staged files. The full check reads tracked and non-ignored untracked files.
   Neither check reformats files. Short array initializers may stay inline.
 
-## Updating a consumer
+## Release and automatic updates
 
-Edit the sources in `common/src/Bun3.RepositoryTools` and test the direct import in bun3-kit.
-Increment the version in the nuspec before distributing a changed package. From the kit root, run
+Test the direct import in bun3-kit with `dotnet run --project .github/style` and run
+`python -m unittest discover common/tools`. Bump the nuspec version and push a matching
+`Bun3.RepositoryTools/vX.Y.Z` tag on the reviewed commit. The release workflow builds and publishes
+the source package. Use a new version for every release.
 
-```sh
-dotnet pack common/src/Bun3.RepositoryTools/Bun3.RepositoryTools.nuspec -o <consumer>/.github/style/packages
-```
+Consumers using [Bun3 updates](https://github.com/Bun3/bun3-kit/tree/main/common/tools) check
+daily or on manual dispatch from the default branch. Enable Actions pull request creation and
+squash merging in the consumer. The workflow verifies the release digest and opens a pull request
+updating the archive, version pin and lock file together. It squash merges the tested tools commit
+only after the full C# check passes. Unity package updates require manual review.
 
-Update the consumer's version pin and refresh its lock file with `dotnet restore .github/style --force-evaluate -p:RestoreLockedMode=false`.
-Remove the superseded archive and run the full and staged checks. The archive contains source and build instructions only.
+Pull the merged commit. Run `setup.bat` again if the installer or hook template changed.
