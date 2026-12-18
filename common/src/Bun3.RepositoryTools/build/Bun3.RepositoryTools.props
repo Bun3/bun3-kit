@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RoslynPath>$(MSBuildSDKsPath)/../Roslyn/bincore</RoslynPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(RoslynPath)/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(RoslynPath)/Microsoft.CodeAnalysis.CSharp.dll" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Program.cs" Link="Program.cs" />
+    <None Include="$(MSBuildThisFileDirectory)../Setup.ps1.in" Link="Setup.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../pre-commit.in" Link="pre-commit.in" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,123 @@
+﻿[CmdletBinding()]
+param([switch]$HooksOnly, [switch]$NoPause)
+
+$ErrorActionPreference = 'Stop'
+$root = (Get-Location).Path
+$failed = $false
+
+function Invoke-SetupCommand([string]$Tool, [string[]]$Arguments) {
+    & $Tool @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Tool $($Arguments -join ' ') exited with $LASTEXITCODE."
+    }
+}
+
+function Install-RepositoryHooks {
+    $top = Invoke-SetupCommand git @('rev-parse', '--show-toplevel')
+    if ((Resolve-Path -LiteralPath $top).Path -ne $root) {
+        throw 'Run setup in a Git clone, not an extracted archive or parent repository.'
+    }
+    $custom = git config --get core.hooksPath
+    if ($LASTEXITCODE -eq 0) {
+        throw "Custom core.hooksPath is configured ($custom). Keep it and call dotnet run --project .github/style -- --staged from your pre-commit hook."
+    }
+    if ($LASTEXITCODE -ne 1) { throw 'Unable to inspect Git hook configuration.' }
+
+    $hooks = Invoke-SetupCommand git @('rev-parse', '--path-format=absolute', '--git-path', 'hooks')
+    $target = Join-Path $hooks 'pre-commit'
+    $patterns = @(Get-Content -LiteralPath '.github/style/paths.txt' -Encoding UTF8)
+    if (!$patterns.Count -or $patterns -match "['\r\n]" -or $patterns -match '^\s*$') {
+        throw "Invalid pathspec in .github/style/paths.txt. Use one pattern per line without single quotes."
+    }
+    $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'pre-commit.in') -Raw -Encoding UTF8
+    $quoted = ($patterns | ForEach-Object { "'$_'" }) -join ' '
+    $script = $template.Replace('{{paths}}', $quoted).Replace("`r`n", "`n")
+    if (Test-Path -LiteralPath $target) {
+        $current = Get-Content -LiteralPath $target -Raw -Encoding UTF8
+        if ($current -cne $script) {
+            throw "Existing pre-commit preserved at $target. Add dotnet run --project .github/style -- --staged to it."
+        }
+        Write-Host '[Git] pre-commit already installed.'
+    } else {
+        [IO.Directory]::CreateDirectory($hooks) | Out-Null
+        $file = [IO.File]::Open($target, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+        try {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($script)
+            $file.Write($bytes, 0, $bytes.Length)
+        } finally {
+            $file.Dispose()
+        }
+        Write-Host '[Git] Installed pre-commit for staged C# files.'
+    }
+
+    Invoke-SetupCommand git @('lfs', 'version') | Out-Host
+    $missing = @('post-checkout', 'post-commit', 'post-merge', 'pre-push') | Where-Object {
+        !(Test-Path -LiteralPath (Join-Path $hooks $_))
+    }
+    if ($missing) {
+        Invoke-SetupCommand git @('lfs', 'install', '--local') | Out-Host
+    }
+}
+
+function Install-SharedSkills([string]$Tool) {
+    if (!(Get-Command $Tool -CommandType Application -ErrorAction SilentlyContinue)) {
+        Write-Host "[$Tool] CLI not found, skipped."
+        return
+    }
+    # Claude Code uses .claude/skills. Keep the tracked project skills in a single location.
+    $skills = Join-Path $root '.agents/skills'
+    $link = Join-Path $root '.claude/skills'
+    if ($Tool -eq 'claude' -and (Test-Path -LiteralPath $skills -PathType Container)) {
+        if (!(Test-Path -LiteralPath $link)) {
+            New-Item -ItemType Junction -Path $link -Target $skills | Out-Null
+            Write-Host '[claude] Linked project skills.'
+        } elseif ((Get-Item -LiteralPath $link -Force).Target -notcontains $skills) {
+            Write-Warning "Existing $link preserved. Check project skill discovery manually."
+        }
+    }
+    if (!(Test-Path -LiteralPath '.claude/settings.json')) { return }
+    $settings = Get-Content -LiteralPath '.claude/settings.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+    $plugins = $settings.enabledPlugins.PSObject.Properties | Where-Object {
+        $_.Value -and $_.Name -like '*@bun3-skills'
+    }
+    if (!$plugins) { return }
+    $markets = Invoke-SetupCommand $Tool @('plugin', 'marketplace', 'list', '--json') | Out-String | ConvertFrom-Json
+    if ($Tool -eq 'codex') {
+        if ($markets.marketplaces.name -notcontains 'bun3-skills') {
+            Invoke-SetupCommand codex @('plugin','marketplace','add','https://github.com/Bun3/ai-skills.git')
+        }
+        $list = Invoke-SetupCommand codex @('plugin','list','--marketplace','bun3-skills','--json') | Out-String | ConvertFrom-Json
+        $installed = $list.installed.pluginId
+    } else {
+        if ($markets.name -notcontains 'bun3-skills') {
+            Invoke-SetupCommand claude @('plugin','marketplace','add','Bun3/ai-skills','--scope','project')
+        }
+        $list = Invoke-SetupCommand claude @('plugin','list','--json') | Out-String | ConvertFrom-Json
+        $installed = ($list | Where-Object {
+            $_.enabled -and ($_.scope -eq 'user' -or $_.projectPath -eq $root)
+        }).id
+    }
+    foreach ($plugin in $plugins) {
+        $id = $plugin.Name
+        if ($installed -contains $id) {
+            Write-Host "[$Tool] $id already installed."
+        } elseif ($Tool -eq 'codex') {
+            Invoke-SetupCommand codex @('plugin','add',$id)
+        } else {
+            Invoke-SetupCommand claude @('plugin','install',$id,'--scope','project')
+        }
+    }
+}
+
+try { Install-RepositoryHooks } catch { Write-Warning $_.Exception.Message; $failed = $true }
+if (!$HooksOnly) {
+    foreach ($tool in 'codex', 'claude') {
+        try { Install-SharedSkills $tool } catch { Write-Warning $_.Exception.Message; $failed = $true }
+    }
+}
+if ($failed) {
+    Write-Host 'Setup incomplete. Review the warnings and run setup.bat again.'
+    exit 1
+}
+Write-Host 'Setup complete.'
+if (!$HooksOnly) { Write-Host 'Restart any open AI sessions to load installed skills.' }

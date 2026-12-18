@@ -1,0 +1,92 @@
+name: Bun3 consumer updates
+on:
+  workflow_call:
+    inputs:
+      kind:
+        required: true
+        type: string
+      revision:
+        required: true
+        type: string
+    secrets:
+      update_token:
+        required: false
+permissions: {}
+
+jobs:
+  prepare:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      KIND: ${{ inputs.kind }}
+    outputs:
+      sha: ${{ steps.publish.outputs.sha }}
+      number: ${{ steps.publish.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Bun3/bun3-kit
+          ref: ${{ inputs.revision }}
+          path: kit
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        if: inputs.kind == 'tools'
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check stable releases
+        working-directory: project
+        run: python ../kit/common/tools/bun3_updates.py "$KIND" ../report.txt
+      - name: Open update pull request
+        id: publish
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ secrets.update_token || github.token }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python ../kit/common/tools/open_update.py "$KIND" ../report.txt
+
+  check:
+    needs: prepare
+    if: success() && inputs.kind == 'tools' && needs.prepare.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project .github/style
+
+  merge:
+    needs: [prepare, check]
+    if: success() && inputs.kind == 'tools' && needs.check.result == 'success' && needs.prepare.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Squash only the tested tools commit
+        env:
+          GH_TOKEN: ${{ secrets.update_token || github.token }}
+          NUMBER: ${{ needs.prepare.outputs.number }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          pr="repos/$GITHUB_REPOSITORY/pulls/$NUMBER"
+          gh api "$pr" | jq -e --arg base "$BASE" --arg sha "$GITHUB_SHA" \
+            '.base.ref == $base and .base.sha == $sha and .draft == false and .state == "open"'
+          gh api -X PUT "$pr/merge" -f sha="$SHA" -f merge_method=squash | jq -e '.merged == true'

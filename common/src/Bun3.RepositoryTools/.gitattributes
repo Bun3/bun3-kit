@@ -1,0 +1,2 @@
+pre-commit.in text eol=lf
+Setup.ps1.in text eol=crlf

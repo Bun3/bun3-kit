@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>Bun3.RepositoryTools</id>
+    <version>0.1.0</version>
+    <authors>Bun3</authors>
+    <description>Repository setup, Git hooks and Roslyn C# style checks for Bun3 projects.</description>
+    <repository type="git" url="https://github.com/Bun3/bun3-kit" />
+    <readme>README.md</readme>
+    <developmentDependency>true</developmentDependency>
+  </metadata>
+  <files>
+    <file src="README.md" target="/" />
+    <file src="build/Bun3.RepositoryTools.props" target="build/" />
+    <file src="Program.cs" target="/" />
+    <file src="Setup.ps1.in" target="/" />
+    <file src="pre-commit.in" target="/" />
+  </files>
+</package>

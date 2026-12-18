@@ -1,0 +1,8 @@
+#!/bin/sh
+# Skip SDK startup for commits without first-party C# changes.
+git diff --cached --quiet --no-renames --diff-filter=AMT -- {{paths}}
+case $? in
+    0) exit 0 ;;
+    1) exec dotnet run --project .github/style -- --staged ;;
+    *) exit 2 ;;
+esac

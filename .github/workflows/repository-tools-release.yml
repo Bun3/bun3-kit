@@ -1,0 +1,28 @@
+name: Publish RepositoryTools
+on:
+  push:
+    tags: ['Bun3.RepositoryTools/v*']
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate tag and pack
+        run: |
+          version="${GITHUB_REF_NAME#Bun3.RepositoryTools/v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          dotnet pack common/src/Bun3.RepositoryTools/Bun3.RepositoryTools.nuspec -o dist
+          test -f "dist/Bun3.RepositoryTools.$version.nupkg"
+          python -m unittest discover common/tools
+      - name: Publish the tagged package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.nupkg --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
