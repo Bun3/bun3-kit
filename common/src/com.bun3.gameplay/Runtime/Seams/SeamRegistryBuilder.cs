@@ -21,11 +21,21 @@ namespace Bun3.Gameplay.Seams
         /// <exception cref="InvalidOperationException">Thrown when called after Build, or the tag is already registered.</exception>
         public void RegisterMagnitudeCalc(GameplayTag tag, IMagnitudeCalc calc)
         {
-            if (_built) throw new InvalidOperationException("Cannot register after Build.");
+            if (_built)
+            {
+                throw new InvalidOperationException("Cannot register after Build.");
+            }
+
             if (calc == null)
+            {
                 throw new ArgumentNullException(nameof(calc));
+            }
+
             if (_magnitudeCalcs.ContainsKey(tag.Index))
+            {
                 throw new InvalidOperationException($"Tag {tag.Index} is already registered.");
+            }
+
             _magnitudeCalcs[tag.Index] = calc;
         }
 
@@ -36,11 +46,21 @@ namespace Bun3.Gameplay.Seams
         /// <exception cref="InvalidOperationException">Thrown when called after Build, or the tag is already registered.</exception>
         public void RegisterExecutionCalc(GameplayTag tag, IExecutionCalc exec)
         {
-            if (_built) throw new InvalidOperationException("Cannot register after Build.");
+            if (_built)
+            {
+                throw new InvalidOperationException("Cannot register after Build.");
+            }
+
             if (exec == null)
+            {
                 throw new ArgumentNullException(nameof(exec));
+            }
+
             if (_executionCalcs.ContainsKey(tag.Index))
+            {
                 throw new InvalidOperationException($"Tag {tag.Index} is already registered.");
+            }
+
             _executionCalcs[tag.Index] = exec;
         }
 
@@ -51,11 +71,21 @@ namespace Bun3.Gameplay.Seams
         /// <exception cref="InvalidOperationException">Thrown when called after Build, or the tag is already registered.</exception>
         public void RegisterTargetSelector(GameplayTag tag, ITargetSelector selector)
         {
-            if (_built) throw new InvalidOperationException("Cannot register after Build.");
+            if (_built)
+            {
+                throw new InvalidOperationException("Cannot register after Build.");
+            }
+
             if (selector == null)
+            {
                 throw new ArgumentNullException(nameof(selector));
+            }
+
             if (_targetSelectors.ContainsKey(tag.Index))
+            {
                 throw new InvalidOperationException($"Tag {tag.Index} is already registered.");
+            }
+
             _targetSelectors[tag.Index] = selector;
         }
 
@@ -66,8 +96,18 @@ namespace Bun3.Gameplay.Seams
         public SeamRegistry Build(TagCatalog catalog)
         {
             _built = true;
-            RegisterBuiltInSelector(_targetSelectors, catalog, BuiltInSelectors.EventSourceTag, BuiltInSelectors.EventSource);
-            RegisterBuiltInSelector(_targetSelectors, catalog, BuiltInSelectors.EventTargetTag, BuiltInSelectors.EventTarget);
+            RegisterBuiltInSelector(
+                _targetSelectors,
+                catalog,
+                BuiltInSelectors.EventSourceTag,
+                BuiltInSelectors.EventSource
+            );
+            RegisterBuiltInSelector(
+                _targetSelectors,
+                catalog,
+                BuiltInSelectors.EventTargetTag,
+                BuiltInSelectors.EventTarget
+            );
 
             const string magnitudeRoot = "calc.magnitude";
             const string executionRoot = "calc.execution";
@@ -80,61 +120,95 @@ namespace Bun3.Gameplay.Seams
             if (_magnitudeCalcs.Count > 0)
             {
                 if (!catalog.TryGet(magnitudeRoot, out magRootTag))
+                {
                     throw new InvalidOperationException($"Reserved root tag missing from catalog: {magnitudeRoot}");
+                }
             }
 
             if (_executionCalcs.Count > 0)
             {
                 if (!catalog.TryGet(executionRoot, out execRootTag))
+                {
                     throw new InvalidOperationException($"Reserved root tag missing from catalog: {executionRoot}");
+                }
             }
 
             if (_targetSelectors.Count > 0)
             {
                 if (!catalog.TryGet(selectorRoot, out selectorRootTag))
+                {
                     throw new InvalidOperationException($"Reserved root tag missing from catalog: {selectorRoot}");
+                }
             }
 
             foreach (var kvp in _magnitudeCalcs)
             {
                 var tag = new GameplayTag(kvp.Key);
                 if (tag == magRootTag)
+                {
                     throw new InvalidOperationException($"The root tag itself cannot be registered: {magnitudeRoot}");
+                }
+
                 if (!catalog.IsAncestorOrSelf(magRootTag, tag))
+                {
                     throw new InvalidOperationException($"Tag {tag.Index} is not under root {magnitudeRoot}.");
+                }
             }
 
             foreach (var kvp in _executionCalcs)
             {
                 var tag = new GameplayTag(kvp.Key);
                 if (tag == execRootTag)
+                {
                     throw new InvalidOperationException($"The root tag itself cannot be registered: {executionRoot}");
+                }
+
                 if (!catalog.IsAncestorOrSelf(execRootTag, tag))
+                {
                     throw new InvalidOperationException($"Tag {tag.Index} is not under root {executionRoot}.");
+                }
             }
 
             foreach (var kvp in _targetSelectors)
             {
                 var tag = new GameplayTag(kvp.Key);
                 if (tag == selectorRootTag)
+                {
                     throw new InvalidOperationException($"The root tag itself cannot be registered: {selectorRoot}");
+                }
+
                 if (!catalog.IsAncestorOrSelf(selectorRootTag, tag))
+                {
                     throw new InvalidOperationException($"Tag {tag.Index} is not under root {selectorRoot}.");
+                }
             }
 
             return new SeamRegistry(
                 new Dictionary<ushort, IMagnitudeCalc>(_magnitudeCalcs),
                 new Dictionary<ushort, IExecutionCalc>(_executionCalcs),
-                new Dictionary<ushort, ITargetSelector>(_targetSelectors));
+                new Dictionary<ushort, ITargetSelector>(_targetSelectors)
+            );
         }
 
         // Built-ins are registered only when the tag exists in the catalog and the game did not
         // claim it — a game that never uses event chains need not declare the tags.
         private static void RegisterBuiltInSelector(
-            Dictionary<ushort, ITargetSelector> selectors, TagCatalog catalog, string path, ITargetSelector selector)
+            Dictionary<ushort, ITargetSelector> selectors,
+            TagCatalog catalog,
+            string path,
+            ITargetSelector selector
+        )
         {
-            if (!catalog.TryGet(path, out var tag)) return;
-            if (selectors.ContainsKey(tag.Index)) return;
+            if (!catalog.TryGet(path, out var tag))
+            {
+                return;
+            }
+
+            if (selectors.ContainsKey(tag.Index))
+            {
+                return;
+            }
+
             selectors.Add(tag.Index, selector);
         }
     }

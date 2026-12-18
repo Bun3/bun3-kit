@@ -42,8 +42,10 @@ public sealed class EffectVocabularyTests
         var sawRemovedPrematurely = false;
         for (var i = 0; i < events.Length; i++)
         {
-            if (events[i].Kind == EffectLifecycleKind.RemovedPrematurely
-                && events[i].EffectId == kit.EffectId("frost_lower"))
+            if (
+                events[i].Kind == EffectLifecycleKind.RemovedPrematurely
+                && events[i].EffectId == kit.EffectId("frost_lower")
+            )
             {
                 Assert.That(events[i].Source, Is.EqualTo(kit.Attacker.Id));
                 Assert.That(events[i].Target, Is.EqualTo(kit.Defender.Id));
@@ -79,12 +81,21 @@ public sealed class EffectVocabularyTests
     private static EffectDef ChanceBuff(string name)
     {
         var def = EffectTestKit.MinimalInstant(name);
-        def.ChanceToApply = new MagnitudeDef { Base = Operand.Attribute(EffectTestKit.Resistance) };
-        def.Modifiers.Add(new ModifierDef
+        def.ChanceToApply = new MagnitudeDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(10) },
-        });
+            Base = Operand.Attribute(EffectTestKit.Resistance)
+        };
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(10)
+                },
+            }
+        );
         return def;
     }
 
@@ -125,12 +136,21 @@ public sealed class EffectVocabularyTests
         {
             var kit = EffectTestKit.Create();
             var def = EffectTestKit.MinimalInstant("roll");
-            def.ChanceToApply = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(5, -1)) }; // 0.5
-            def.Modifiers.Add(new ModifierDef
+            def.ChanceToApply = new MagnitudeDef
             {
-                AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-                Magnitude = new MagnitudeDef { Base = Operand.Constant(1) },
-            });
+                Base = Operand.Constant(BigNum.FromParts(5, -1))
+            }; // 0.5
+            def.Modifiers.Add(
+                new ModifierDef
+                {
+                    AttributeId = EffectTestKit.Attack,
+                    Op = AttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDef
+                    {
+                        Base = Operand.Constant(1)
+                    },
+                }
+            );
             kit.AddEffect(def);
             var pipeline = kit.BuildPipeline();
             kit.Defender.Attributes.SetBase(EffectTestKit.Attack, 0);
@@ -153,13 +173,24 @@ public sealed class EffectVocabularyTests
     {
         var def = EffectTestKit.MinimalDuration(name, ticks: 100);
         def.MaxLevel = 5;
-        def.Stack = new StackPolicyDef { MaxStack = 5, OnReapply = StackReapply.AddStack, LevelFromStack = true };
-        def.Modifiers.Add(new ModifierDef
+        def.Stack = new StackPolicyDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x*10" },
-            ScaleWithStack = false,   // keep stack scaling (default) out of the way — observe level re-evaluation only
-        });
+            MaxStack = 5,
+            OnReapply = StackReapply.AddStack,
+            LevelFromStack = true,
+        };
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Formula = "x*10"
+                },
+                ScaleWithStack = false, // keep stack scaling (default) out of the way — observe level re-evaluation only
+            }
+        );
         return def;
     }
 
@@ -189,7 +220,10 @@ public sealed class EffectVocabularyTests
     public void LevelFromStack_without_max_stack_fails_build()
     {
         var def = EffectTestKit.MinimalDuration("bad", ticks: 10);
-        def.Stack = new StackPolicyDef { LevelFromStack = true };
+        def.Stack = new StackPolicyDef
+        {
+            LevelFromStack = true
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -197,13 +231,17 @@ public sealed class EffectVocabularyTests
 
     // ---- G5: StackReapply.ExtendCapped ----
 
-    private static EffectDef ExtendCappedBuff(string name) => new EffectDef
-    {
-        Name = name,
-        DurationType = EffectDurationType.Duration,
-        DurationTicks = 10,
-        Stack = new StackPolicyDef { OnReapply = StackReapply.ExtendCapped },
-    };
+    private static EffectDef ExtendCappedBuff(string name) =>
+        new EffectDef
+        {
+            Name = name,
+            DurationType = EffectDurationType.Duration,
+            DurationTicks = 10,
+            Stack = new StackPolicyDef
+            {
+                OnReapply = StackReapply.ExtendCapped
+            },
+        };
 
     [Test]
     public void ExtendCapped_extends_remaining_ticks_up_to_pandemic_cap()
@@ -214,7 +252,10 @@ public sealed class EffectVocabularyTests
 
         pipeline.EnqueueApply(kit.EffectId("dot"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
-        for (var i = 0; i < 5; i++) pipeline.Tick();   // 5 ticks elapsed — 5 remain
+        for (var i = 0; i < 5; i++)
+        {
+            pipeline.Tick(); // 5 ticks elapsed — 5 remain
+        }
 
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(5));
 
@@ -249,7 +290,10 @@ public sealed class EffectVocabularyTests
     public void ExtendCapped_on_non_duration_fails_build()
     {
         var def = EffectTestKit.MinimalInfinite("bad");
-        def.Stack = new StackPolicyDef { OnReapply = StackReapply.ExtendCapped };
+        def.Stack = new StackPolicyDef
+        {
+            OnReapply = StackReapply.ExtendCapped
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -276,18 +320,29 @@ public sealed class EffectVocabularyTests
     {
         var def = EffectTestKit.MinimalInstant("bad");
         def.MaxLevel = 3;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef
+        def.Modifiers.Add(
+            new ModifierDef
             {
-                CurveKeys = new List<LevelKeyDef>
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
                 {
-                    new LevelKeyDef { Level = 1, Value = 10 },
-                    new LevelKeyDef { Level = 4, Value = 40 },
+                    CurveKeys = new List<LevelKeyDef>
+                    {
+                        new LevelKeyDef
+                        {
+                            Level = 1,
+                            Value = 10
+                        },
+                        new LevelKeyDef
+                        {
+                            Level = 4,
+                            Value = 40
+                        },
+                    },
                 },
-            },
-        });
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));

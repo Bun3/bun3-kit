@@ -12,16 +12,14 @@ namespace Bun3.Gameplay.TagSource.Tasks
     {
         internal static void Validate(Stream input)
         {
-            if (input is null) throw new ArgumentNullException(nameof(input));
+            if (input is null)
+            {
+                throw new ArgumentNullException(nameof(input));
+            }
 
             try
             {
-                using var textReader = new StreamReader(
-                    input,
-                    new UTF8Encoding(false, true),
-                    false,
-                    1024,
-                    true);
+                using var textReader = new StreamReader(input, new UTF8Encoding(false, true), false, 1024, true);
                 var text = textReader.ReadToEnd();
                 StrictJsonSyntax.Validate(text);
                 using var stringReader = new StringReader(text);
@@ -31,12 +29,18 @@ namespace Bun3.Gameplay.TagSource.Tasks
                     FloatParseHandling = FloatParseHandling.Decimal,
                     MaxDepth = 8,
                 };
-                var root = JObject.Load(jsonReader, new JsonLoadSettings
+                var root = JObject.Load(
+                    jsonReader,
+                    new JsonLoadSettings
+                    {
+                        DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
+                        LineInfoHandling = LineInfoHandling.Load,
+                    }
+                );
+                if (jsonReader.Read())
                 {
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
-                    LineInfoHandling = LineInfoHandling.Load,
-                });
-                if (jsonReader.Read()) throw new InvalidDataException("Native metadata contains trailing JSON content.");
+                    throw new InvalidDataException("Native metadata contains trailing JSON content.");
+                }
 
                 RequireProperties(root, "schemaVersion", "source", "tags", "redirects");
                 RequireInteger(root["schemaVersion"], 1, "schemaVersion");
@@ -98,7 +102,10 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
         private static void RequireProperties(JObject value, params string[] expected)
         {
-            var actual = value.Properties().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal);
+            var actual = value
+                .Properties()
+                .Select(property => property.Name)
+                .OrderBy(name => name, StringComparer.Ordinal);
             var orderedExpected = expected.OrderBy(name => name, StringComparer.Ordinal);
             if (!actual.SequenceEqual(orderedExpected, StringComparer.Ordinal))
             {
@@ -132,7 +139,11 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
         private static bool IsValidSourceId(string value)
         {
-            if (value.Length == 0) return false;
+            if (value.Length == 0)
+            {
+                return false;
+            }
+
             var separator = true;
             foreach (var character in value)
             {
@@ -155,14 +166,22 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
         private static bool IsCanonicalTagName(string value)
         {
-            if (value.Length == 0 || value.Length > 255) return false;
+            if (value.Length == 0 || value.Length > 255)
+            {
+                return false;
+            }
+
             var depth = 1;
             var segmentLength = 0;
             foreach (var character in value)
             {
                 if (character == '.')
                 {
-                    if (segmentLength == 0 || ++depth > 16) return false;
+                    if (segmentLength == 0 || ++depth > 16)
+                    {
+                        return false;
+                    }
+
                     segmentLength = 0;
                     continue;
                 }
@@ -185,7 +204,10 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 var parser = new Parser(text);
                 parser.ParseValue();
                 parser.SkipWhitespace();
-                if (!parser.End) parser.Fail();
+                if (!parser.End)
+                {
+                    parser.Fail();
+                }
             }
 
             private sealed class Parser
@@ -201,15 +223,31 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 internal void ParseValue()
                 {
                     SkipWhitespace();
-                    if (End) Fail();
+                    if (End)
+                    {
+                        Fail();
+                    }
+
                     switch (Peek())
                     {
-                        case '{': ParseObject(); return;
-                        case '[': ParseArray(); return;
-                        case '"': ParseString(); return;
-                        case 't': ConsumeLiteral("true"); return;
-                        case 'f': ConsumeLiteral("false"); return;
-                        case 'n': ConsumeLiteral("null"); return;
+                        case '{':
+                            ParseObject();
+                            return;
+                        case '[':
+                            ParseArray();
+                            return;
+                        case '"':
+                            ParseString();
+                            return;
+                        case 't':
+                            ConsumeLiteral("true");
+                            return;
+                        case 'f':
+                            ConsumeLiteral("false");
+                            return;
+                        case 'n':
+                            ConsumeLiteral("null");
+                            return;
                         default:
                             if (Peek() == '-' || IsDigit(Peek()))
                             {
@@ -224,7 +262,10 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
                 internal void SkipWhitespace()
                 {
-                    while (!End && (Peek() == ' ' || Peek() == '\t' || Peek() == '\r' || Peek() == '\n')) Read();
+                    while (!End && (Peek() == ' ' || Peek() == '\t' || Peek() == '\r' || Peek() == '\n'))
+                    {
+                        Read();
+                    }
                 }
 
                 internal void Fail() => throw new InvalidDataException("Native metadata contains invalid JSON syntax.");
@@ -236,19 +277,34 @@ namespace Bun3.Gameplay.TagSource.Tasks
                     {
                         Read();
                         SkipWhitespace();
-                        if (TryConsume('}')) return;
+                        if (TryConsume('}'))
+                        {
+                            return;
+                        }
+
                         while (true)
                         {
-                            if (End || Peek() != '"') Fail();
+                            if (End || Peek() != '"')
+                            {
+                                Fail();
+                            }
+
                             ParseString();
                             SkipWhitespace();
                             Expect(':');
                             ParseValue();
                             SkipWhitespace();
-                            if (TryConsume('}')) return;
+                            if (TryConsume('}'))
+                            {
+                                return;
+                            }
+
                             Expect(',');
                             SkipWhitespace();
-                            if (End || Peek() != '"') Fail();
+                            if (End || Peek() != '"')
+                            {
+                                Fail();
+                            }
                         }
                     }
                     finally
@@ -264,15 +320,26 @@ namespace Bun3.Gameplay.TagSource.Tasks
                     {
                         Read();
                         SkipWhitespace();
-                        if (TryConsume(']')) return;
+                        if (TryConsume(']'))
+                        {
+                            return;
+                        }
+
                         while (true)
                         {
                             ParseValue();
                             SkipWhitespace();
-                            if (TryConsume(']')) return;
+                            if (TryConsume(']'))
+                            {
+                                return;
+                            }
+
                             Expect(',');
                             SkipWhitespace();
-                            if (End || Peek() == ']') Fail();
+                            if (End || Peek() == ']')
+                            {
+                                Fail();
+                            }
                         }
                     }
                     finally
@@ -287,21 +354,47 @@ namespace Bun3.Gameplay.TagSource.Tasks
                     while (!End)
                     {
                         var current = Read();
-                        if (current == '"') return;
-                        if (current < 0x20) Fail();
-                        if (current != '\\') continue;
-                        if (End) Fail();
+                        if (current == '"')
+                        {
+                            return;
+                        }
+
+                        if (current < 0x20)
+                        {
+                            Fail();
+                        }
+
+                        if (current != '\\')
+                        {
+                            continue;
+                        }
+
+                        if (End)
+                        {
+                            Fail();
+                        }
 
                         var escape = Read();
                         if (escape == 'u')
                         {
                             for (var index = 0; index < 4; index++)
                             {
-                                if (End || !IsHex(Read())) Fail();
+                                if (End || !IsHex(Read()))
+                                {
+                                    Fail();
+                                }
                             }
                         }
-                        else if (escape != '"' && escape != '\\' && escape != '/' && escape != 'b'
-                            && escape != 'f' && escape != 'n' && escape != 'r' && escape != 't')
+                        else if (
+                            escape != '"'
+                            && escape != '\\'
+                            && escape != '/'
+                            && escape != 'b'
+                            && escape != 'f'
+                            && escape != 'n'
+                            && escape != 'r'
+                            && escape != 't'
+                        )
                         {
                             Fail();
                         }
@@ -312,32 +405,68 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
                 private void ParseNumber()
                 {
-                    if (Peek() == '-') Read();
-                    if (End) Fail();
+                    if (Peek() == '-')
+                    {
+                        Read();
+                    }
+
+                    if (End)
+                    {
+                        Fail();
+                    }
+
                     if (Peek() == '0')
                     {
                         Read();
-                        if (!End && IsDigit(Peek())) Fail();
+                        if (!End && IsDigit(Peek()))
+                        {
+                            Fail();
+                        }
                     }
                     else
                     {
-                        if (!IsDigitOneToNine(Peek())) Fail();
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (!IsDigitOneToNine(Peek()))
+                        {
+                            Fail();
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
 
                     if (!End && Peek() == '.')
                     {
                         Read();
-                        if (End || !IsDigit(Peek())) Fail();
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (End || !IsDigit(Peek()))
+                        {
+                            Fail();
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
 
                     if (!End && (Peek() == 'e' || Peek() == 'E'))
                     {
                         Read();
-                        if (!End && (Peek() == '+' || Peek() == '-')) Read();
-                        if (End || !IsDigit(Peek())) Fail();
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (!End && (Peek() == '+' || Peek() == '-'))
+                        {
+                            Read();
+                        }
+
+                        if (End || !IsDigit(Peek()))
+                        {
+                            Fail();
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
                 }
 
@@ -345,13 +474,20 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 {
                     for (var index = 0; index < literal.Length; index++)
                     {
-                        if (End || Read() != literal[index]) Fail();
+                        if (End || Read() != literal[index])
+                        {
+                            Fail();
+                        }
                     }
                 }
 
                 private void EnterContainer()
                 {
-                    if (_depth >= 8) Fail();
+                    if (_depth >= 8)
+                    {
+                        Fail();
+                    }
+
                     _depth++;
                 }
 
@@ -361,12 +497,19 @@ namespace Bun3.Gameplay.TagSource.Tasks
 
                 private void Expect(char expected)
                 {
-                    if (End || Read() != expected) Fail();
+                    if (End || Read() != expected)
+                    {
+                        Fail();
+                    }
                 }
 
                 private bool TryConsume(char expected)
                 {
-                    if (End || Peek() != expected) return false;
+                    if (End || Peek() != expected)
+                    {
+                        return false;
+                    }
+
                     Read();
                     return true;
                 }

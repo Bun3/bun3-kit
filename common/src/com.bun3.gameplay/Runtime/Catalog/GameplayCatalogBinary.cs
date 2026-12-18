@@ -83,7 +83,15 @@ namespace Bun3.Gameplay.Catalog
 
         private static readonly byte[] Magic =
         {
-            (byte)'B', (byte)'U', (byte)'N', (byte)'3', (byte)'G', (byte)'P', (byte)'C', (byte)'A', (byte)'T',
+            (byte)'B',
+            (byte)'U',
+            (byte)'N',
+            (byte)'3',
+            (byte)'G',
+            (byte)'P',
+            (byte)'C',
+            (byte)'A',
+            (byte)'T',
         };
 
         private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
@@ -96,9 +104,20 @@ namespace Bun3.Gameplay.Catalog
         /// <exception cref="ArgumentException">The output stream is not writable.</exception>
         public static void Write(Stream output, GameplayDatabase database)
         {
-            if (output is null) throw new ArgumentNullException(nameof(output));
-            if (database is null) throw new ArgumentNullException(nameof(database));
-            if (!output.CanWrite) throw new ArgumentException("A writable stream is required.", nameof(output));
+            if (output is null)
+            {
+                throw new ArgumentNullException(nameof(output));
+            }
+
+            if (database is null)
+            {
+                throw new ArgumentNullException(nameof(database));
+            }
+
+            if (!output.CanWrite)
+            {
+                throw new ArgumentException("A writable stream is required.", nameof(output));
+            }
 
             var effects = database.Effects;
             var abilities = database.Abilities;
@@ -114,18 +133,30 @@ namespace Bun3.Gameplay.Catalog
             writer.WriteZeroes(HashLength);
 
             writer.WriteInt32(effects.Count);
-            for (var id = 0; id < effects.Count; id++) WriteEffect(writer, effects.GetEffect(id));
+            for (var id = 0; id < effects.Count; id++)
+            {
+                WriteEffect(writer, effects.GetEffect(id));
+            }
 
             var warnings = effects.BuildWarnings;
             writer.WriteInt32(warnings.Count);
-            for (var i = 0; i < warnings.Count; i++) writer.WriteString(warnings[i]);
+            for (var i = 0; i < warnings.Count; i++)
+            {
+                writer.WriteString(warnings[i]);
+            }
 
             writer.WriteInt32(abilities.Count);
-            for (var id = 0; id < abilities.Count; id++) WriteAbility(writer, abilities.GetAbility(id));
+            for (var id = 0; id < abilities.Count; id++)
+            {
+                WriteAbility(writer, abilities.GetAbility(id));
+            }
 
             var archetypes = database.Archetypes;
             writer.WriteInt32(archetypes.Count);
-            for (var id = 0; id < archetypes.Count; id++) WriteArchetype(writer, archetypes.GetArchetype(id));
+            for (var id = 0; id < archetypes.Count; id++)
+            {
+                WriteArchetype(writer, archetypes.GetArchetype(id));
+            }
 
             writer.PatchUInt32(PayloadLengthOffset, checked((uint)(writer.Length - HeaderSize)));
             var bytes = writer.ToArray();
@@ -148,17 +179,53 @@ namespace Bun3.Gameplay.Catalog
         /// <exception cref="TagCatalogFormatException">The magic, schema, length, checksum, or payload structure is invalid.</exception>
         /// <exception cref="TagCatalogCompatibilityException">The tag fingerprint or attribute signature
         /// differs, or a stored seam tag is not registered in <paramref name="seams"/>.</exception>
-        public static GameplayDatabase Load(Stream input, TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes)
+        public static GameplayDatabase Load(
+            Stream input,
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes
+        )
         {
-            if (input is null) throw new ArgumentNullException(nameof(input));
-            if (tags is null) throw new ArgumentNullException(nameof(tags));
-            if (seams is null) throw new ArgumentNullException(nameof(seams));
-            if (attributes is null) throw new ArgumentNullException(nameof(attributes));
-            if (!input.CanRead) throw new ArgumentException("A readable stream is required.", nameof(input));
+            if (input is null)
+            {
+                throw new ArgumentNullException(nameof(input));
+            }
 
-            var bytes = ArtifactBytes.ReadToEnd(input, MaximumArtifactBytes, "Compiled gameplay catalog input exceeds the allowed size.");
-            if (bytes.Length < HeaderSize) throw Format("Artifact header is truncated.");
-            if (!bytes.AsSpan(0, Magic.Length).SequenceEqual(Magic)) throw Format("Artifact magic is missing.");
+            if (tags is null)
+            {
+                throw new ArgumentNullException(nameof(tags));
+            }
+
+            if (seams is null)
+            {
+                throw new ArgumentNullException(nameof(seams));
+            }
+
+            if (attributes is null)
+            {
+                throw new ArgumentNullException(nameof(attributes));
+            }
+
+            if (!input.CanRead)
+            {
+                throw new ArgumentException("A readable stream is required.", nameof(input));
+            }
+
+            var bytes = ArtifactBytes.ReadToEnd(
+                input,
+                MaximumArtifactBytes,
+                "Compiled gameplay catalog input exceeds the allowed size."
+            );
+            if (bytes.Length < HeaderSize)
+            {
+                throw Format("Artifact header is truncated.");
+            }
+
+            if (!bytes.AsSpan(0, Magic.Length).SequenceEqual(Magic))
+            {
+                throw Format("Artifact magic is missing.");
+            }
+
             if (BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(9, 2)) != SupportedSchema)
             {
                 throw Format("Unsupported compiled gameplay catalog schema.");
@@ -175,13 +242,15 @@ namespace Bun3.Gameplay.Catalog
             if (!bytes.AsSpan(FingerprintOffset, HashLength).SequenceEqual(tags.Fingerprint))
             {
                 throw new TagCatalogCompatibilityException(
-                    "Compiled gameplay catalog was built against a different tag catalog fingerprint.");
+                    "Compiled gameplay catalog was built against a different tag catalog fingerprint."
+                );
             }
 
             if (BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(SignatureOffset, 4)) != attributes.Signature)
             {
                 throw new TagCatalogCompatibilityException(
-                    "Compiled gameplay catalog was built against a different attribute registry shape.");
+                    "Compiled gameplay catalog was built against a different attribute registry shape."
+                );
             }
 
             var reader = new PayloadReader(bytes, HeaderSize, checked((int)payloadLength));
@@ -190,7 +259,10 @@ namespace Bun3.Gameplay.Catalog
             for (var id = 0; id < effects.Length; id++)
             {
                 effects[id] = ReadEffect(reader, seams);
-                if (!effectNameToId.TryAdd(effects[id].Name, id)) throw Format("Duplicate effect name.");
+                if (!effectNameToId.TryAdd(effects[id].Name, id))
+                {
+                    throw Format("Duplicate effect name.");
+                }
             }
 
             var warningCount = reader.ReadLength("build warning count");
@@ -205,7 +277,10 @@ namespace Bun3.Gameplay.Catalog
             for (var id = 0; id < abilities.Length; id++)
             {
                 abilities[id] = ReadAbility(reader, seams);
-                if (!abilityNameToId.TryAdd(abilities[id].Name, id)) throw Format("Duplicate ability name.");
+                if (!abilityNameToId.TryAdd(abilities[id].Name, id))
+                {
+                    throw Format("Duplicate ability name.");
+                }
             }
 
             var archetypes = new CompiledArchetype[reader.ReadLength("archetype count")];
@@ -213,16 +288,25 @@ namespace Bun3.Gameplay.Catalog
             for (var id = 0; id < archetypes.Length; id++)
             {
                 archetypes[id] = ReadArchetype(reader, attributes);
-                if (!archetypeNameToId.TryAdd(archetypes[id].Name, id)) throw Format("Duplicate archetype name.");
+                if (!archetypeNameToId.TryAdd(archetypes[id].Name, id))
+                {
+                    throw Format("Duplicate archetype name.");
+                }
             }
 
-            if (reader.Remaining != 0) throw Format("Unparsed bytes remain after the payload.");
+            if (reader.Remaining != 0)
+            {
+                throw Format("Unparsed bytes remain after the payload.");
+            }
 
             return new GameplayDatabase(
-                tags, seams, attributes,
+                tags,
+                seams,
+                attributes,
                 new EffectCatalog(effectNameToId, effects, warnings),
                 new AbilityCatalog(abilities, abilityNameToId),
-                new ArchetypeCatalog(archetypes, archetypeNameToId));
+                new ArchetypeCatalog(archetypes, archetypeNameToId)
+            );
         }
 
         private static TagCatalogFormatException Format(string message) => new TagCatalogFormatException(message);

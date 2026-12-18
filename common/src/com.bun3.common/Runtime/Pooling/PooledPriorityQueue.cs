@@ -8,7 +8,8 @@ namespace Bun3.Common.Pooling
     /// contract as <see cref="PooledList{T}"/>.
     /// </summary>
     public class PooledPriorityQueue<TElement, TPriority>
-        : PriorityQueue<TElement, TPriority>, IPooledObject<PooledPriorityQueue<TElement, TPriority>>
+        : PriorityQueue<TElement, TPriority>,
+            IPooledObject<PooledPriorityQueue<TElement, TPriority>>
     {
         private static readonly ConcurrentObjectPool<PooledPriorityQueue<TElement, TPriority>> SharedPool =
             new ConcurrentObjectPool<PooledPriorityQueue<TElement, TPriority>>();
@@ -22,7 +23,8 @@ namespace Bun3.Common.Pooling
         }
 
         void IPooledObject<PooledPriorityQueue<TElement, TPriority>>.SetPool(
-            IObjectPool<PooledPriorityQueue<TElement, TPriority>> pool)
+            IObjectPool<PooledPriorityQueue<TElement, TPriority>> pool
+        )
         {
             _pool = pool;
         }
@@ -31,9 +33,15 @@ namespace Bun3.Common.Pooling
         {
             var pool = Interlocked.Exchange(ref _pool, null);
             if (pool == null)
+            {
                 return;
+            }
+
             if (Count > pool.MaxRetainedCount)
+            {
                 return;
+            }
+
             Clear();
             pool.Release(this);
         }

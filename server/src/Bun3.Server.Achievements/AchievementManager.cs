@@ -23,7 +23,8 @@ namespace Bun3.Server.Achievements
     /// File layout: this file (gameplay operations) / Transaction (rollback and notification phases).
     /// </summary>
     /// <typeparam name="TDef">Game achievement definition type.</typeparam>
-    public sealed partial class AchievementManager<TDef> where TDef : AchievementDefinition
+    public sealed partial class AchievementManager<TDef>
+        where TDef : AchievementDefinition
     {
         private static readonly Func<long> DefaultClock = () => DateTime.UtcNow.Ticks;
 
@@ -40,7 +41,11 @@ namespace Bun3.Server.Achievements
         /// achievements (chain/tier setups). Auto-rewards: call <see cref="TryClaim"/> here, then
         /// the game grants. Log rows are recorded before dirty and completion hooks; inside a
         /// transaction the hook runs only after every participant has finalized its state.</summary>
-        public Action<AchievementId, TDef, int>? OnCompleted { get; set; }
+        public Action<AchievementId, TDef, int>? OnCompleted
+        {
+            get;
+            set;
+        }
 
         /// <summary>Number of tracked achievements (= catalog definition count).</summary>
         public int Count => _states.Length;
@@ -67,7 +72,8 @@ namespace Bun3.Server.Achievements
             Func<long>? utcNowTicks = null,
             ActionLog? log = null,
             string? logLabel = null,
-            Transaction? transaction = null)
+            Transaction? transaction = null
+        )
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _states = new AchievementState[catalog.Count];
@@ -100,7 +106,10 @@ namespace Bun3.Server.Achievements
         /// <exception cref="ArgumentOutOfRangeException">When amount is negative, or id is not an identifier of this catalog.</exception>
         public int Increase(AchievementId id, long amount)
         {
-            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
+            }
 
             return IncreaseCore(id, _catalog.GetDefinition(id), amount);
         }
@@ -114,10 +123,13 @@ namespace Bun3.Server.Achievements
         /// <exception cref="ArgumentOutOfRangeException">When amount is negative.</exception>
         public int IncreaseByTag(AchievementTag tag, long amount)
         {
-            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
+            }
 
             ReadOnlySpan<AchievementId> indices = _catalog.GetIndicesByTag(tag);
-            Span<ulong> eligible = stackalloc ulong[(indices.Length + 63) >> 6];   // Snapshot — stack memory, allocation-free and reentrancy-safe.
+            Span<ulong> eligible = stackalloc ulong[(indices.Length + 63) >> 6]; // Snapshot — stack memory, allocation-free and reentrancy-safe.
             for (var i = 0; i < indices.Length; i++)
             {
                 if (_states[indices[i].Index].Availability == AchievementStatus.Active)
@@ -148,14 +160,24 @@ namespace Bun3.Server.Achievements
         /// <exception cref="ArgumentOutOfRangeException">When amount is negative.</exception>
         public int IncreaseByTag<TArg>(AchievementTag tag, long amount, TArg arg, Func<TDef, TArg, bool> filter)
         {
-            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
-            if (filter == null) throw new ArgumentNullException(nameof(filter));
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Progress increase cannot be negative.");
+            }
+
+            if (filter == null)
+            {
+                throw new ArgumentNullException(nameof(filter));
+            }
 
             ReadOnlySpan<AchievementId> indices = _catalog.GetIndicesByTag(tag);
-            Span<ulong> eligible = stackalloc ulong[(indices.Length + 63) >> 6];   // Same snapshot semantics as IncreaseByTag.
+            Span<ulong> eligible = stackalloc ulong[(indices.Length + 63) >> 6]; // Same snapshot semantics as IncreaseByTag.
             for (var i = 0; i < indices.Length; i++)
             {
-                if (_states[indices[i].Index].Availability == AchievementStatus.Active && filter(_catalog.GetDefinition(indices[i]), arg))
+                if (
+                    _states[indices[i].Index].Availability == AchievementStatus.Active
+                    && filter(_catalog.GetDefinition(indices[i]), arg)
+                )
                 {
                     eligible[i >> 6] |= 1UL << (i & 63);
                 }
@@ -183,7 +205,10 @@ namespace Bun3.Server.Achievements
         /// <exception cref="ArgumentOutOfRangeException">When value is negative, or id is not an identifier of this catalog.</exception>
         public int SetProgress(AchievementId id, long value)
         {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), value, "Progress cannot be negative.");
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Progress cannot be negative.");
+            }
 
             var def = _catalog.GetDefinition(id);
             ref var state = ref StateOf(id);
@@ -251,11 +276,9 @@ namespace Bun3.Server.Achievements
                 state.CompletedCount += newCompletions;
                 state.LastCompletedAtUtcTicks = _utcNowTicks();
                 changed = true;
-
             }
 
-            NotifyMutation(id, newCompletions > 0 ? AchievementChangeKind.Completed : null,
-                changed, newCompletions);
+            NotifyMutation(id, newCompletions > 0 ? AchievementChangeKind.Completed : null, changed, newCompletions);
 
             return newCompletions;
         }
@@ -282,7 +305,7 @@ namespace Bun3.Server.Achievements
             if (def.Repeatable)
             {
                 var remaining = state.Progress - def.Target;
-                state.Progress = remaining > 0 ? remaining : 0;   // Floor at 0 to tolerate a lenient Restore.
+                state.Progress = remaining > 0 ? remaining : 0; // Floor at 0 to tolerate a lenient Restore.
             }
 
             NotifyMutation(id, AchievementChangeKind.Claimed, true);
@@ -312,10 +335,12 @@ namespace Bun3.Server.Achievements
             {
                 return state.Availability;
             }
+
             if (state.CompletedCount > state.ClaimedCount)
             {
                 return AchievementStatus.Completed;
             }
+
             if (state.CompletedCount > 0 && !_catalog.GetDefinition(id).Repeatable)
             {
                 return AchievementStatus.Claimed;
@@ -398,23 +423,36 @@ namespace Bun3.Server.Achievements
         public void Restore(AchievementId id, in AchievementState state)
         {
             ThrowIfTransactionActive();
-            if (state.Progress < 0 || state.CompletedCount < 0 || state.ClaimedCount < 0 || state.LastCompletedAtUtcTicks < 0)
+            if (
+                state.Progress < 0
+                || state.CompletedCount < 0
+                || state.ClaimedCount < 0
+                || state.LastCompletedAtUtcTicks < 0
+            )
             {
                 throw new ArgumentException("Achievement state contains a negative value.", nameof(state));
             }
+
             if (state.ClaimedCount > state.CompletedCount)
             {
                 throw new ArgumentException("Claim count exceeds completion count.", nameof(state));
             }
+
             if ((uint)state.Availability > (uint)AchievementStatus.Active)
             {
-                throw new ArgumentException($"Only Locked/Ready/Active may be stored in Availability ({state.Availability}) — Completed/Claimed are derived.", nameof(state));
+                throw new ArgumentException(
+                    $"Only Locked/Ready/Active may be stored in Availability ({state.Availability}) — Completed/Claimed are derived.",
+                    nameof(state)
+                );
             }
 
             var def = _catalog.GetDefinition(id);
             if (!def.Repeatable && state.CompletedCount > 1)
             {
-                throw new ArgumentException($"Non-repeatable achievement '{def.Id}' has a completion count above 1 ({state.CompletedCount}).", nameof(state));
+                throw new ArgumentException(
+                    $"Non-repeatable achievement '{def.Id}' has a completion count above 1 ({state.CompletedCount}).",
+                    nameof(state)
+                );
             }
 
             ref var slot = ref StateOf(id);
@@ -434,7 +472,12 @@ namespace Bun3.Server.Achievements
         public void Reset(AchievementId id)
         {
             ref var state = ref StateOf(id);
-            if (state.Progress == 0 && state.CompletedCount == 0 && state.ClaimedCount == 0 && state.LastCompletedAtUtcTicks == 0)
+            if (
+                state.Progress == 0
+                && state.CompletedCount == 0
+                && state.ClaimedCount == 0
+                && state.LastCompletedAtUtcTicks == 0
+            )
             {
                 return;
             }

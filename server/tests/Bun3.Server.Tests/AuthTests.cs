@@ -29,11 +29,11 @@ public class AuthTests
 
     [TestCase("")]
     [TestCase("   ")]
-    [TestCase("dev:ice")]            // key convention violation — ':' forbidden
-    [TestCase("dev\nice")]           // log injection — newline forbidden
-    [TestCase("dev\u001b[31mice")]   // log injection — ANSI escape forbidden
-    [TestCase("dev ice")]            // outside whitelist — inner space forbidden
-    [TestCase("dev+ice")]            // outside whitelist — special character forbidden
+    [TestCase("dev:ice")] // key convention violation — ':' forbidden
+    [TestCase("dev\nice")] // log injection — newline forbidden
+    [TestCase("dev\u001b[31mice")] // log injection — ANSI escape forbidden
+    [TestCase("dev ice")] // outside whitelist — inner space forbidden
+    [TestCase("dev+ice")] // outside whitelist — special character forbidden
     public async Task GuestVerifier_rejects_invalid_credential(string credential)
     {
         var result = await new GuestVerifier().VerifyAsync(credential);

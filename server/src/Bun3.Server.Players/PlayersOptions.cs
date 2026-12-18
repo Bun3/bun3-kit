@@ -20,18 +20,38 @@ namespace Bun3.Server.Players
         public const string SectionName = "Bun3:Players";
 
         /// <summary>Reconnect grace during which a disconnected Player stays in memory. Zero retires immediately.</summary>
-        public TimeSpan GracePeriod { get; set; } = TimeSpan.FromSeconds(60);
+        public TimeSpan GracePeriod
+        {
+            get;
+            set;
+        } = TimeSpan.FromSeconds(60);
 
         /// <summary>Duplicate-login handling policy.</summary>
-        public DuplicateLoginPolicy DuplicatePolicy { get; set; } = DuplicateLoginPolicy.NewWins;
+        public DuplicateLoginPolicy DuplicatePolicy
+        {
+            get;
+            set;
+        } = DuplicateLoginPolicy.NewWins;
 
         /// <summary>OnTickAsync call interval for connected players.</summary>
-        public TimeSpan PlayerTickInterval { get; set; } = TimeSpan.FromSeconds(1);
+        public TimeSpan PlayerTickInterval
+        {
+            get;
+            set;
+        } = TimeSpan.FromSeconds(1);
 
         /// <summary>Periodic save interval for dirty players — upper bound on loss at crash.</summary>
-        public TimeSpan SaveInterval { get; set; } = TimeSpan.FromSeconds(30);
+        public TimeSpan SaveInterval
+        {
+            get;
+            set;
+        } = TimeSpan.FromSeconds(30);
 
         /// <summary>Maximum number of distinct participants in a coordinated operation.</summary>
-        public int MaxOperationParticipants { get; set; } = 16;
+        public int MaxOperationParticipants
+        {
+            get;
+            set;
+        } = 16;
     }
 }

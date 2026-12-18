@@ -20,7 +20,8 @@ namespace Bun3.Server.Items
         private readonly List<long> _maxRegens = new List<long>();
         private readonly Dictionary<string, int> _lookup = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly Dictionary<long, int> _externalLookup = new Dictionary<long, int>();
-        private readonly List<Action<ItemCatalog<TDefinition>>> _validators = new List<Action<ItemCatalog<TDefinition>>>();
+        private readonly List<Action<ItemCatalog<TDefinition>>> _validators =
+            new List<Action<ItemCatalog<TDefinition>>>();
         private readonly List<Action> _indexBuilders = new List<Action>();
         private bool _built;
 
@@ -53,7 +54,8 @@ namespace Bun3.Server.Items
             long? externalId = null,
             bool unstackable = false,
             long regenPeriodTicks = 0,
-            long maxRegen = 0)
+            long maxRegen = 0
+        )
         {
             ThrowIfBuilt();
             if (string.IsNullOrWhiteSpace(id))
@@ -68,7 +70,11 @@ namespace Bun3.Server.Items
 
             if (maxRegen < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(maxRegen), maxRegen, "maxRegen must be 0 (none) or greater.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(maxRegen),
+                    maxRegen,
+                    "maxRegen must be 0 (none) or greater."
+                );
             }
 
             if (externalId == ItemCatalog.NoExternalId)
@@ -78,7 +84,11 @@ namespace Bun3.Server.Items
 
             if (regenPeriodTicks < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(regenPeriodTicks), regenPeriodTicks, "Regen period must be 0 (none) or positive.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(regenPeriodTicks),
+                    regenPeriodTicks,
+                    "Regen period must be 0 (none) or positive."
+                );
             }
 
             if (regenPeriodTicks > 0 && unstackable)
@@ -239,7 +249,8 @@ namespace Bun3.Server.Items
                 regenItems.ToArray(),
                 _lookup,
                 _externalLookup,
-                _definitions.ToArray());
+                _definitions.ToArray()
+            );
 
             foreach (var indexBuilder in _indexBuilders)
             {

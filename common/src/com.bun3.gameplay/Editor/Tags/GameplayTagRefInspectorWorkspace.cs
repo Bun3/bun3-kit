@@ -17,18 +17,26 @@ namespace Bun3.Gameplay.Editor.Tags
         internal GameplayTagRefWorkspaceCache(
             Func<GameplayTagEditorWorkspace> openWorkspace,
             Func<double> getTime,
-            double duration)
+            double duration
+        )
         {
             _openWorkspace = openWorkspace ?? throw new ArgumentNullException(nameof(openWorkspace));
             _getTime = getTime ?? throw new ArgumentNullException(nameof(getTime));
-            if (duration < 0d) throw new ArgumentOutOfRangeException(nameof(duration));
+            if (duration < 0d)
+            {
+                throw new ArgumentOutOfRangeException(nameof(duration));
+            }
+
             _duration = duration;
         }
 
         internal GameplayTagEditorWorkspace Open()
         {
             var now = _getTime();
-            if (_current is not null && now < _expiresAt) return _current;
+            if (_current is not null && now < _expiresAt)
+            {
+                return _current;
+            }
 
             _current = _openWorkspace()
                 ?? throw new InvalidOperationException("GameplayTag inspector workspace is null.");
@@ -49,7 +57,8 @@ namespace Bun3.Gameplay.Editor.Tags
         private static readonly GameplayTagRefWorkspaceCache Cache = new GameplayTagRefWorkspaceCache(
             OpenUncached,
             () => EditorApplication.timeSinceStartup,
-            0.75d);
+            0.75d
+        );
 
         static GameplayTagRefInspectorWorkspace()
         {
@@ -64,7 +73,8 @@ namespace Bun3.Gameplay.Editor.Tags
             var gameSourcePath = GameplayTagGameSourcePath.Get(Application.dataPath);
             return GameplayTagEditorWorkspace.Open(
                 GameplayTagBuildContextResolver.ResolveDevelopment(gameSourcePath),
-                gameSourcePath);
+                gameSourcePath
+            );
         }
 
         private static void Invalidate() => Cache.Invalidate();
@@ -72,11 +82,7 @@ namespace Bun3.Gameplay.Editor.Tags
 
     internal readonly struct GameplayTagRefFieldState
     {
-        private GameplayTagRefFieldState(
-            string displayText,
-            string tooltip,
-            bool hasWarning,
-            bool canSelect)
+        private GameplayTagRefFieldState(string displayText, string tooltip, bool hasWarning, bool canSelect)
         {
             DisplayText = displayText;
             Tooltip = tooltip;
@@ -84,20 +90,46 @@ namespace Bun3.Gameplay.Editor.Tags
             CanSelect = canSelect;
         }
 
-        internal string DisplayText { get; }
-        internal string Tooltip { get; }
-        internal bool HasWarning { get; }
-        internal bool CanSelect { get; }
+        internal string DisplayText
+        {
+            get;
+        }
+
+        internal string Tooltip
+        {
+            get;
+        }
+
+        internal bool HasWarning
+        {
+            get;
+        }
+
+        internal bool CanSelect
+        {
+            get;
+        }
 
         internal static GameplayTagRefFieldState Describe(
             string rawPath,
             bool isMixed,
-            GameplayTagEditorWorkspace workspace)
+            GameplayTagEditorWorkspace workspace
+        )
         {
-            if (rawPath is null) throw new ArgumentNullException(nameof(rawPath));
-            if (workspace is null) throw new ArgumentNullException(nameof(workspace));
+            if (rawPath is null)
+            {
+                throw new ArgumentNullException(nameof(rawPath));
+            }
 
-            var displayText = isMixed ? "—" : rawPath.Length == 0 ? "None" : rawPath;
+            if (workspace is null)
+            {
+                throw new ArgumentNullException(nameof(workspace));
+            }
+
+            var displayText =
+                isMixed ? "—"
+                : rawPath.Length == 0 ? "None"
+                : rawPath;
             var canSelect = workspace.CanBuildCatalog && workspace.Snapshot is not null;
 
             if (isMixed)
@@ -106,16 +138,13 @@ namespace Bun3.Gameplay.Editor.Tags
                     displayText,
                     "Selected objects have different GameplayTag values.",
                     false,
-                    canSelect);
+                    canSelect
+                );
             }
 
             if (rawPath.Length == 0)
             {
-                return new GameplayTagRefFieldState(
-                    "None",
-                    "No GameplayTag is referenced.",
-                    false,
-                    canSelect);
+                return new GameplayTagRefFieldState("None", "No GameplayTag is referenced.", false, canSelect);
             }
 
             if (!TagName.TryFold(rawPath, out _))
@@ -124,14 +153,16 @@ namespace Bun3.Gameplay.Editor.Tags
                     displayText,
                     "Serialized GameplayTag path has invalid syntax.",
                     true,
-                    canSelect);
+                    canSelect
+                );
             }
 
             if (!canSelect)
             {
-                var tooltip = workspace.Diagnostics.Count == 0
-                    ? "Current GameplayTag workspace is invalid."
-                    : string.Join(Environment.NewLine, workspace.Diagnostics);
+                var tooltip =
+                    workspace.Diagnostics.Count == 0
+                        ? "Current GameplayTag workspace is invalid."
+                        : string.Join(Environment.NewLine, workspace.Diagnostics);
                 return new GameplayTagRefFieldState(displayText, tooltip, true, false);
             }
 
@@ -141,7 +172,8 @@ namespace Bun3.Gameplay.Editor.Tags
                     displayText,
                     "This GameplayTag is missing from the current runtime catalog.",
                     true,
-                    true);
+                    true
+                );
             }
 
             return new GameplayTagRefFieldState(displayText, rawPath, false, true);

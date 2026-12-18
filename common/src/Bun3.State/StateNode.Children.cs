@@ -13,7 +13,11 @@ namespace Bun3.State
         /// </remarks>
         public void InitializeChildren()
         {
-            if (ChildrenInitialized) return;
+            if (ChildrenInitialized)
+            {
+                return;
+            }
+
             var validation = Validation;
             try
             {
@@ -32,17 +36,27 @@ namespace Bun3.State
         /// <param name="storage">The backing field to set.</param>
         /// <param name="value">The new child, or null.</param>
         /// <returns>Whether the child reference changed.</returns>
-        public bool SetChild<T>(int slot, ref T storage, T value) where T : class?, ITrackedNode?
+        public bool SetChild<T>(int slot, ref T storage, T value)
+            where T : class?, ITrackedNode?
         {
-            if (ReferenceEquals(storage, value)) return false;
+            if (ReferenceEquals(storage, value))
+            {
+                return false;
+            }
+
             if (storage != null)
             {
                 var oldNode = storage.Tracking;
-                if ((oldNode.Parent != null && !ReferenceEquals(oldNode.Parent, this)) ||
-                    (oldNode.Binding != null && !ReferenceEquals(oldNode.Binding, Binding)) ||
-                    (oldNode.IsConnected && oldNode.Parent == null))
+                if (
+                    (oldNode.Parent != null && !ReferenceEquals(oldNode.Parent, this))
+                    || (oldNode.Binding != null && !ReferenceEquals(oldNode.Binding, Binding))
+                    || (oldNode.IsConnected && oldNode.Parent == null)
+                )
+                {
                     throw new InvalidOperationException("The existing child belongs to another tree position.");
+                }
             }
+
             var validation = Validation;
             try
             {
@@ -53,7 +67,11 @@ namespace Bun3.State
                 journal?.RecordOwnership(Binding!, this, storage, value);
                 ReplaceChild(storage, journal, validation);
                 storage = value;
-                if (IsConnected) Binding!.Owner.OnChanged();
+                if (IsConnected)
+                {
+                    Binding!.Owner.OnChanged();
+                }
+
                 return true;
             }
             finally
@@ -62,8 +80,11 @@ namespace Bun3.State
             }
         }
 
-        internal void ReplaceChild(ITrackedNode? oldChild, StateJournal? journal,
-            StateBinding.GraphValidation validation)
+        internal void ReplaceChild(
+            ITrackedNode? oldChild,
+            StateJournal? journal,
+            StateBinding.GraphValidation validation
+        )
         {
             oldChild?.Tracking.Detach(journal != null);
             validation.Apply(Binding, IsConnected);
@@ -71,15 +92,37 @@ namespace Bun3.State
 
         internal void SetParent(StateNode? parent)
         {
-            if (ReferenceEquals(Parent, parent)) return;
-            if (_previousSibling != null) _previousSibling._nextSibling = _nextSibling;
-            else if (Parent != null) Parent.FirstChild = _nextSibling;
-            if (_nextSibling != null) _nextSibling._previousSibling = _previousSibling;
+            if (ReferenceEquals(Parent, parent))
+            {
+                return;
+            }
+
+            if (_previousSibling != null)
+            {
+                _previousSibling._nextSibling = _nextSibling;
+            }
+            else if (Parent != null)
+            {
+                Parent.FirstChild = _nextSibling;
+            }
+
+            if (_nextSibling != null)
+            {
+                _nextSibling._previousSibling = _previousSibling;
+            }
+
             Parent = parent;
             _previousSibling = null;
             _nextSibling = parent?.FirstChild;
-            if (_nextSibling != null) _nextSibling._previousSibling = this;
-            if (parent != null) parent.FirstChild = this;
+            if (_nextSibling != null)
+            {
+                _nextSibling._previousSibling = this;
+            }
+
+            if (parent != null)
+            {
+                parent.FirstChild = this;
+            }
         }
 
         internal void Detach(bool retainBinding)

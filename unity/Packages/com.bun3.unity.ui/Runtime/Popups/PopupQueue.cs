@@ -59,8 +59,7 @@ namespace Bun3.Unity.UI.Popups
         private bool _draining;
 
         /// <param name="stack">Stack this queue opens popups on.</param>
-        public PopupQueue(PopupStack stack)
-            => _stack = stack ?? throw new ArgumentNullException(nameof(stack));
+        public PopupQueue(PopupStack stack) => _stack = stack ?? throw new ArgumentNullException(nameof(stack));
 
         /// <summary>Number of entries waiting to be shown.</summary>
         public int Count => _entries.Count;
@@ -69,22 +68,20 @@ namespace Bun3.Unity.UI.Popups
         public Popup Current => _current;
 
         /// <summary>Adds to the queue. Opens immediately when displayable.</summary>
-        public void Enqueue(PopupKey key, int layer = 0, int priority = 0)
-            => EnqueueCore(key, layer, priority, null);
+        public void Enqueue(PopupKey key, int layer = 0, int priority = 0) => EnqueueCore(key, layer, priority, null);
 
         /// <summary>Adds to the queue by type key.</summary>
         public void Enqueue<TPopup>(string popupName = null, int layer = 0, int priority = 0)
-            where TPopup : Popup
-            => EnqueueCore(PopupKey.Of<TPopup>(popupName), layer, priority, null);
+            where TPopup : Popup => EnqueueCore(PopupKey.Of<TPopup>(popupName), layer, priority, null);
 
         /// <summary>Adds to the queue with initial data. The popup must implement <see cref="IPopupArg{TArg}"/>.</summary>
-        public void EnqueueWithArg<TArg>(PopupKey key, TArg arg, int layer = 0, int priority = 0)
-            => EnqueueCore(key, layer, priority, new QueuedPopupArg<TArg>(arg));
+        public void EnqueueWithArg<TArg>(PopupKey key, TArg arg, int layer = 0, int priority = 0) =>
+            EnqueueCore(key, layer, priority, new QueuedPopupArg<TArg>(arg));
 
         /// <summary>Adds to the queue by type key, with initial data.</summary>
         public void EnqueueWithArg<TPopup, TArg>(TArg arg, string popupName = null, int layer = 0, int priority = 0)
-            where TPopup : Popup
-            => EnqueueCore(PopupKey.Of<TPopup>(popupName), layer, priority, new QueuedPopupArg<TArg>(arg));
+            where TPopup : Popup =>
+            EnqueueCore(PopupKey.Of<TPopup>(popupName), layer, priority, new QueuedPopupArg<TArg>(arg));
 
         /// <summary>Drops all waiting entries. The popup currently shown is untouched.</summary>
         public void Clear() => _entries.Clear();
@@ -93,12 +90,16 @@ namespace Bun3.Unity.UI.Popups
         {
             int index = _entries.Count;
             while (index > 0 && _entries[index - 1].Priority < priority)
+            {
                 index--;
+            }
 
             _entries.Insert(index, new Entry(key, layer, priority, arg));
 
             if (!_draining)
+            {
                 DrainAsync().Forget();
+            }
         }
 
         private async UniTask DrainAsync()
@@ -124,12 +125,16 @@ namespace Bun3.Unity.UI.Popups
                     }
 
                     if (popup == null)
+                    {
                         continue; // Load failed/canceled → next entry.
+                    }
 
                     _current = popup;
 
                     if (popup.Phase != PopupPhase.None)
+                    {
                         await popup.WaitUntilClosedAsync();
+                    }
 
                     _current = null; // Do not point at a closed popup while the next entry loads.
                 }

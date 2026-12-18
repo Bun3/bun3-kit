@@ -16,22 +16,23 @@ namespace Bun3.Unity.Core.UnifiedToggle
 
         protected override void SetOption(UnifiedToggleGameObject component, GameObject[] toActivate)
         {
-            var all = _options
-                .SelectMany(x => x.option ?? Array.Empty<GameObject>())
-                .Where(x => x != null)
-                .Distinct();
+            var all = _options.SelectMany(x => x.option ?? Array.Empty<GameObject>()).Where(x => x != null).Distinct();
 
             var toDeactivate = all.Except(toActivate);
             foreach (var go in toDeactivate)
             {
                 if (go != null)
+                {
                     go.SetActive(false);
+                }
             }
 
             foreach (var go in toActivate)
             {
                 if (go != null)
+                {
                     go.SetActive(true);
+                }
             }
         }
     }

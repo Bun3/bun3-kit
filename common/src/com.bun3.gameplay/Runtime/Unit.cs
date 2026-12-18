@@ -22,8 +22,12 @@ namespace Bun3.Gameplay
         /// <param name="tagCatalog">Tag catalog used for owned-tag counting.</param>
         /// <param name="ownerId">Owner identity; 0 means unowned.</param>
         public Unit(
-            TargetId id, AttributeRegistry registry, ReadOnlySpan<ushort> attributeIds,
-            TagCatalog tagCatalog, ulong ownerId = 0)
+            TargetId id,
+            AttributeRegistry registry,
+            ReadOnlySpan<ushort> attributeIds,
+            TagCatalog tagCatalog,
+            ulong ownerId = 0
+        )
         {
             Id = id;
             Effects = new EffectTarget(id, registry, attributeIds, tagCatalog);
@@ -31,7 +35,13 @@ namespace Bun3.Gameplay
             OwnerId = ownerId;
         }
 
-        internal Unit(TargetId id, AttributeLayout layout, AbilitySet archetypeGrants, TagCatalog tagCatalog, ulong ownerId)
+        internal Unit(
+            TargetId id,
+            AttributeLayout layout,
+            AbilitySet archetypeGrants,
+            TagCatalog tagCatalog,
+            ulong ownerId
+        )
         {
             Id = id;
             Effects = new EffectTarget(id, layout, tagCatalog);
@@ -40,16 +50,29 @@ namespace Bun3.Gameplay
         }
 
         /// <summary>Unit id.</summary>
-        public TargetId Id { get; }
+        public TargetId Id
+        {
+            get;
+        }
 
         /// <summary>Attribute set, owned tags, and active effects of this unit.</summary>
-        public EffectTarget Effects { get; }
+        public EffectTarget Effects
+        {
+            get;
+        }
 
         /// <summary>Abilities granted to this unit.</summary>
-        public AbilitySet Abilities { get; }
+        public AbilitySet Abilities
+        {
+            get;
+        }
 
         /// <summary>Owner identity; 0 means unowned. The simulation assigns no meaning beyond identity.</summary>
-        public ulong OwnerId { get; set; }
+        public ulong OwnerId
+        {
+            get;
+            set;
+        }
 
         /// <summary>Attribute set of this unit.</summary>
         public AttributeSet Attributes => Effects.Attributes;
@@ -68,9 +91,15 @@ namespace Bun3.Gameplay
         /// <exception cref="ArgumentException">Thrown when the snapshot belongs to another unit.</exception>
         public void RestoreSnapshot(UnitSnapshot snapshot, EffectCatalog catalog)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
             if (snapshot.UnitId != Id)
+            {
                 throw new ArgumentException("Cannot restore a snapshot taken from a different unit.", nameof(snapshot));
+            }
 
             Effects.RestoreSnapshot(snapshot.Effects, catalog);
             Abilities.RestoreSnapshot(snapshot.Abilities);

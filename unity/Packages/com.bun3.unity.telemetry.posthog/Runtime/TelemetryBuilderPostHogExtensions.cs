@@ -9,9 +9,16 @@ namespace Bun3.Unity.Telemetry.PostHog
         public static TelemetryBuilder AddPostHog(this TelemetryBuilder builder, IPostHogTransport transport = null)
         {
             var options = builder.Environment?.Get<PostHogSinkOptions>();
-            if (options == null || string.IsNullOrEmpty(options.Key)) return builder;
+            if (options == null || string.IsNullOrEmpty(options.Key))
+            {
+                return builder;
+            }
+
             var host = string.IsNullOrEmpty(options.Host) ? new PostHogSinkOptions().Host : options.Host;
-            return builder.Add(new PostHogSink(host, options.Key, 20, 10f, 500, transport ?? new UnityWebRequestPostHogTransport()), options.Tiers);
+            return builder.Add(
+                new PostHogSink(host, options.Key, 20, 10f, 500, transport ?? new UnityWebRequestPostHogTransport()),
+                options.Tiers
+            );
         }
     }
 }

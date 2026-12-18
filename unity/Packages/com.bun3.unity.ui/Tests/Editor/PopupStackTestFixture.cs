@@ -15,7 +15,10 @@ namespace Bun3.Unity.UI.Editor.Tests
     {
         protected sealed class TestPopup : Popup, IPopupArg<int>, IPopupArg<string>
         {
+            [System.NonSerialized]
             public UniTaskCompletionSource OpenSource;
+
+            [System.NonSerialized]
             public UniTaskCompletionSource CloseSource;
             public bool RejectBack;
             public int BackRequests;
@@ -27,11 +30,11 @@ namespace Bun3.Unity.UI.Editor.Tests
             public int BlockedChanges;
             public bool LastBlocked;
 
-            protected internal override UniTask PlayShowAsync(CancellationToken cancellationToken)
-                => OpenSource?.Task ?? UniTask.CompletedTask;
+            protected internal override UniTask PlayShowAsync(CancellationToken cancellationToken) =>
+                OpenSource?.Task ?? UniTask.CompletedTask;
 
-            protected internal override UniTask PlayHideAsync(CancellationToken cancellationToken)
-                => CloseSource?.Task ?? UniTask.CompletedTask;
+            protected internal override UniTask PlayHideAsync(CancellationToken cancellationToken) =>
+                CloseSource?.Task ?? UniTask.CompletedTask;
 
             protected internal override bool OnBackRequested()
             {
@@ -108,7 +111,9 @@ namespace Bun3.Unity.UI.Editor.Tests
             foreach (var popup in Created)
             {
                 if (popup)
+                {
                     Object.DestroyImmediate(popup.gameObject);
+                }
             }
         }
 
@@ -117,9 +122,15 @@ namespace Bun3.Unity.UI.Editor.Tests
             var popup = new GameObject($"popup-{key.Name}").AddComponent<TestPopup>();
 
             if (PendingOpen)
+            {
                 popup.OpenSource = new UniTaskCompletionSource();
+            }
+
             if (PendingClose)
+            {
                 popup.CloseSource = new UniTaskCompletionSource();
+            }
+
             if (PostOpenDelay > 0f)
             {
                 var serialized = new UnityEditor.SerializedObject(popup);
@@ -143,7 +154,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             Released.Add(popup);
             if (popup)
+            {
                 Object.DestroyImmediate(popup.gameObject);
+            }
         }
     }
 }

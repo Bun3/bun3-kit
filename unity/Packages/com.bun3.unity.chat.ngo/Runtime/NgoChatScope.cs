@@ -24,31 +24,44 @@ namespace Bun3.Unity.Chat.Ngo
         const int FixedBytes = sizeof(ulong) + sizeof(byte) + sizeof(long) + 3 * sizeof(ushort);
         const NetworkDelivery Delivery = NetworkDelivery.ReliableFragmentedSequenced;
 
-        readonly NetworkManager manager;
-        readonly ChatRelay relay;
-        readonly List<ulong> recipients = new List<ulong>();
-        readonly List<ulong> ready = new List<ulong>();
-        readonly List<ChatMessage> buffer = new List<ChatMessage>();
-        CustomMessagingManager? messaging;
-        bool submitRegistered;
-        bool disposed;
+        readonly NetworkManager _manager;
+        readonly ChatRelay _relay;
+        readonly List<ulong> _recipients = new List<ulong>();
+        readonly List<ulong> _ready = new List<ulong>();
+        readonly List<ChatMessage> _buffer = new List<ChatMessage>();
+        CustomMessagingManager? _messaging;
+        bool _submitRegistered;
+        bool _disposed;
 
         /// <summary>Binds <paramref name="relay"/> to the current and every future session of <paramref name="manager"/>.</summary>
         /// <exception cref="ArgumentOutOfRangeException">One message would not fit a 4 KB history chunk (MaxLength above 896).</exception>
         public NgoChatScope(NetworkManager manager, ChatRelay relay)
         {
-            if (manager == null) throw new ArgumentNullException(nameof(manager));
-            this.manager = manager;
-            this.relay = relay ?? throw new ArgumentNullException(nameof(relay));
+            if (manager == null)
+            {
+                throw new ArgumentNullException(nameof(manager));
+            }
+
+            _manager = manager;
+            _relay = relay ?? throw new ArgumentNullException(nameof(relay));
             if ((long)relay.MaxLength * 4 + ReservedBytes > ChunkBytes)
-                throw new ArgumentOutOfRangeException(nameof(relay), "MaxLength must be at most 896 so one message fits a history chunk.");
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(relay),
+                    "MaxLength must be at most 896 so one message fits a history chunk."
+                );
+            }
+
             manager.OnServerStarted += Register;
             manager.OnClientStarted += Register;
             manager.OnServerStopped += OnServerStopped;
             manager.OnClientStopped += OnClientStopped;
             manager.OnClientConnectedCallback += OnClientConnected;
             manager.OnClientDisconnectCallback += OnClientDisconnected;
-            if (manager.IsListening) Register();
+            if (manager.IsListening)
+            {
+                Register();
+            }
         }
 
         /// <summary>
@@ -67,72 +80,110 @@ namespace Bun3.Unity.Chat.Ngo
         /// </summary>
         public bool Send(string text)
         {
-            if (disposed || messaging == null || !(manager.IsHost || manager.IsConnectedClient)) return false;
-            if (!ChatText.TryNormalize(text, relay.MaxLength, out var normalized)) return false;
+            if (_disposed || _messaging == null || !(_manager.IsHost || _manager.IsConnectedClient))
+            {
+                return false;
+            }
+
+            if (!ChatText.TryNormalize(text, _relay.MaxLength, out var normalized))
+            {
+                return false;
+            }
+
             var bytes = Encoding.UTF8.GetBytes(normalized);
             using var writer = new FastBufferWriter(sizeof(ushort) + bytes.Length, Allocator.Temp);
             writer.WriteValueSafe((ushort)bytes.Length);
             writer.WriteBytesSafe(bytes);
-            messaging.SendNamedMessage(SubmitName, NetworkManager.ServerClientId, writer, Delivery);
+            _messaging.SendNamedMessage(SubmitName, NetworkManager.ServerClientId, writer, Delivery);
             return true;
         }
 
         /// <summary>Unsubscribes from the manager and unregisters every handler.</summary>
         public void Dispose()
         {
-            if (disposed) return;
-            disposed = true;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
             Unregister();
-            ready.Clear();
-            manager.OnServerStarted -= Register;
-            manager.OnClientStarted -= Register;
-            manager.OnServerStopped -= OnServerStopped;
-            manager.OnClientStopped -= OnClientStopped;
-            manager.OnClientConnectedCallback -= OnClientConnected;
-            manager.OnClientDisconnectCallback -= OnClientDisconnected;
+            _ready.Clear();
+            _manager.OnServerStarted -= Register;
+            _manager.OnClientStarted -= Register;
+            _manager.OnServerStopped -= OnServerStopped;
+            _manager.OnClientStopped -= OnClientStopped;
+            _manager.OnClientConnectedCallback -= OnClientConnected;
+            _manager.OnClientDisconnectCallback -= OnClientDisconnected;
         }
 
         void Register()
         {
-            var current = manager.CustomMessagingManager;
-            if (disposed || current == null) return;
-            if (!ReferenceEquals(messaging, current))
+            var current = _manager.CustomMessagingManager;
+            if (_disposed || current == null)
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(_messaging, current))
             {
                 Unregister();
-                messaging = current;
+                _messaging = current;
                 current.RegisterNamedMessageHandler(MessageName, OnMessage);
                 current.RegisterNamedMessageHandler(HistoryName, OnHistory);
             }
-            if (manager.IsHost) MarkReady(manager.LocalClientId);
+
+            if (_manager.IsHost)
+            {
+                MarkReady(_manager.LocalClientId);
+            }
+
             // A scope created mid-session never sees OnClientConnectedCallback for clients that joined earlier.
-            if (manager.IsServer && manager.IsListening)
-                foreach (var id in manager.ConnectedClientsIds) MarkReady(id);
-            if (manager.IsServer && !submitRegistered)
+            if (_manager.IsServer && _manager.IsListening)
+            {
+                foreach (var id in _manager.ConnectedClientsIds)
+                {
+                    MarkReady(id);
+                }
+            }
+
+            if (_manager.IsServer && !_submitRegistered)
             {
                 current.RegisterNamedMessageHandler(SubmitName, OnSubmit);
-                submitRegistered = true;
+                _submitRegistered = true;
             }
         }
 
         void Unregister()
         {
-            if (messaging == null) return;
-            messaging.UnregisterNamedMessageHandler(MessageName);
-            messaging.UnregisterNamedMessageHandler(HistoryName);
-            if (submitRegistered) messaging.UnregisterNamedMessageHandler(SubmitName);
-            messaging = null;
-            submitRegistered = false;
+            if (_messaging == null)
+            {
+                return;
+            }
+
+            _messaging.UnregisterNamedMessageHandler(MessageName);
+            _messaging.UnregisterNamedMessageHandler(HistoryName);
+            if (_submitRegistered)
+            {
+                _messaging.UnregisterNamedMessageHandler(SubmitName);
+            }
+
+            _messaging = null;
+            _submitRegistered = false;
         }
 
         void MarkReady(ulong clientId)
         {
-            if (!ready.Contains(clientId)) ready.Add(clientId);
+            if (!_ready.Contains(clientId))
+            {
+                _ready.Add(clientId);
+            }
         }
 
         void OnServerStopped(bool _)
         {
-            ready.Clear();
-            relay.Clear();
+            _ready.Clear();
+            _relay.Clear();
             Unregister();
         }
 
@@ -140,90 +191,160 @@ namespace Bun3.Unity.Chat.Ngo
 
         void OnClientDisconnected(ulong clientId)
         {
-            if (!manager.IsServer) return;
-            ready.Remove(clientId);
-            relay.Forget(clientId);
+            if (!_manager.IsServer)
+            {
+                return;
+            }
+
+            _ready.Remove(clientId);
+            _relay.Forget(clientId);
         }
 
         void OnClientConnected(ulong clientId)
         {
-            if (!manager.IsServer || messaging == null) return;
-            if (clientId == manager.LocalClientId || relay.HistoryReplayCount == 0)
+            if (!_manager.IsServer || _messaging == null)
+            {
+                return;
+            }
+
+            if (clientId == _manager.LocalClientId || _relay.HistoryReplayCount == 0)
             {
                 MarkReady(clientId);
                 return;
             }
-            relay.CollectReplay(clientId, buffer);
+
+            _relay.CollectReplay(clientId, _buffer);
             // ponytail: the whole replay is queued at once; spread chunks across ticks if join-time spikes matter.
-            for (int start = 0; start < buffer.Count;)
+            for (int start = 0; start < _buffer.Count;)
             {
-                int end = start, size = sizeof(ushort);
-                while (end < buffer.Count && (end == start || size + SizeOf(buffer[end]) <= ChunkBytes)) size += SizeOf(buffer[end++]);
+                int end = start,
+                    size = sizeof(ushort);
+                while (end < _buffer.Count && (end == start || size + SizeOf(_buffer[end]) <= ChunkBytes))
+                {
+                    size += SizeOf(_buffer[end++]);
+                }
+
                 using var writer = new FastBufferWriter(size, Allocator.Temp);
                 writer.WriteValueSafe((ushort)(end - start));
-                for (int i = start; i < end; i++) Write(writer, buffer[i]);
-                messaging.SendNamedMessage(HistoryName, clientId, writer, Delivery);
+                for (int i = start; i < end; i++)
+                {
+                    Write(writer, _buffer[i]);
+                }
+
+                _messaging.SendNamedMessage(HistoryName, clientId, writer, Delivery);
                 start = end;
             }
-            buffer.Clear();
+
+            _buffer.Clear();
             MarkReady(clientId);
         }
 
         void OnSubmit(ulong senderClientId, FastBufferReader reader)
         {
-            if (!manager.IsServer || messaging == null) return;
+            if (!_manager.IsServer || _messaging == null)
+            {
+                return;
+            }
+
             string text;
             try
             {
-                if (!TryReadUtf8(reader, relay.MaxLength * 4, out text)) return;
+                if (!TryReadUtf8(reader, _relay.MaxLength * 4, out text))
+                {
+                    return;
+                }
             }
-            catch (OverflowException) { return; }
-            if (relay.Submit(senderClientId, text, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), out var message) != ChatRejectReason.None) return;
-            relay.CollectRecipients(message, ready, recipients);
+            catch (OverflowException)
+            {
+                return;
+            }
+
+            if (
+                _relay.Submit(senderClientId, text, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), out var message)
+                != ChatRejectReason.None
+            )
+            {
+                return;
+            }
+
+            _relay.CollectRecipients(message, _ready, _recipients);
             // The host's own copy is delivered last: NGO would run its handler before sending to the remote peers.
-            bool local = manager.IsHost && recipients.Remove(manager.LocalClientId);
-            if (recipients.Count > 0)
+            bool local = _manager.IsHost && _recipients.Remove(_manager.LocalClientId);
+            if (_recipients.Count > 0)
             {
                 using var writer = new FastBufferWriter(SizeOf(message), Allocator.Temp);
                 Write(writer, message);
-                messaging.SendNamedMessage(MessageName, recipients, writer, Delivery);
+                _messaging.SendNamedMessage(MessageName, _recipients, writer, Delivery);
             }
-            if (local) Received?.Invoke(message);
+
+            if (local)
+            {
+                Received?.Invoke(message);
+            }
         }
 
         void OnMessage(ulong senderClientId, FastBufferReader reader)
         {
-            if (senderClientId != NetworkManager.ServerClientId) return;
+            if (senderClientId != NetworkManager.ServerClientId)
+            {
+                return;
+            }
+
             ChatMessage message;
             try
             {
-                if (!TryRead(reader, relay.MaxLength * 4, out message)) return;
+                if (!TryRead(reader, _relay.MaxLength * 4, out message))
+                {
+                    return;
+                }
             }
-            catch (OverflowException) { return; }
+            catch (OverflowException)
+            {
+                return;
+            }
+
             Received?.Invoke(message);
         }
 
         void OnHistory(ulong senderClientId, FastBufferReader reader)
         {
-            if (senderClientId != NetworkManager.ServerClientId) return;
-            buffer.Clear();
+            if (senderClientId != NetworkManager.ServerClientId)
+            {
+                return;
+            }
+
+            _buffer.Clear();
             try
             {
                 reader.ReadValueSafe(out ushort count);
                 for (int i = 0; i < count; i++)
                 {
-                    if (!TryRead(reader, relay.MaxLength * 4, out var message)) break;
-                    buffer.Add(message);
+                    if (!TryRead(reader, _relay.MaxLength * 4, out var message))
+                    {
+                        break;
+                    }
+
+                    _buffer.Add(message);
                 }
             }
-            catch (OverflowException) { /* Keep the messages read before the malformed tail. */ }
-            for (int i = 0; i < buffer.Count; i++) HistoryReceived?.Invoke(buffer[i]);
-            buffer.Clear();
+            catch (OverflowException)
+            {
+                // Keep the messages read before the malformed tail.
+            }
+
+            for (int i = 0; i < _buffer.Count; i++)
+            {
+                HistoryReceived?.Invoke(_buffer[i]);
+            }
+
+            _buffer.Clear();
         }
 
-        static int SizeOf(in ChatMessage message) => FixedBytes +
-            Encoding.UTF8.GetByteCount(message.SenderPlayerId) + Encoding.UTF8.GetByteCount(message.SenderName) +
-            Encoding.UTF8.GetByteCount(message.Text);
+        static int SizeOf(in ChatMessage message) =>
+            FixedBytes
+            + Encoding.UTF8.GetByteCount(message.SenderPlayerId)
+            + Encoding.UTF8.GetByteCount(message.SenderName)
+            + Encoding.UTF8.GetByteCount(message.Text);
 
         static void Write(FastBufferWriter writer, in ChatMessage message)
         {
@@ -241,9 +362,19 @@ namespace Bun3.Unity.Chat.Ngo
             reader.ReadValueSafe(out ulong senderId);
             reader.ReadValueSafe(out byte channel);
             reader.ReadValueSafe(out long timestampMs);
-            if (!TryReadUtf8(reader, ChatMessage.MaxIdentityBytes, out var playerId) ||
-                !TryReadUtf8(reader, ChatMessage.MaxIdentityBytes - Encoding.UTF8.GetByteCount(playerId), out var name) ||
-                !TryReadUtf8(reader, maxTextBytes, out var text)) return false;
+            if (
+                !TryReadUtf8(reader, ChatMessage.MaxIdentityBytes, out var playerId)
+                || !TryReadUtf8(
+                    reader,
+                    ChatMessage.MaxIdentityBytes - Encoding.UTF8.GetByteCount(playerId),
+                    out var name
+                )
+                || !TryReadUtf8(reader, maxTextBytes, out var text)
+            )
+            {
+                return false;
+            }
+
             message = new ChatMessage(senderId, playerId, name, text, channel, timestampMs);
             return true;
         }
@@ -259,7 +390,11 @@ namespace Bun3.Unity.Chat.Ngo
         {
             value = string.Empty;
             reader.ReadValueSafe(out ushort length);
-            if (length > maxBytes) return false;
+            if (length > maxBytes)
+            {
+                return false;
+            }
+
             var bytes = new byte[length];
             reader.ReadBytesSafe(ref bytes, length);
             value = Encoding.UTF8.GetString(bytes);

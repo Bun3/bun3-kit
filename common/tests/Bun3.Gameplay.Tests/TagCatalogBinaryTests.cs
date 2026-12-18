@@ -32,17 +32,19 @@ public sealed class TagCatalogBinaryTests
         var original = Compile("game-a", "1.4.0", false).Catalog!;
         using var bytes = new MemoryStream(WriteBinary(original));
 
-        var loaded = TagCatalogBinary.Load(bytes,
-            TagCatalogExpectations.ForPublished("game-a", "1.4.0", original.Fingerprint));
+        var loaded = TagCatalogBinary.Load(
+            bytes,
+            TagCatalogExpectations.ForPublished("game-a", "1.4.0", original.Fingerprint)
+        );
 
         Assert.Multiple(() =>
         {
-            Assert.That(loaded.GetRequired("alpha.child").Index,
-                Is.EqualTo(original.GetRequired("alpha.child").Index));
-            Assert.That(loaded.GetParent(loaded.GetRequired("alpha.child")),
-                Is.EqualTo(loaded.GetRequired("alpha")));
-            Assert.That(loaded.IsAncestorOrSelf(
-                loaded.GetRequired("alpha"), loaded.GetRequired("alpha.child")), Is.True);
+            Assert.That(loaded.GetRequired("alpha.child").Index, Is.EqualTo(original.GetRequired("alpha.child").Index));
+            Assert.That(loaded.GetParent(loaded.GetRequired("alpha.child")), Is.EqualTo(loaded.GetRequired("alpha")));
+            Assert.That(
+                loaded.IsAncestorOrSelf(loaded.GetRequired("alpha"), loaded.GetRequired("alpha.child")),
+                Is.True
+            );
             Assert.That(loaded.GetRequired("legacy.one"), Is.EqualTo(loaded.GetRequired("alpha.child")));
             Assert.That(loaded.Fingerprint.ToArray(), Is.EqualTo(original.Fingerprint.ToArray()));
             Assert.That(loaded.CatalogId, Is.EqualTo("game-a"));
@@ -63,7 +65,8 @@ public sealed class TagCatalogBinaryTests
         var published = Compile("game-a", "1.4.0", false).Catalog!;
         using var publishedBytes = new MemoryStream(WriteBinary(published));
         Assert.Throws<TagCatalogCompatibilityException>(() =>
-            TagCatalogBinary.Load(publishedBytes, TagCatalogExpectations.ForDevelopment("game-a")));
+            TagCatalogBinary.Load(publishedBytes, TagCatalogExpectations.ForDevelopment("game-a"))
+        );
     }
 
     [Test]
@@ -94,7 +97,8 @@ public sealed class TagCatalogBinaryTests
     {
         using var json = new MemoryStream(Encoding.UTF8.GetBytes(TagCatalogTestData.CanonicalJson));
         Assert.Throws<TagCatalogFormatException>(() =>
-            TagCatalogBinary.Load(json, TagCatalogExpectations.ForDevelopment("game-a")));
+            TagCatalogBinary.Load(json, TagCatalogExpectations.ForDevelopment("game-a"))
+        );
 
         var original = Compile("game-a", "0.0.0-dev", false).Catalog!;
         using var binary = new MemoryStream(WriteBinary(original));
@@ -113,30 +117,55 @@ public sealed class TagCatalogBinaryTests
     [Test]
     public void Published_expectations_require_a_32_byte_fingerprint()
     {
-        Assert.Throws<ArgumentException>(() =>
-            TagCatalogExpectations.ForPublished("game-a", "1.4.0", new byte[31]));
+        Assert.Throws<ArgumentException>(() => TagCatalogExpectations.ForPublished("game-a", "1.4.0", new byte[31]));
     }
 
     [Test]
     public void Published_expectations_reject_the_reserved_development_version()
     {
         var exception = Assert.Throws<ArgumentException>(() =>
-            TagCatalogExpectations.ForPublished("game-a", "0.0.0-dev", new byte[32]));
+            TagCatalogExpectations.ForPublished("game-a", "0.0.0-dev", new byte[32])
+        );
 
         Assert.That(exception!.ParamName, Is.EqualTo("catalogVersion"));
     }
 
     internal static TagCatalogCompilation Compile(string catalogId, string version, bool reverseSources)
     {
-        var first = Source("source-a",
-            new[] { new TagSourceTag("alpha.child", "alpha") },
-            new[] { new TagSourceRedirect("legacy.one", "alpha.child") });
-        var second = Source("source-b",
-            new[] { new TagSourceTag("bravo.child", "bravo") },
-            new[] { new TagSourceRedirect("legacy.two", "bravo.child") });
+        var first = Source(
+            "source-a",
+            new[]
+            {
+                new TagSourceTag("alpha.child", "alpha")
+            },
+            new[]
+            {
+                new TagSourceRedirect("legacy.one", "alpha.child")
+            }
+        );
+        var second = Source(
+            "source-b",
+            new[]
+            {
+                new TagSourceTag("bravo.child", "bravo")
+            },
+            new[]
+            {
+                new TagSourceRedirect("legacy.two", "bravo.child")
+            }
+        );
         return TagCatalogCompiler.Compile(
-            reverseSources ? new[] { second, first } : new[] { first, second },
-            new TagCatalogIdentity(catalogId, version));
+            reverseSources ? new[]
+            {
+                second,
+                first
+            } : new[]
+            {
+                first,
+                second
+            },
+            new TagCatalogIdentity(catalogId, version)
+        );
     }
 
     internal static byte[] WriteBinary(TagCatalog catalog)
@@ -146,15 +175,13 @@ public sealed class TagCatalogBinaryTests
         return output.ToArray();
     }
 
-    private static TagSourceDocument Source(
-        string id,
-        TagSourceTag[] tags,
-        TagSourceRedirect[] redirects) =>
+    private static TagSourceDocument Source(string id, TagSourceTag[] tags, TagSourceRedirect[] redirects) =>
         new TagSourceDocument(
             new TagSourceDescriptor(id, id, TagSourceKind.PackageJson, true),
             id + ".json",
             tags,
-            redirects);
+            redirects
+        );
 
     private sealed class NonSeekableReadStream : Stream
     {
@@ -163,9 +190,13 @@ public sealed class TagCatalogBinaryTests
         internal NonSeekableReadStream(byte[] bytes) => _inner = new MemoryStream(bytes, false);
 
         public override bool CanRead => true;
+
         public override bool CanSeek => false;
+
         public override bool CanWrite => false;
+
         public override long Length => throw new NotSupportedException();
+
         public override long Position
         {
             get => throw new NotSupportedException();
@@ -173,15 +204,24 @@ public sealed class TagCatalogBinaryTests
         }
 
         public override void Flush() => throw new NotSupportedException();
+
         public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+
         public override int Read(Span<byte> buffer) => _inner.Read(buffer);
+
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
         public override void SetLength(long value) => throw new NotSupportedException();
+
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) _inner.Dispose();
+            if (disposing)
+            {
+                _inner.Dispose();
+            }
+
             base.Dispose(disposing);
         }
     }

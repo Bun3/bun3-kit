@@ -1,10 +1,10 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using global::Dissonance.VAD;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.Audio.Dissonance.Tests
 {
@@ -19,22 +19,45 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
 
             internal Scope(bool startDuringSubscribe = false, bool startDuringUnsubscribe = false)
             {
-                var type = Type.GetType("Bun3.Unity.Audio.Dissonance.DissonanceVoiceActivityScope, Bun3.Unity.Audio.Dissonance");
-                Assert.That(type, Is.Not.Null, "The VAD scope must publish worker callbacks and preserve short speech activations.");
+                var type = Type.GetType(
+                    "Bun3.Unity.Audio.Dissonance.DissonanceVoiceActivityScope, Bun3.Unity.Audio.Dissonance"
+                );
+                Assert.That(
+                    type,
+                    Is.Not.Null,
+                    "The VAD scope must publish worker callbacks and preserve short speech activations."
+                );
                 Action<IVoiceActivationListener> subscribe = listener =>
                 {
                     Listener = listener;
-                    if (startDuringSubscribe) listener.VoiceActivationStart();
+                    if (startDuringSubscribe)
+                    {
+                        listener.VoiceActivationStart();
+                    }
                 };
                 Action<IVoiceActivationListener> unsubscribe = listener =>
                 {
                     UnsubscribeCount++;
                     Assert.That(listener, Is.SameAs(Listener));
-                    if (startDuringUnsubscribe) listener.VoiceActivationStart();
+                    if (startDuringUnsubscribe)
+                    {
+                        listener.VoiceActivationStart();
+                    }
+
                     listener.VoiceActivationStop();
                 };
-                _instance = (IDisposable)Activator.CreateInstance(type, BindingFlags.Instance | BindingFlags.NonPublic,
-                    null, new object[] { subscribe, unsubscribe }, null);
+                _instance = (IDisposable)
+                    Activator.CreateInstance(
+                        type,
+                        BindingFlags.Instance | BindingFlags.NonPublic,
+                        null,
+                        new object[]
+                        {
+                            subscribe,
+                            unsubscribe
+                        },
+                        null
+                    );
                 _poll = type.GetMethod("Poll");
             }
 
@@ -42,8 +65,10 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
             {
                 var snapshot = _poll.Invoke(_instance, null);
                 var type = snapshot.GetType();
-                return ((bool)type.GetProperty("IsSpeechActive").GetValue(snapshot),
-                    (long)type.GetProperty("ActivationCount").GetValue(snapshot));
+                return (
+                    (bool)type.GetProperty("IsSpeechActive").GetValue(snapshot),
+                    (long)type.GetProperty("ActivationCount").GetValue(snapshot)
+                );
             }
 
             public void Dispose() => _instance.Dispose();
@@ -78,14 +103,17 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
         {
             using var scope = new Scope();
             Task.Run(() =>
-            {
-                for (int i = 0; i < 1000; i++)
                 {
+                    for (int i = 0; i < 1000; i++)
+                    {
+                        scope.Listener.VoiceActivationStart();
+                        scope.Listener.VoiceActivationStop();
+                    }
+
                     scope.Listener.VoiceActivationStart();
-                    scope.Listener.VoiceActivationStop();
-                }
-                scope.Listener.VoiceActivationStart();
-            }).GetAwaiter().GetResult();
+                })
+                .GetAwaiter()
+                .GetResult();
             Assert.That(scope.Poll(), Is.EqualTo((true, 1001L)));
         }
 
@@ -113,17 +141,23 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
                 scope.Listener.VoiceActivationStart();
                 scope.Listener.VoiceActivationStop();
             }
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
                 UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
-            Assert.That(() =>
-            {
-                for (int i = 0; i < 1024; i++)
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
+            Assert.That(
+                () =>
                 {
-                    scope.Listener.VoiceActivationStart();
-                    scope.Listener.VoiceActivationStop();
-                }
-            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                    for (int i = 0; i < 1024; i++)
+                    {
+                        scope.Listener.VoiceActivationStart();
+                        scope.Listener.VoiceActivationStop();
+                    }
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
         }
     }
 }

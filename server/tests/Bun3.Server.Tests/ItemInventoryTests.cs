@@ -16,10 +16,10 @@ public class ItemInventoryTests
     private const uint FlagUserLocked = 1u << 1;
 
     private ItemCatalog<string> _catalog = null!;
-    private ItemId _gold;      // stackable, unbounded
-    private ItemId _potion;    // stackable, maxCount 10
-    private ItemId _sword;     // unstackable, max 3 held
-    private ItemId _relic;     // unstackable, unbounded
+    private ItemId _gold; // stackable, unbounded
+    private ItemId _potion; // stackable, maxCount 10
+    private ItemId _sword; // unstackable, max 3 held
+    private ItemId _relic; // unstackable, unbounded
 
     private long _nextId;
     private ItemInventory<ItemState> _inventory = null!;
@@ -46,7 +46,8 @@ public class ItemInventoryTests
             instanceIdIssuer: () => ++_nextId,
             stateFactory: _ => new ItemState(),
             onDirty: () => _changed++,
-            removeBlockingFlags: FlagInUse | FlagUserLocked);
+            removeBlockingFlags: FlagInUse | FlagUserLocked
+        );
     }
 
     // ---- Stackable ----
@@ -78,7 +79,7 @@ public class ItemInventoryTests
     [Test]
     public void Stackable_holds_astronomical_quantities()
     {
-        var huge = BigNum.FromParts(5, 1000);   // 5e1000
+        var huge = BigNum.FromParts(5, 1000); // 5e1000
 
         Assert.That(_inventory.TryAdd(_gold, huge), Is.EqualTo(InventoryError.None));
         Assert.That(_inventory.TryRemove(_gold, BigNum.FromParts(6, 1000)), Is.EqualTo(InventoryError.Insufficient));
@@ -90,10 +91,10 @@ public class ItemInventoryTests
     [Test]
     public void Stackable_addition_is_lossy_by_contract()
     {
-        var huge = BigNum.FromParts(1, 30);   // 1e30
+        var huge = BigNum.FromParts(1, 30); // 1e30
 
         _inventory.TryAdd(_gold, huge);
-        _inventory.TryAdd(_gold, 1);          // beyond significant digits — absorbed
+        _inventory.TryAdd(_gold, 1); // beyond significant digits — absorbed
 
         Assert.That(_inventory.GetQuantity(_gold), Is.EqualTo(huge));
     }
@@ -141,8 +142,7 @@ public class ItemInventoryTests
 
         Assert.That(_inventory.TryRemove(_sword, 2), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(_inventory.TryRemove(_sword, 1), Is.EqualTo(InventoryError.None));
-        Assert.That(_inventory.TryGetInstance(created[0].InstanceId, out _), Is.True,
-            "locked instance must remain");
+        Assert.That(_inventory.TryGetInstance(created[0].InstanceId, out _), Is.True, "locked instance must remain");
         Assert.That(_inventory.TryRemoveByInstance(created[0].InstanceId, 1), Is.EqualTo(InventoryError.Locked));
     }
 
@@ -189,7 +189,7 @@ public class ItemInventoryTests
         Assert.That(_inventory.GetQuantity(_gold), Is.EqualTo((BigNum)200));
         Assert.That(_inventory.GetQuantity(_sword), Is.EqualTo(BigNum.One));
         Assert.That(_inventory.GetQuantity(_potion), Is.EqualTo((BigNum)5));
-        Assert.That(created, Has.Count.EqualTo(2));   // sword instance + potion singleton
+        Assert.That(created, Has.Count.EqualTo(2)); // sword instance + potion singleton
     }
 
     [Test]
@@ -201,7 +201,7 @@ public class ItemInventoryTests
         Span<ItemDelta> deltas = stackalloc ItemDelta[3];
         deltas[0] = new ItemDelta(_sword, 2);
         deltas[1] = new ItemDelta(_gold, -50);
-        deltas[2] = new ItemDelta(_gold, -60);    // remaining 50 < 60
+        deltas[2] = new ItemDelta(_gold, -60); // remaining 50 < 60
 
         Assert.That(_inventory.TryApply(deltas, out var failedIndex), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(failedIndex, Is.EqualTo(2));
@@ -215,7 +215,7 @@ public class ItemInventoryTests
     {
         Span<ItemDelta> deltas = stackalloc ItemDelta[2];
         deltas[0] = new ItemDelta(_sword, 2);
-        deltas[1] = new ItemDelta(_sword, 2);   // cumulative 4 > max 3
+        deltas[1] = new ItemDelta(_sword, 2); // cumulative 4 > max 3
 
         Assert.That(_inventory.TryApply(deltas, out var failedIndex), Is.EqualTo(InventoryError.ExceedsMaxCount));
         Assert.That(failedIndex, Is.EqualTo(1));
@@ -281,9 +281,9 @@ public class ItemInventoryTests
         _inventory.TryAdd(_sword, 1, created);
         var baseline = _changed;
 
-        created[0].Flags = FlagInUse;    // +1
-        created[0].Flags = FlagInUse;    // same value — no notification
-        created[0].MarkChanged();        // +1
+        created[0].Flags = FlagInUse; // +1
+        created[0].Flags = FlagInUse; // same value — no notification
+        created[0].MarkChanged(); // +1
 
         Assert.That(_changed, Is.EqualTo(baseline + 2));
     }
@@ -294,7 +294,10 @@ public class ItemInventoryTests
     public void Load_accepts_external_ids_without_tracking()
     {
         Assert.That(_inventory.TryLoadInstance(777, _gold, 500, 0, new ItemState()), Is.EqualTo(InventoryError.None));
-        Assert.That(_inventory.TryLoadInstance(778, _sword, 1, FlagInUse, new ItemState()), Is.EqualTo(InventoryError.None));
+        Assert.That(
+            _inventory.TryLoadInstance(778, _sword, 1, FlagInUse, new ItemState()),
+            Is.EqualTo(InventoryError.None)
+        );
 
         Assert.That(_inventory.GetQuantity(_gold), Is.EqualTo((BigNum)500));
         Assert.That(_inventory.HasChanges, Is.False);
@@ -310,14 +313,24 @@ public class ItemInventoryTests
     {
         _inventory.TryLoadInstance(1, _gold, 10, 0, new ItemState());
 
-        Assert.That(_inventory.TryLoadInstance(1, _sword, 1, 0, new ItemState()),
-            Is.EqualTo(InventoryError.DuplicateInstance));
-        Assert.That(_inventory.TryLoadInstance(2, _gold, 10, 0, new ItemState()),
-            Is.EqualTo(InventoryError.DuplicateInstance), "second instance of a stackable definition");
-        Assert.That(_inventory.TryLoadInstance(3, _sword, 2, 0, new ItemState()),
-            Is.EqualTo(InventoryError.InvalidAmount), "unstackable allows quantity 1 only");
-        Assert.That(_inventory.TryLoadInstance(4, _potion, 11, 0, new ItemState()),
-            Is.EqualTo(InventoryError.ExceedsMaxCount));
+        Assert.That(
+            _inventory.TryLoadInstance(1, _sword, 1, 0, new ItemState()),
+            Is.EqualTo(InventoryError.DuplicateInstance)
+        );
+        Assert.That(
+            _inventory.TryLoadInstance(2, _gold, 10, 0, new ItemState()),
+            Is.EqualTo(InventoryError.DuplicateInstance),
+            "second instance of a stackable definition"
+        );
+        Assert.That(
+            _inventory.TryLoadInstance(3, _sword, 2, 0, new ItemState()),
+            Is.EqualTo(InventoryError.InvalidAmount),
+            "unstackable allows quantity 1 only"
+        );
+        Assert.That(
+            _inventory.TryLoadInstance(4, _potion, 11, 0, new ItemState()),
+            Is.EqualTo(InventoryError.ExceedsMaxCount)
+        );
     }
 
     // ---- Zero allocation ----
@@ -331,7 +344,7 @@ public class ItemInventoryTests
         deltas[0] = new ItemDelta(_gold, 10);
         deltas[1] = new ItemDelta(_gold, -10);
 
-        for (var i = 0; i < 3; i++)   // warmup (incl. enumeration — absorbs Dictionary.Values one-time lazy alloc)
+        for (var i = 0; i < 3; i++) // warmup (incl. enumeration — absorbs Dictionary.Values one-time lazy alloc)
         {
             _inventory.GetQuantity(_gold);
             _inventory.TryApply(deltas, out _);
@@ -357,7 +370,10 @@ public class ItemInventoryTests
         // Compare outside NUnit: in Release the JIT can sink the counter read past
         // Is.EqualTo's own constraint allocation, counting NUnit's 24-byte object.
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        if (allocated != 0) Assert.Fail($"allocated {allocated} bytes across 1000 iterations");
+        if (allocated != 0)
+        {
+            Assert.Fail($"allocated {allocated} bytes across 1000 iterations");
+        }
     }
 
     // ---- Per-definition instance index ----
@@ -407,11 +423,10 @@ public class ItemInventoryTests
     [Test]
     public void Loading_a_second_stackable_instance_is_rejected_via_the_index()
     {
-        Assert.That(
-            _inventory.TryLoadInstance(10, _gold, 100, 0, new ItemState()),
-            Is.EqualTo(InventoryError.None));
+        Assert.That(_inventory.TryLoadInstance(10, _gold, 100, 0, new ItemState()), Is.EqualTo(InventoryError.None));
         Assert.That(
             _inventory.TryLoadInstance(11, _gold, 50, 0, new ItemState()),
-            Is.EqualTo(InventoryError.DuplicateInstance));
+            Is.EqualTo(InventoryError.DuplicateInstance)
+        );
     }
 }

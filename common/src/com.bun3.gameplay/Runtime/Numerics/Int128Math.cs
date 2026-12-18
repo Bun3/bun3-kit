@@ -32,7 +32,13 @@ namespace Bun3.Gameplay.Numerics
         /// integer-only, so determinism holds.
         /// </summary>
         internal static void DivRem(
-            ulong uHi, ulong uLo, ulong divisor, out ulong qHi, out ulong qLo, out ulong remainder)
+            ulong uHi,
+            ulong uLo,
+            ulong divisor,
+            out ulong qHi,
+            out ulong qLo,
+            out ulong remainder
+        )
         {
             if (divisor == 0)
             {
@@ -112,12 +118,41 @@ namespace Bun3.Gameplay.Numerics
         private static int LeadingZeroCount(ulong value)
         {
             var count = 0;
-            if ((value >> 32) == 0) { count += 32; value <<= 32; }
-            if ((value >> 48) == 0) { count += 16; value <<= 16; }
-            if ((value >> 56) == 0) { count += 8; value <<= 8; }
-            if ((value >> 60) == 0) { count += 4; value <<= 4; }
-            if ((value >> 62) == 0) { count += 2; value <<= 2; }
-            if ((value >> 63) == 0) { count += 1; }
+            if ((value >> 32) == 0)
+            {
+                count += 32;
+                value <<= 32;
+            }
+
+            if ((value >> 48) == 0)
+            {
+                count += 16;
+                value <<= 16;
+            }
+
+            if ((value >> 56) == 0)
+            {
+                count += 8;
+                value <<= 8;
+            }
+
+            if ((value >> 60) == 0)
+            {
+                count += 4;
+                value <<= 4;
+            }
+
+            if ((value >> 62) == 0)
+            {
+                count += 2;
+                value <<= 2;
+            }
+
+            if ((value >> 63) == 0)
+            {
+                count += 1;
+            }
+
             return count;
         }
     }

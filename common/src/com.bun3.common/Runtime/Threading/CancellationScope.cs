@@ -59,7 +59,10 @@ namespace Bun3.Common.Threading
         public void Cancel()
         {
             if (_disposed)
+            {
                 return;
+            }
+
             _cts.Cancel();
         }
 
@@ -67,7 +70,10 @@ namespace Bun3.Common.Threading
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
+
             _disposed = true;
 
             _cts.Cancel();

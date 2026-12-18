@@ -20,13 +20,19 @@ namespace Bun3.Unity.UI.Popups
         {
             var top = Top;
             if (top == null)
+            {
                 return false;
+            }
 
             if (top.Phase != PopupPhase.Open || top.IsCloseBlocked)
+            {
                 return true;
+            }
 
             if (!top.OnBackRequested())
+            {
                 return true;
+            }
 
             Close(top);
             return true;
@@ -58,7 +64,9 @@ namespace Bun3.Unity.UI.Popups
         public async UniTask CloseAsync(Popup popup)
         {
             if (popup == null || popup.Stack != this || popup.Phase == PopupPhase.Closing)
+            {
                 return;
+            }
 
             if (popup.Phase == PopupPhase.Opening || popup.IsCloseBlocked)
             {
@@ -80,7 +88,9 @@ namespace Bun3.Unity.UI.Popups
             }
 
             if (popup.Stack != this || popup.Phase != PopupPhase.Closing)
+            {
                 return;
+            }
 
             _stack.Remove(popup);
             popup.Detach();
@@ -103,7 +113,9 @@ namespace Bun3.Unity.UI.Popups
             {
                 var popup = _stack[i];
                 if (popup.Phase != PopupPhase.Closing && !ReferenceEquals(popup, except))
+                {
                     Close(popup);
+                }
             }
         }
 
@@ -111,13 +123,17 @@ namespace Bun3.Unity.UI.Popups
         public void CloseAll(Predicate<Popup> match)
         {
             if (match == null)
+            {
                 throw new ArgumentNullException(nameof(match));
+            }
 
             for (int i = _stack.Count - 1; i >= 0; i--)
             {
                 var popup = _stack[i];
                 if (popup.Phase != PopupPhase.Closing && match(popup))
+                {
                     Close(popup);
+                }
             }
         }
 
@@ -127,7 +143,9 @@ namespace Bun3.Unity.UI.Popups
             {
                 var popup = _stack[i];
                 if (popup.Key == key && popup.Phase != PopupPhase.Closing)
+                {
                     Close(popup);
+                }
             }
         }
     }

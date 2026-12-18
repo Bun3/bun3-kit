@@ -20,8 +20,11 @@ namespace Bun3.Unity.Audio.SteamAudio.FreshProcess
         sealed class WorldSettings : PlanarAcousticSettings
         {
             public override int SourceCapacity => 1;
+
             public override float OcclusionRadius => 0;
+
             public override int OcclusionSamples => 1;
+
             public override float ObstructedPathGain => 1;
         }
 
@@ -31,21 +34,71 @@ namespace Bun3.Unity.Audio.SteamAudio.FreshProcess
             var listener = new GameObject("Listener", typeof(AudioListener));
             var clip = AudioClip.Create("gc tone", 48000, 1, 48000, false);
             var data = new float[48000];
-            for (int i = 0; i < data.Length; i++) data[i] = .2f * Mathf.Sin(2 * Mathf.PI * 300 * i / 48000f);
+            for (int i = 0; i < data.Length; i++)
+            {
+                data[i] = .2f * Mathf.Sin(2 * Mathf.PI * 300 * i / 48000f);
+            }
+
             clip.SetData(data, 0);
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { clip };
+            def.Clips = new[]
+            {
+                clip
+            };
             def.Spatial = SpatialMode.Positional;
             def.Loop = true;
             var context = new SA.Context();
-            var asset = SteamAudioAcousticBaker.Bake(context,
-                new[] { V(-5, -2, -10), V(-5, 2, -10), V(5, 2, -10), V(5, -2, -10) },
-                new[] { new SA.Triangle { index0 = 0, index1 = 1, index2 = 2 }, new SA.Triangle { index0 = 0, index1 = 2, index2 = 3 } },
-                new[] { 0, 0 }, new[] { new SA.Material() },
-                new[] { Sphere(-2), Sphere(0), Sphere(2) }, SteamAudioPathBakeSettings.Default, "gc-stall");
+            var asset = SteamAudioAcousticBaker.Bake(
+                context,
+                new[]
+                {
+                    V(-5, -2, -10),
+                    V(-5, 2, -10),
+                    V(5, 2, -10),
+                    V(5, -2, -10)
+                },
+                new[]
+                {
+                    new SA.Triangle
+                    {
+                        index0 = 0,
+                        index1 = 1,
+                        index2 = 2,
+                    },
+                    new SA.Triangle
+                    {
+                        index0 = 0,
+                        index1 = 2,
+                        index2 = 3,
+                    },
+                },
+                new[]
+                {
+                    0,
+                    0
+                },
+                new[]
+                {
+                    new SA.Material()
+                },
+                new[]
+                {
+                    Sphere(-2),
+                    Sphere(0),
+                    Sphere(2)
+                },
+                SteamAudioPathBakeSettings.Default,
+                "gc-stall"
+            );
             var map = ScriptableObject.CreateInstance<PlanarAcousticMap>();
-            map.Initialize(asset, new bool[5, 1],
-                new AcousticGridFrame(new Vector3(-2.5f, 0, .5f), Vector3.right, Vector3.back, Vector3.up), -1, 1, 0);
+            map.Initialize(
+                asset,
+                new bool[5, 1],
+                new AcousticGridFrame(new Vector3(-2.5f, 0, .5f), Vector3.right, Vector3.back, Vector3.up),
+                -1,
+                1,
+                0
+            );
             var world = new PlanarAcousticWorld(map, new WorldSettings());
             var go = new GameObject("Native SFX voice");
             var source = go.AddComponent<AudioSource>();
@@ -55,10 +108,23 @@ namespace Bun3.Unity.Audio.SteamAudio.FreshProcess
             var binding = new PlanarAcousticSfxBinding(source, output);
             // A large live heap makes each full collection long enough to measure against 21 ms DSP blocks.
             var heap = new List<object[]>(200000);
-            for (int i = 0; i < 200000; i++) { var row = new object[100]; for (int j = 0; j < row.Length; j++) row[j] = new object(); heap.Add(row); }
+            for (int i = 0; i < 200000; i++)
+            {
+                var row = new object[100];
+                for (int j = 0; j < row.Length; j++)
+                {
+                    row[j] = new object();
+                }
+
+                heap.Add(row);
+            }
+
             try
             {
-                Assert.That(output.TryStart(def, clip, 1, SpatialMode.Positional), Is.EqualTo(VoiceOutputStartResult.Started));
+                Assert.That(
+                    output.TryStart(def, clip, 1, SpatialMode.Positional),
+                    Is.EqualTo(VoiceOutputStartResult.Started)
+                );
                 source.Play();
                 for (int i = 0; i < 20; i++)
                 {
@@ -68,14 +134,21 @@ namespace Bun3.Unity.Audio.SteamAudio.FreshProcess
                     binding.Publish(world);
                     yield return new WaitForSecondsRealtime(.05f);
                 }
+
                 Assert.That(output.IsBlocked, Is.False, "The voice must be rendering a path while the GC runs.");
                 for (int i = 0; i < 3; i++)
                 {
-                    double real0 = Time.realtimeSinceStartupAsDouble, dsp0 = AudioSettings.dspTime;
+                    double real0 = Time.realtimeSinceStartupAsDouble,
+                        dsp0 = AudioSettings.dspTime;
                     GC.Collect();
-                    double real = Time.realtimeSinceStartupAsDouble - real0, dsp = AudioSettings.dspTime - dsp0;
+                    double real = Time.realtimeSinceStartupAsDouble - real0,
+                        dsp = AudioSettings.dspTime - dsp0;
                     TestContext.WriteLine("GC {0}: real={1:F3}s dsp={2:F3}s lost={3:F3}s", i, real, dsp, real - dsp);
-                    Assert.That(real, Is.GreaterThan(.05), "The collection must outlast a few DSP blocks to be meaningful.");
+                    Assert.That(
+                        real,
+                        Is.GreaterThan(.05),
+                        "The collection must outlast a few DSP blocks to be meaningful."
+                    );
                     Assert.That(real - dsp, Is.LessThan(.05), "The mixer stalled during GC.");
                     yield return new WaitForSecondsRealtime(.3f);
                 }
@@ -96,7 +169,18 @@ namespace Bun3.Unity.Audio.SteamAudio.FreshProcess
             }
         }
 
-        static SA.Vector3 V(float x, float y, float z) => new() { x = x, y = y, z = z };
-        static SA.Sphere Sphere(float x) => new() { center = V(x, 0, 0), radius = .6f };
+        static SA.Vector3 V(float x, float y, float z) =>
+            new()
+            {
+                x = x,
+                y = y,
+                z = z,
+            };
+
+        static SA.Sphere Sphere(float x) => new()
+        {
+            center = V(x, 0, 0),
+            radius = .6f
+        };
     }
 }

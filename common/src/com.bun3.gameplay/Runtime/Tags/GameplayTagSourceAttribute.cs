@@ -25,11 +25,17 @@ namespace Bun3.Gameplay.Tags
         /// <summary>
         /// Gets the stable lowercase identifier of the source.
         /// </summary>
-        public string SourceId { get; }
+        public string SourceId
+        {
+            get;
+        }
 
         /// <summary>
         /// Gets the source name shown to users.
         /// </summary>
-        public string DisplayName { get; }
+        public string DisplayName
+        {
+            get;
+        }
     }
 }

@@ -61,7 +61,7 @@ namespace Bun3.Gameplay.Catalog
             {
                 var attributeId = reader.ReadUInt16("cost attribute id");
                 var magnitude = ReadMagnitude(reader, seams, "cost magnitude")
-                                ?? throw Format("Cost magnitude must not be null.");
+                    ?? throw Format("Cost magnitude must not be null.");
                 costs[i] = new CompiledCost(attributeId, magnitude);
             }
 
@@ -77,13 +77,31 @@ namespace Bun3.Gameplay.Catalog
                 var levelRule = (ChainLevelRule)reader.ReadByte("ability effect level rule");
                 var fixedLevel = reader.ReadInt32("ability effect fixed level");
                 effects[i] = new CompiledAbilityEffect(
-                    effectId, origin, TargetSelector(seams, selectorTag), selectorTag, selectorParams, levelRule,
-                    fixedLevel);
+                    effectId,
+                    origin,
+                    TargetSelector(seams, selectorTag),
+                    selectorTag,
+                    selectorParams,
+                    levelRule,
+                    fixedLevel
+                );
             }
 
             return new CompiledAbility(
-                name, maxLevel, assetTags, requiredTags, blockedTags, activationConditions, targetMode,
-                targetRequiredTags, targetBlockedTags, targetConditions, costs, cooldownEffectId, effects);
+                name,
+                maxLevel,
+                assetTags,
+                requiredTags,
+                blockedTags,
+                activationConditions,
+                targetMode,
+                targetRequiredTags,
+                targetBlockedTags,
+                targetConditions,
+                costs,
+                cooldownEffectId,
+                effects
+            );
         }
     }
 }

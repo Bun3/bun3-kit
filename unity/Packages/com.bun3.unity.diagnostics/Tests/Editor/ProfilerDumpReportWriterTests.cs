@@ -10,11 +10,23 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         {
             var samples = new List<ProfilerFrameSample>
             {
-                ProfilerDumpAnalyzerTests.F(0, 40f, gc: 2048, markers: new[] { ProfilerDumpAnalyzerTests.M("Heavy", 30f, gc: 2048) }),
+                ProfilerDumpAnalyzerTests.F(
+                    0,
+                    40f,
+                    gc: 2048,
+                    markers: new[]
+                    {
+                        ProfilerDumpAnalyzerTests.M("Heavy", 30f, gc: 2048)
+                    }
+                ),
                 ProfilerDumpAnalyzerTests.F(1, 10f),
             };
             var analysis = ProfilerDumpAnalyzer.Analyze(samples, 33.3f);
-            var frames = new List<ProfilerFrameStat> { samples[0].stat, samples[1].stat };
+            var frames = new List<ProfilerFrameStat>
+            {
+                samples[0].stat,
+                samples[1].stat
+            };
             return (frames, analysis);
         }
 

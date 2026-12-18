@@ -12,9 +12,14 @@ namespace Bun3.Unity.UI.Samples
     /// </summary>
     public class ButtonInteractableScopeSample : MonoBehaviour
     {
-        [SerializeField] private Button _purchaseButton;
-        [SerializeField] private int _gold;
-        [SerializeField] private int _itemCount;
+        [SerializeField]
+        private Button _purchaseButton;
+
+        [SerializeField]
+        private int _gold;
+
+        [SerializeField]
+        private int _itemCount;
 
         private const int Price = 100;
         private const int RequiredItems = 1;
@@ -45,9 +50,13 @@ namespace Bun3.Unity.UI.Samples
             public void Handle(DisabledReason reason)
             {
                 if (reason.DisabledAction != null)
+                {
                     reason.DisabledAction.Invoke();
+                }
                 else if (reason.DisabledMessage != null)
+                {
                     Debug.Log($"[Disabled] {reason.DisabledMessage}");
+                }
             }
         }
     }

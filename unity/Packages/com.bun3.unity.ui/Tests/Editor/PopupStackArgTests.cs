@@ -33,8 +33,11 @@ namespace Bun3.Unity.UI.Editor.Tests
             Stack.PushWithArg("p1", arg: 42);
 
             Assert.AreEqual(42, Created[0].ReceivedArg);
-            Assert.AreEqual(PopupPhase.None, Created[0].PhaseAtArg,
-                "The data must be delivered before stack insertion (Attach).");
+            Assert.AreEqual(
+                PopupPhase.None,
+                Created[0].PhaseAtArg,
+                "The data must be delivered before stack insertion (Attach)."
+            );
             Assert.AreEqual(PopupPhase.Open, Created[0].Phase);
         }
 

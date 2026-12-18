@@ -14,7 +14,8 @@ namespace Bun3.Gameplay.Tags
             string[] canonicalNames,
             ushort[] parents,
             ushort[] subtreeEnds,
-            RedirectEntry[] redirects)
+            RedirectEntry[] redirects
+        )
         {
             var writer = new CanonicalWriter();
             writer.WriteAscii("BTAG");
@@ -85,9 +86,17 @@ namespace Bun3.Gameplay.Tags
             private void EnsureCapacity(int additional)
             {
                 var required = checked(_length + additional);
-                if (required <= _buffer.Length) return;
+                if (required <= _buffer.Length)
+                {
+                    return;
+                }
+
                 var capacity = _buffer.Length;
-                while (capacity < required) capacity = checked(capacity * 2);
+                while (capacity < required)
+                {
+                    capacity = checked(capacity * 2);
+                }
+
                 Array.Resize(ref _buffer, capacity);
             }
         }

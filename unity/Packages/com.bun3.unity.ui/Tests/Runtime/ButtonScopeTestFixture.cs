@@ -37,9 +37,13 @@ namespace Bun3.Unity.UI.Tests
         /// </summary>
         protected static void Click(
             Button button,
-            PointerEventData.InputButton mouseButton = PointerEventData.InputButton.Left)
+            PointerEventData.InputButton mouseButton = PointerEventData.InputButton.Left
+        )
         {
-            var data = new PointerEventData(EventSystem.current) { button = mouseButton };
+            var data = new PointerEventData(EventSystem.current)
+            {
+                button = mouseButton
+            };
             ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerClickHandler);
         }
 
@@ -49,7 +53,9 @@ namespace Bun3.Unity.UI.Tests
             foreach (var go in _spawned)
             {
                 if (go)
+                {
                     Object.DestroyImmediate(go);
+                }
             }
 
             _spawned.Clear();
@@ -61,8 +67,17 @@ namespace Bun3.Unity.UI.Tests
 
     internal sealed class SpyHandler : IButtonDisabledHandler
     {
-        public int CallCount { get; private set; }
-        public DisabledReason Last { get; private set; }
+        public int CallCount
+        {
+            get;
+            private set;
+        }
+
+        public DisabledReason Last
+        {
+            get;
+            private set;
+        }
 
         public void Handle(DisabledReason reason)
         {

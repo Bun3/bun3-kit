@@ -12,7 +12,10 @@ namespace Bun3.Common.Tests
         /// does not pool it twice.
         /// </summary>
         private static void AssertPoolingContract<TCollection>(
-            Func<TCollection> get, Action<TCollection> addOne, Func<TCollection, int> count)
+            Func<TCollection> get,
+            Action<TCollection> addOne,
+            Func<TCollection, int> count
+        )
             where TCollection : class, IDisposable
         {
             var first = get();
@@ -37,46 +40,31 @@ namespace Bun3.Common.Tests
         [Test]
         public void PooledDictionary_FollowsPoolingContract()
         {
-            AssertPoolingContract(
-                PooledDictionary<Guid, int>.Get,
-                d => d[Guid.NewGuid()] = 1,
-                d => d.Count);
+            AssertPoolingContract(PooledDictionary<Guid, int>.Get, d => d[Guid.NewGuid()] = 1, d => d.Count);
         }
 
         [Test]
         public void PooledHashSet_FollowsPoolingContract()
         {
-            AssertPoolingContract(
-                PooledHashSet<Guid>.Get,
-                s => s.Add(Guid.NewGuid()),
-                s => s.Count);
+            AssertPoolingContract(PooledHashSet<Guid>.Get, s => s.Add(Guid.NewGuid()), s => s.Count);
         }
 
         [Test]
         public void PooledQueue_FollowsPoolingContract()
         {
-            AssertPoolingContract(
-                PooledQueue<Guid>.Get,
-                q => q.Enqueue(Guid.NewGuid()),
-                q => q.Count);
+            AssertPoolingContract(PooledQueue<Guid>.Get, q => q.Enqueue(Guid.NewGuid()), q => q.Count);
         }
 
         [Test]
         public void PooledStack_FollowsPoolingContract()
         {
-            AssertPoolingContract(
-                PooledStack<Guid>.Get,
-                s => s.Push(Guid.NewGuid()),
-                s => s.Count);
+            AssertPoolingContract(PooledStack<Guid>.Get, s => s.Push(Guid.NewGuid()), s => s.Count);
         }
 
         [Test]
         public void PooledSortedDictionary_FollowsPoolingContract()
         {
-            AssertPoolingContract(
-                PooledSortedDictionary<int, Guid>.Get,
-                d => d[7] = Guid.NewGuid(),
-                d => d.Count);
+            AssertPoolingContract(PooledSortedDictionary<int, Guid>.Get, d => d[7] = Guid.NewGuid(), d => d.Count);
         }
     }
 }

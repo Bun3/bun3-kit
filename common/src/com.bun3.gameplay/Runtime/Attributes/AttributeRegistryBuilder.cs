@@ -7,7 +7,8 @@ namespace Bun3.Gameplay.Attributes
     /// <summary>Collects attribute registrations and validates them all at Build. Registration order does not affect the result.</summary>
     public sealed class AttributeRegistryBuilder
     {
-        private readonly Dictionary<ushort, CompiledAttribute> _attributes = new Dictionary<ushort, CompiledAttribute>();
+        private readonly Dictionary<ushort, CompiledAttribute> _attributes =
+            new Dictionary<ushort, CompiledAttribute>();
         private readonly Dictionary<ushort, string> _names = new Dictionary<ushort, string>();
         private bool _built;
 
@@ -26,12 +27,23 @@ namespace Bun3.Gameplay.Attributes
             Operand? min = null,
             Operand? max = null,
             MaxIncreasePolicy onMaxIncrease = MaxIncreasePolicy.Stay,
-            MaxDecreasePolicy onMaxDecrease = MaxDecreasePolicy.Follow)
+            MaxDecreasePolicy onMaxDecrease = MaxDecreasePolicy.Follow
+        )
         {
-            if (_built) throw new InvalidOperationException("Cannot register after Build.");
-            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Attribute name must not be empty.", nameof(name));
+            if (_built)
+            {
+                throw new InvalidOperationException("Cannot register after Build.");
+            }
+
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new ArgumentException("Attribute name must not be empty.", nameof(name));
+            }
+
             if (_attributes.ContainsKey(attributeId))
+            {
                 throw new InvalidOperationException($"Attribute {attributeId} is registered more than once.");
+            }
 
             _attributes.Add(attributeId, new CompiledAttribute(min, max, onMaxIncrease, onMaxDecrease));
             _names.Add(attributeId, name);
@@ -47,9 +59,18 @@ namespace Bun3.Gameplay.Attributes
                 ValidateBound(pair.Key, pair.Value.Min, dependencyLists);
                 ValidateBound(pair.Key, pair.Value.Max, dependencyLists);
                 if (pair.Value.OnMaxIncrease != MaxIncreasePolicy.Stay && !IsAttributeBound(pair.Value.Max))
-                    throw new InvalidOperationException($"Attribute {Describe(pair.Key)}: a non-default MaxIncreasePolicy requires max to be an attribute reference.");
+                {
+                    throw new InvalidOperationException(
+                        $"Attribute {Describe(pair.Key)}: a non-default MaxIncreasePolicy requires max to be an attribute reference."
+                    );
+                }
+
                 if (pair.Value.OnMaxDecrease != MaxDecreasePolicy.Follow && !IsAttributeBound(pair.Value.Max))
-                    throw new InvalidOperationException($"Attribute {Describe(pair.Key)}: a non-default MaxDecreasePolicy requires max to be an attribute reference.");
+                {
+                    throw new InvalidOperationException(
+                        $"Attribute {Describe(pair.Key)}: a non-default MaxDecreasePolicy requires max to be an attribute reference."
+                    );
+                }
             }
 
             var nameToId = new Dictionary<string, ushort>(StringComparer.Ordinal);
@@ -59,7 +80,8 @@ namespace Bun3.Gameplay.Attributes
                 {
                     var (first, second) = other < pair.Key ? (other, pair.Key) : (pair.Key, other);
                     throw new InvalidOperationException(
-                        $"Attribute name '{pair.Value}' is registered for both {first} and {second}.");
+                        $"Attribute name '{pair.Value}' is registered for both {first} and {second}."
+                    );
                 }
 
                 nameToId.Add(pair.Value, pair.Key);
@@ -74,14 +96,18 @@ namespace Bun3.Gameplay.Attributes
             }
 
             return new AttributeRegistry(
-                new Dictionary<ushort, CompiledAttribute>(_attributes), new Dictionary<ushort, string>(_names), nameToId,
-                order, dependents, ComputeSignature(_attributes, order));
+                new Dictionary<ushort, CompiledAttribute>(_attributes),
+                new Dictionary<ushort, string>(_names),
+                nameToId,
+                order,
+                dependents,
+                ComputeSignature(_attributes, order)
+            );
         }
 
         // FNV-1a over the shape in evaluation order. Evaluation order is itself derived from the shape,
         // so the hash is independent of registration order.
-        private static uint ComputeSignature(
-            Dictionary<ushort, CompiledAttribute> attributes, ushort[] order)
+        private static uint ComputeSignature(Dictionary<ushort, CompiledAttribute> attributes, ushort[] order)
         {
             var hash = 2166136261u;
             for (var i = 0; i < order.Length; i++)
@@ -101,7 +127,11 @@ namespace Bun3.Gameplay.Attributes
         private static void FeedBound(ref uint hash, Operand? bound)
         {
             FeedByte(ref hash, bound.HasValue ? (byte)1 : (byte)0);
-            if (!bound.HasValue) return;
+            if (!bound.HasValue)
+            {
+                return;
+            }
+
             FeedByte(ref hash, (byte)bound.Value.Kind);
             FeedUInt16(ref hash, bound.Value.AttributeId);
             FeedInt64(ref hash, bound.Value.Value.Mantissa);
@@ -116,7 +146,10 @@ namespace Bun3.Gameplay.Attributes
 
         private static void FeedInt64(ref uint hash, long value)
         {
-            for (var shift = 0; shift < 64; shift += 8) FeedByte(ref hash, (byte)(value >> shift));
+            for (var shift = 0; shift < 64; shift += 8)
+            {
+                FeedByte(ref hash, (byte)(value >> shift));
+            }
         }
 
         private static void FeedByte(ref uint hash, byte value)
@@ -135,19 +168,37 @@ namespace Bun3.Gameplay.Attributes
 
         private void ValidateBound(ushort owner, Operand? bound, Dictionary<ushort, List<ushort>> dependencyLists)
         {
-            if (!bound.HasValue) return;
+            if (!bound.HasValue)
+            {
+                return;
+            }
 
             if (bound.Value.Kind == OperandKind.SourceAttribute)
-                throw new InvalidOperationException($"Clamp bounds of attribute {Describe(owner)} cannot reference a SourceAttribute.");
+            {
+                throw new InvalidOperationException(
+                    $"Clamp bounds of attribute {Describe(owner)} cannot reference a SourceAttribute."
+                );
+            }
 
             if (bound.Value.Kind == OperandKind.EventMagnitude)
-                throw new InvalidOperationException($"Clamp bounds of attribute {Describe(owner)} cannot reference EventMagnitude.");
+            {
+                throw new InvalidOperationException(
+                    $"Clamp bounds of attribute {Describe(owner)} cannot reference EventMagnitude."
+                );
+            }
 
-            if (!IsAttributeBound(bound)) return;
+            if (!IsAttributeBound(bound))
+            {
+                return;
+            }
 
             var referenced = bound!.Value.AttributeId;
             if (!_attributes.ContainsKey(referenced))
-                throw new InvalidOperationException($"Clamp of attribute {Describe(owner)} references unregistered attribute {referenced}.");
+            {
+                throw new InvalidOperationException(
+                    $"Clamp of attribute {Describe(owner)} references unregistered attribute {referenced}."
+                );
+            }
 
             if (!dependencyLists.TryGetValue(referenced, out var list))
             {
@@ -155,22 +206,39 @@ namespace Bun3.Gameplay.Attributes
                 dependencyLists.Add(referenced, list);
             }
 
-            if (!list.Contains(owner)) list.Add(owner);
+            if (!list.Contains(owner))
+            {
+                list.Add(owner);
+            }
         }
 
         /// <summary>Evaluation order via level-wise Kahn's algorithm; within a level, ascending AttributeId.</summary>
         private ushort[] TopologicalOrder(Dictionary<ushort, List<ushort>> dependents)
         {
             var inDegree = new Dictionary<ushort, int>();
-            foreach (var id in _attributes.Keys) inDegree[id] = 0;
+            foreach (var id in _attributes.Keys)
+            {
+                inDegree[id] = 0;
+            }
+
             foreach (var pair in dependents)
-                foreach (var dependent in pair.Value) inDegree[dependent]++;
+            {
+                foreach (var dependent in pair.Value)
+                {
+                    inDegree[dependent]++;
+                }
+            }
 
             var result = new List<ushort>();
             var currentLevel = new List<ushort>();
 
             foreach (var pair in inDegree)
-                if (pair.Value == 0) currentLevel.Add(pair.Key);
+            {
+                if (pair.Value == 0)
+                {
+                    currentLevel.Add(pair.Key);
+                }
+            }
 
             while (currentLevel.Count > 0)
             {
@@ -184,7 +252,10 @@ namespace Bun3.Gameplay.Attributes
                     {
                         foreach (var child in children)
                         {
-                            if (--inDegree[child] == 0) nextLevel.Add(child);
+                            if (--inDegree[child] == 0)
+                            {
+                                nextLevel.Add(child);
+                            }
                         }
                     }
                 }
@@ -193,7 +264,10 @@ namespace Bun3.Gameplay.Attributes
             }
 
             if (result.Count != _attributes.Count)
+            {
                 throw new InvalidOperationException("Clamp references contain a cycle.");
+            }
+
             return result.ToArray();
         }
     }

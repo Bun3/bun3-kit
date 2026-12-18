@@ -4,7 +4,10 @@ namespace Bun3.State
     public interface ITrackedNode
     {
         /// <summary>Gets stable tracking metadata without initializing child ownership.</summary>
-        StateNode Tracking { get; }
+        StateNode Tracking
+        {
+            get;
+        }
 
         /// <summary>Visits every nonnull directly owned mutable child, without enumerator allocation or side effects.</summary>
         /// <remarks>Read backing fields directly; do not invoke child initialization during visitation.</remarks>

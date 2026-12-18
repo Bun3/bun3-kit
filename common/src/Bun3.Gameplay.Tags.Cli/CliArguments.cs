@@ -12,8 +12,11 @@ namespace Bun3.Gameplay.Tags.Cli
         private readonly List<string> _positionals = new();
 
         internal IReadOnlyList<string> Sources => _sources;
+
         internal IReadOnlyList<string> Positionals => _positionals;
+
         internal bool HasFlag(string name) => _flags.Contains(name);
+
         internal string? Get(string name) => _singletons.GetValueOrDefault(name);
 
         internal static bool TryParse(
@@ -23,7 +26,8 @@ namespace Bun3.Gameplay.Tags.Cli
             IReadOnlyCollection<string> allowedSingletons,
             bool allowSources,
             bool allowPositionals,
-            out CliArguments parsed)
+            out CliArguments parsed
+        )
         {
             parsed = new CliArguments();
             for (var index = start; index < args.Length; index++)
@@ -31,26 +35,46 @@ namespace Bun3.Gameplay.Tags.Cli
                 var token = args[index];
                 if (!token.StartsWith("--", StringComparison.Ordinal))
                 {
-                    if (!allowPositionals) return false;
+                    if (!allowPositionals)
+                    {
+                        return false;
+                    }
+
                     parsed._positionals.Add(token);
                     continue;
                 }
 
                 if (Contains(allowedFlags, token))
                 {
-                    if (!parsed._flags.Add(token)) return false;
+                    if (!parsed._flags.Add(token))
+                    {
+                        return false;
+                    }
+
                     continue;
                 }
 
                 if (allowSources && string.Equals(token, "--source", StringComparison.Ordinal))
                 {
-                    if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal)) return false;
+                    if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+
                     parsed._sources.Add(args[index]);
                     continue;
                 }
 
-                if (!Contains(allowedSingletons, token) || parsed._singletons.ContainsKey(token)) return false;
-                if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal)) return false;
+                if (!Contains(allowedSingletons, token) || parsed._singletons.ContainsKey(token))
+                {
+                    return false;
+                }
+
+                if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
                 parsed._singletons.Add(token, args[index]);
             }
 
@@ -61,7 +85,10 @@ namespace Bun3.Gameplay.Tags.Cli
         {
             foreach (var value in values)
             {
-                if (string.Equals(value, token, StringComparison.Ordinal)) return true;
+                if (string.Equals(value, token, StringComparison.Ordinal))
+                {
+                    return true;
+                }
             }
 
             return false;

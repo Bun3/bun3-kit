@@ -47,16 +47,24 @@ namespace Bun3.Unity.UI.Buttons
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData.button != PointerEventData.InputButton.Left)
+            {
                 return;
+            }
 
             if (!_button || _button.IsInteractable())
+            {
                 return;
+            }
 
             if (_reason.IsEmpty)
+            {
                 return;
+            }
 
             if (_handler.IsNull())
+            {
                 return;
+            }
 
             _handler.Handle(_reason);
         }

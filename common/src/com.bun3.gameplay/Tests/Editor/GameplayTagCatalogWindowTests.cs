@@ -11,10 +11,11 @@ using Bun3.Gameplay.Tags;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using UnityEngine;
 #if UNITY_6000_3_OR_NEWER
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
-using UnityEngine;
+
 
 namespace Bun3.Gameplay.Unity.Tests
 {
@@ -30,7 +31,8 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             _temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
-                "bun3-tag-window-tests-" + Guid.NewGuid().ToString("N"));
+                "bun3-tag-window-tests-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(_temporaryDirectory);
             ImportConflictProvider.ExternalSourceMetadataPathsValue = Array.Empty<string>();
         }
@@ -71,7 +73,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var controller = CreateControllerWithSettings(
                 path,
                 () => configuredId,
-                value => configuredId = GameplayTagCatalogId.Require(value, nameof(value)));
+                value => configuredId = GameplayTagCatalogId.Require(value, nameof(value))
+            );
             controller.Add("State.Dead");
 
             controller.ConfigureCatalog("Jurassic Paradise");
@@ -90,17 +93,15 @@ namespace Bun3.Gameplay.Unity.Tests
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             GameplayTagCatalogFileAdapter.CreateGameSource(path);
             var expectedError = new InvalidOperationException("forced settings save failure");
-            var controller = CreateControllerWithSettings(
-                path,
-                () => null,
-                _ => throw expectedError);
+            var controller = CreateControllerWithSettings(path, () => null, _ => throw expectedError);
             controller.Add("State.Dead");
             var workspace = controller.Workspace;
             var serialized = controller.Session!.Serialize();
 
             var succeeded = controller.TryExecute(
                 () => controller.ConfigureCatalog("Jurassic Paradise"),
-                out var error);
+                out var error
+            );
 
             Assert.That(succeeded, Is.False);
             Assert.That(error, Is.SameAs(expectedError));
@@ -121,7 +122,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var controller = CreateControllerWithSettings(
                 path,
                 () => configuredId,
-                value => configuredId = GameplayTagCatalogId.Require(value, nameof(value)));
+                value => configuredId = GameplayTagCatalogId.Require(value, nameof(value))
+            );
             var window = EditorWindow.GetWindow<GameplayTagCatalogWindow>();
             try
             {
@@ -148,7 +150,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var controller = CreateControllerWithSettings(
                 path,
                 () => null,
-                value => GameplayTagCatalogId.Require(value, nameof(value)));
+                value => GameplayTagCatalogId.Require(value, nameof(value))
+            );
             controller.Add("State.Dead");
             var workspace = controller.Workspace;
             var serialized = controller.Session!.Serialize();
@@ -157,12 +160,14 @@ namespace Bun3.Gameplay.Unity.Tests
             try
             {
                 AttachController(window, controller);
-                window.SetConfigureWarningHandler((title, message) =>
-                {
-                    warningCount++;
-                    Assert.That(title, Is.EqualTo("Configure GameplayTag Catalog"));
-                    Assert.That(message, Does.Contain("ASCII letter or digit"));
-                });
+                window.SetConfigureWarningHandler(
+                    (title, message) =>
+                    {
+                        warningCount++;
+                        Assert.That(title, Is.EqualTo("Configure GameplayTag Catalog"));
+                        Assert.That(message, Does.Contain("ASCII letter or digit"));
+                    }
+                );
 
                 var succeeded = window.ConfigureCatalog("---");
 
@@ -206,7 +211,8 @@ namespace Bun3.Gameplay.Unity.Tests
                 isSourceRoot: false,
                 isExplicit: true,
                 isReadOnly: false,
-                directMatch: true);
+                directMatch: true
+            );
 
             var content = GameplayTagTreeView.CreateLabelContent(row);
 
@@ -229,7 +235,8 @@ namespace Bun3.Gameplay.Unity.Tests
                 isSourceRoot: true,
                 isExplicit: false,
                 isReadOnly: true,
-                directMatch: false);
+                directMatch: false
+            );
             var tag = new GameplayTagTreeRowModel(
                 id: 2,
                 parentId: 1,
@@ -241,14 +248,14 @@ namespace Bun3.Gameplay.Unity.Tests
                 isSourceRoot: false,
                 isExplicit: true,
                 isReadOnly: true,
-                directMatch: false);
+                directMatch: false
+            );
 
             var rootContent = GameplayTagTreeView.CreateLabelContent(root);
             var tagContent = GameplayTagTreeView.CreateLabelContent(tag);
 
             Assert.That(rootContent.text, Is.EqualTo("Bun3.Gameplay  [Read Only]"));
-            Assert.That(rootContent.tooltip,
-                Does.Contain("bun3.gameplay").And.Contain("read-only"));
+            Assert.That(rootContent.tooltip, Does.Contain("bun3.gameplay").And.Contain("read-only"));
             Assert.That(tagContent.text, Is.EqualTo("jump"));
             Assert.That(tagContent.text, Does.Not.Contain("Read Only"));
             Assert.That(tagContent.tooltip, Is.EqualTo("framework jump"));
@@ -261,12 +268,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var rowRect = new UnityEngine.Rect(12f, 8f, 240f, 18f);
             const float childBearingRowContentIndent = 46f;
 
-            var labelRect = GameplayTagTreeRowGeometry.CalculateLabelRect(
-                rowRect,
-                childBearingRowContentIndent);
+            var labelRect = GameplayTagTreeRowGeometry.CalculateLabelRect(rowRect, childBearingRowContentIndent);
 
-            Assert.That(labelRect.xMin,
-                Is.EqualTo(rowRect.xMin + childBearingRowContentIndent));
+            Assert.That(labelRect.xMin, Is.EqualTo(rowRect.xMin + childBearingRowContentIndent));
             Assert.That(labelRect.xMax, Is.EqualTo(rowRect.xMax));
         }
 
@@ -281,13 +285,15 @@ namespace Bun3.Gameplay.Unity.Tests
                     "State.Movement.Sprinting",
                     "State.Movement.Running",
                     isReadOnly: true,
-                    isShadowed: true));
+                    isShadowed: true
+                )
+            );
 
-            Assert.That(content.text,
-                Is.EqualTo("State.Movement.Sprinting  →  State.Movement.Running"));
-            Assert.That(content.tooltip,
-                Does.Contain("Bun3.Gameplay").And.Contain("bun3.gameplay")
-                    .And.Contain("active tag takes priority"));
+            Assert.That(content.text, Is.EqualTo("State.Movement.Sprinting  →  State.Movement.Running"));
+            Assert.That(
+                content.tooltip,
+                Does.Contain("Bun3.Gameplay").And.Contain("bun3.gameplay").And.Contain("active tag takes priority")
+            );
             Assert.That(content.image, Is.Not.Null);
         }
 
@@ -296,20 +302,24 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Bulk_cleanup_removes_only_selected_sources_and_marks_the_window_dirty()
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
-            File.WriteAllText(path,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]," +
-                "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}," +
-                "{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}");
+            File.WriteAllText(
+                path,
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}],"
+                    + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"},"
+                    + "{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}"
+            );
             var window = EditorWindow.GetWindow<GameplayTagCatalogWindow>();
             try
             {
                 var controller = AttachController(window, path);
-                var result = GameplayTagReferenceSearchResult.Complete(
-                    Array.Empty<GameplayTagReferenceMatch>());
+                var result = GameplayTagReferenceSearchResult.Complete(Array.Empty<GameplayTagReferenceMatch>());
 
-                var applied = window.TryApplyBulkCleanup(
-                    result,
-                    candidates => new[] { candidates.Single(source => source == "state.gone") });
+                var applied = window.TryApplyBulkCleanup(result, candidates =>
+                    new[]
+                    {
+                        candidates.Single(source => source == "state.gone")
+                    }
+                );
 
                 Assert.That(applied, Is.True);
                 Assert.That(controller.IsDirty, Is.True);
@@ -336,7 +346,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     {
                         selectorCalls++;
                         return candidates;
-                    });
+                    }
+                );
 
                 Assert.That(applied, Is.False);
                 Assert.That(selectorCalls, Is.Zero);
@@ -352,18 +363,20 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Bulk_cleanup_without_a_selection_leaves_the_session_clean()
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
-            File.WriteAllText(path,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]," +
-                "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}");
+            File.WriteAllText(
+                path,
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}],"
+                    + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}"
+            );
             var window = EditorWindow.GetWindow<GameplayTagCatalogWindow>();
             try
             {
                 var controller = AttachController(window, path);
 
                 var applied = window.TryApplyBulkCleanup(
-                    GameplayTagReferenceSearchResult.Complete(
-                        Array.Empty<GameplayTagReferenceMatch>()),
-                    _ => Array.Empty<string>());
+                    GameplayTagReferenceSearchResult.Complete(Array.Empty<GameplayTagReferenceMatch>()),
+                    _ => Array.Empty<string>()
+                );
 
                 Assert.That(applied, Is.False);
                 Assert.That(controller.IsDirty, Is.False);
@@ -379,11 +392,15 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Search_expansion_is_temporary_and_normal_expansion_and_scroll_are_restored()
         {
-            var state = new TreeViewState { scrollPos = new UnityEngine.Vector2(23f, 47f) };
+            var state = new TreeViewState
+            {
+                scrollPos = new UnityEngine.Vector2(23f, 47f)
+            };
             var tree = new GameplayTagTreeView(state);
             var session = GameplayTagCatalogEditSession.Open(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead.Ghost\",\"comment\":\"\"},"
-                + "{\"name\":\"Ability.Jump\",\"comment\":\"\"}]}");
+                    + "{\"name\":\"Ability.Jump\",\"comment\":\"\"}]}"
+            );
             var model = new GameplayTagTreeModel(session);
             var abilityId = model.Rows.Single(row => row.Path == "ability").Index;
             var stateId = model.Rows.Single(row => row.Path == "state").Index;
@@ -409,7 +426,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var tree = new GameplayTagTreeView(new TreeViewState());
             var session = GameplayTagCatalogEditSession.Open(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead.Ghost\",\"comment\":\"\"},"
-                + "{\"name\":\"Ability.Jump\",\"comment\":\"\"}]}");
+                    + "{\"name\":\"Ability.Jump\",\"comment\":\"\"}]}"
+            );
             var model = new GameplayTagTreeModel(session);
             var abilityId = model.Rows.Single(row => row.Path == "ability").Index;
             var stateId = model.Rows.Single(row => row.Path == "state").Index;
@@ -431,27 +449,37 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Context_actions_follow_source_permissions_and_explicit_ownership()
         {
             const GameplayTagTreeAction commonWritable =
-                GameplayTagTreeAction.Rename |
-                GameplayTagTreeAction.EditComment |
-                GameplayTagTreeAction.AddSubTag |
-                GameplayTagTreeAction.Copy |
-                GameplayTagTreeAction.FindReferences;
-            const GameplayTagTreeAction readOnly =
-                GameplayTagTreeAction.Copy |
-                GameplayTagTreeAction.FindReferences;
+                GameplayTagTreeAction.Rename
+                | GameplayTagTreeAction.EditComment
+                | GameplayTagTreeAction.AddSubTag
+                | GameplayTagTreeAction.Copy
+                | GameplayTagTreeAction.FindReferences;
+            const GameplayTagTreeAction readOnly = GameplayTagTreeAction.Copy | GameplayTagTreeAction.FindReferences;
 
-            Assert.That(GameplayTagTreeView.GetAvailableActions(
-                CreateTreeRow("game", "state.dead", isSourceRoot: false, isExplicit: true, isReadOnly: false)),
-                Is.EqualTo(commonWritable | GameplayTagTreeAction.Delete));
-            Assert.That(GameplayTagTreeView.GetAvailableActions(
-                CreateTreeRow("game", "state", isSourceRoot: false, isExplicit: false, isReadOnly: false)),
-                Is.EqualTo(commonWritable));
-            Assert.That(GameplayTagTreeView.GetAvailableActions(
-                CreateTreeRow("bun3.gameplay", "state.dead", false, true, true)),
-                Is.EqualTo(readOnly));
-            Assert.That(GameplayTagTreeView.GetAvailableActions(
-                CreateTreeRow("game", "", isSourceRoot: true, isExplicit: false, isReadOnly: false)),
-                Is.EqualTo(GameplayTagTreeAction.None));
+            Assert.That(
+                GameplayTagTreeView.GetAvailableActions(
+                    CreateTreeRow("game", "state.dead", isSourceRoot: false, isExplicit: true, isReadOnly: false)
+                ),
+                Is.EqualTo(commonWritable | GameplayTagTreeAction.Delete)
+            );
+            Assert.That(
+                GameplayTagTreeView.GetAvailableActions(
+                    CreateTreeRow("game", "state", isSourceRoot: false, isExplicit: false, isReadOnly: false)
+                ),
+                Is.EqualTo(commonWritable)
+            );
+            Assert.That(
+                GameplayTagTreeView.GetAvailableActions(
+                    CreateTreeRow("bun3.gameplay", "state.dead", false, true, true)
+                ),
+                Is.EqualTo(readOnly)
+            );
+            Assert.That(
+                GameplayTagTreeView.GetAvailableActions(
+                    CreateTreeRow("game", "", isSourceRoot: true, isExplicit: false, isReadOnly: false)
+                ),
+                Is.EqualTo(GameplayTagTreeAction.None)
+            );
         }
 
         /// <summary>Verifies only write actions are disabled in an invalid workspace.</summary>
@@ -469,13 +497,12 @@ namespace Bun3.Gameplay.Unity.Tests
                 isSourceRoot: false,
                 isExplicit: true,
                 isReadOnly: false,
-                directMatch: false);
+                directMatch: false
+            );
 
-            var actions = GameplayTagTreeView.GetAvailableActions(
-                writable, canEditGameSource: false);
+            var actions = GameplayTagTreeView.GetAvailableActions(writable, canEditGameSource: false);
 
-            Assert.That(actions,
-                Is.EqualTo(GameplayTagTreeAction.Copy | GameplayTagTreeAction.FindReferences));
+            Assert.That(actions, Is.EqualTo(GameplayTagTreeAction.Copy | GameplayTagTreeAction.FindReferences));
         }
 
         /// <summary>Verifies each diagnostic opens only its known local source and offers no open action for provider errors.</summary>
@@ -484,50 +511,47 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var gamePath = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             File.WriteAllText(gamePath, "{ malformed", new UTF8Encoding(false));
-            var malformedGame = GameplayTagEditorWorkspace.Open(
-                ResolveWithImportConflictProvider(gamePath),
-                gamePath);
-            var gameDiagnostic = malformedGame.DiagnosticEntries.First(
-                diagnostic => diagnostic.Message.Contains("B3TAG3003"));
+            var malformedGame = GameplayTagEditorWorkspace.Open(ResolveWithImportConflictProvider(gamePath), gamePath);
+            var gameDiagnostic = malformedGame.DiagnosticEntries.First(diagnostic =>
+                diagnostic.Message.Contains("B3TAG3003")
+            );
             string? openedPath = null;
 
-            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(
-                gameDiagnostic,
-                path => openedPath = path), Is.True);
+            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(gameDiagnostic, path => openedPath = path), Is.True);
             Assert.That(openedPath, Is.EqualTo(Path.GetFullPath(gamePath)));
 
-            File.WriteAllText(
-                gamePath,
-                "{\"schemaVersion\":1,\"tags\":[],\"redirects\":[]}",
-                new UTF8Encoding(false));
+            File.WriteAllText(gamePath, "{\"schemaVersion\":1,\"tags\":[],\"redirects\":[]}", new UTF8Encoding(false));
             WriteExternalSource("ability.jump");
             var externalPath = ImportConflictProvider.ExternalSourceMetadataPathsValue.Single();
             File.WriteAllText(externalPath, "{ malformed", new UTF8Encoding(false));
             var malformedExternal = GameplayTagEditorWorkspace.Open(
                 ResolveWithImportConflictProvider(gamePath),
-                gamePath);
-            var externalDiagnostic = malformedExternal.DiagnosticEntries.Single(
-                diagnostic => diagnostic.Message.Contains("B3TAG3003"));
+                gamePath
+            );
+            var externalDiagnostic = malformedExternal.DiagnosticEntries.Single(diagnostic =>
+                diagnostic.Message.Contains("B3TAG3003")
+            );
 
             openedPath = null;
-            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(
-                externalDiagnostic,
-                path => openedPath = path), Is.True);
+            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(externalDiagnostic, path => openedPath = path), Is.True);
             Assert.That(openedPath, Is.EqualTo(Path.GetFullPath(externalPath)));
 
             var providerError = GameplayTagEditorWorkspace.Open(
                 new GameplayTagBuildContextResolution(
                     null,
-                    new[] { "B3TAG3001: provider missing" },
-                    permitsGameOnlyValidation: true),
-                gamePath);
+                    new[]
+                    {
+                        "B3TAG3001: provider missing"
+                    },
+                    permitsGameOnlyValidation: true
+                ),
+                gamePath
+            );
             var providerDiagnostic = providerError.DiagnosticEntries.Single();
             var providerOpenCount = 0;
 
             Assert.That(GameplayTagDiagnosticsPanel.CanOpenSource(providerDiagnostic), Is.False);
-            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(
-                providerDiagnostic,
-                _ => providerOpenCount++), Is.False);
+            Assert.That(GameplayTagDiagnosticsPanel.OpenSource(providerDiagnostic, _ => providerOpenCount++), Is.False);
             Assert.That(providerOpenCount, Is.Zero);
 
             GameplayTagDiagnosticsPanel.CopyDetails(providerError.Diagnostics);
@@ -543,11 +567,20 @@ namespace Bun3.Gameplay.Unity.Tests
             var packageTag = CreateTreeRow("bun3.gameplay", "ability.jump", false, true, true, id: 2, parentId: 1);
             var gameRoot = CreateTreeRow("game", "", true, false, false, id: 3, parentId: 0);
             var gameTag = CreateTreeRow("game", "ability.jump", false, true, false, id: 4, parentId: 3);
-            tree.SetRows(new[] { packageRoot, packageTag, gameRoot, gameTag }, isFiltering: false);
+            tree.SetRows(new[]
+            {
+                packageRoot,
+                packageTag,
+                gameRoot,
+                gameTag
+            }, isFiltering: false);
 
             tree.SynchronizeSelection(new GameplayTagTreeSelectionKey("game", "ability.jump"));
 
-            Assert.That(tree.GetSelection(), Is.EqualTo(new[] { 4 }));
+            Assert.That(tree.GetSelection(), Is.EqualTo(new[]
+            {
+                4
+            }));
         }
 
         /// <summary>Verifies the tag editor uses the new Gameplay menu path.</summary>
@@ -555,7 +588,9 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Tag_editor_uses_the_gameplay_menu_path()
         {
             var method = typeof(GameplayTagCatalogWindow).GetMethod(
-                nameof(GameplayTagCatalogWindow.OpenWindow), BindingFlags.Public | BindingFlags.Static)!;
+                nameof(GameplayTagCatalogWindow.OpenWindow),
+                BindingFlags.Public | BindingFlags.Static
+            )!;
             var menu = method.GetCustomAttribute<MenuItem>()!;
             Assert.That(menu.menuItem, Is.EqualTo("Gameplay/Tag Editor"));
         }
@@ -567,7 +602,10 @@ namespace Bun3.Gameplay.Unity.Tests
         [TestCase("State", "", "state")]
         [TestCase("State.Movement.Run", "state.movement", "run")]
         public void Rename_dialog_request_separates_the_readonly_parent_and_editable_segment(
-            string path, string expectedParent, string expectedSegment)
+            string path,
+            string expectedParent,
+            string expectedSegment
+        )
         {
             var request = GameplayTagEditDialog.CreateRenameRequest(path);
             Assert.That(request.ParentPath, Is.EqualTo(expectedParent));
@@ -578,9 +616,12 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Shadowed_rename_warning_lists_the_active_old_paths()
         {
             var warning = GameplayTagEditDialog.FormatShadowedRenameWarning(
-                new GameplayTagRenameResult(
-                    "ability.leap",
-                    new[] { "ability", "ability.jump" }));
+                new GameplayTagRenameResult("ability.leap", new[]
+                {
+                    "ability",
+                    "ability.jump"
+                })
+            );
 
             Assert.That(warning, Does.Contain("ability"));
             Assert.That(warning, Does.Contain("ability.jump"));
@@ -600,7 +641,11 @@ namespace Bun3.Gameplay.Unity.Tests
                     new GameplayTagCatalogWindowController(
                         Path.Combine(_temporaryDirectory, "MissingGameplayTags.json"),
                         ResolveWithoutProvider,
-                        _ => { }));
+                        _ =>
+                        {
+                        }
+                    )
+                );
                 window.PrepareSubTag("State.Movement");
                 Assert.That(GetPrivateString(window, "_newTagName"), Is.EqualTo("State.Movement."));
                 Assert.That(GetController(window).Session, Is.Null);
@@ -631,8 +676,7 @@ namespace Bun3.Gameplay.Unity.Tests
                 window.ApplyComment("State", GameplayTagTextEditResult.Accept(comment));
 
                 Assert.That(controller.Session!.Tags.Any(row => row.Name == "state"), Is.True);
-                Assert.That(controller.Session.Tags.Single(row => row.Name == "state").Comment,
-                    Is.EqualTo(comment));
+                Assert.That(controller.Session.Tags.Single(row => row.Name == "state").Comment, Is.EqualTo(comment));
             }
             finally
             {
@@ -695,13 +739,12 @@ namespace Bun3.Gameplay.Unity.Tests
                 var previousClipboard = EditorGUIUtility.systemCopyBuffer;
                 try
                 {
-                    var controller = AttachController(
-                        window,
-                        Path.Combine(_temporaryDirectory, "GameplayTags.json"));
+                    var controller = AttachController(window, Path.Combine(_temporaryDirectory, "GameplayTags.json"));
                     controller.Add("State.Dead");
                     RefreshTree(window);
                     var tree = GetTree(window);
-                    var row = new GameplayTagTreeModel(controller.Session!).Filter(string.Empty)
+                    var row = new GameplayTagTreeModel(controller.Session!)
+                        .Filter(string.Empty)
                         .Single(candidate => candidate.Path == "state.dead");
 
                     tree.RequestAction(GameplayTagTreeAction.AddSubTag, row.Index);
@@ -731,26 +774,26 @@ namespace Bun3.Gameplay.Unity.Tests
             true,
             "Delete Gameplay Tag Subtree",
             "The selected tag has descendants. Delete the full subtree?",
-            "Delete Subtree")]
+            "Delete Subtree"
+        )]
         public void Delete_confirmation_invokes_the_matching_dialog_once_and_honors_cancel(
             bool hasDescendants,
             string expectedTitle,
             string expectedMessage,
-            string expectedConfirm)
+            string expectedConfirm
+        )
         {
             var invocationCount = 0;
 
-            var confirmed = GameplayTagCatalogWindow.ConfirmDelete(
-                hasDescendants,
-                (title, message, confirm, cancel) =>
-                {
-                    invocationCount++;
-                    Assert.That(title, Is.EqualTo(expectedTitle));
-                    Assert.That(message, Is.EqualTo(expectedMessage));
-                    Assert.That(confirm, Is.EqualTo(expectedConfirm));
-                    Assert.That(cancel, Is.EqualTo("Cancel"));
-                    return false;
-                });
+            var confirmed = GameplayTagCatalogWindow.ConfirmDelete(hasDescendants, (title, message, confirm, cancel) =>
+            {
+                invocationCount++;
+                Assert.That(title, Is.EqualTo(expectedTitle));
+                Assert.That(message, Is.EqualTo(expectedMessage));
+                Assert.That(confirm, Is.EqualTo(expectedConfirm));
+                Assert.That(cancel, Is.EqualTo("Cancel"));
+                return false;
+            });
 
             Assert.That(confirmed, Is.False);
             Assert.That(invocationCount, Is.EqualTo(1));
@@ -767,15 +810,18 @@ namespace Bun3.Gameplay.Unity.Tests
                 var controller = AttachController(window, path);
                 controller.Add("state.dead");
                 var before = controller.Session!.Serialize();
-                var result = GameplayTagReferenceSearchResult.Complete(new[]
-                {
-                    new GameplayTagReferenceMatch(
-                        "state.dead",
-                        "C:/Project/Assets/Actor.prefab",
-                        "Assets/Actor.prefab",
-                        4,
-                        "state.dead")
-                });
+                var result = GameplayTagReferenceSearchResult.Complete(
+                    new[]
+                    {
+                        new GameplayTagReferenceMatch(
+                            "state.dead",
+                            "C:/Project/Assets/Actor.prefab",
+                            "Assets/Actor.prefab",
+                            4,
+                            "state.dead"
+                        ),
+                    }
+                );
                 GameplayTagReferenceSearchResult? shown = null;
                 var confirmCalls = 0;
 
@@ -787,7 +833,8 @@ namespace Bun3.Gameplay.Unity.Tests
                         confirmCalls++;
                         return true;
                     },
-                    displayed => shown = displayed);
+                    displayed => shown = displayed
+                );
 
                 Assert.That(deleted, Is.False);
                 Assert.That(confirmCalls, Is.Zero);
@@ -805,11 +852,12 @@ namespace Bun3.Gameplay.Unity.Tests
         [TestCase(0, 0)]
         [TestCase(1, 2)]
         [TestCase(2, 1)]
-        public void Unsaved_dialog_result_maps_to_the_matching_decision(
-            int dialogResult, int expectedDecision)
+        public void Unsaved_dialog_result_maps_to_the_matching_decision(int dialogResult, int expectedDecision)
         {
-            Assert.That((int)GameplayTagCatalogWindow.MapUnsavedChangesDialogResult(dialogResult),
-                Is.EqualTo(expectedDecision));
+            Assert.That(
+                (int)GameplayTagCatalogWindow.MapUnsavedChangesDialogResult(dialogResult),
+                Is.EqualTo(expectedDecision)
+            );
         }
 
         [Test]
@@ -819,9 +867,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var controller = CreateController(path);
             controller.Add("State.Dead");
 
-            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges(
-                UnsavedChangesDecision.Save,
-                () => controller.TryExecute(controller.Save, out _));
+            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges(UnsavedChangesDecision.Save, () =>
+                controller.TryExecute(controller.Save, out _)
+            );
 
             Assert.That(proceed, Is.True);
             Assert.That(controller.IsDirty, Is.False);
@@ -830,16 +878,15 @@ namespace Bun3.Gameplay.Unity.Tests
 
         [TestCase(1, true)]
         [TestCase(2, false)]
-        public void Discard_proceeds_and_cancel_preserves_the_dirty_session(
-            int decisionValue, bool expectedProceed)
+        public void Discard_proceeds_and_cancel_preserves_the_dirty_session(int decisionValue, bool expectedProceed)
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             var controller = CreateController(path);
             controller.Add("State.Dead");
 
-            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges(
-                (UnsavedChangesDecision)decisionValue,
-                () => controller.TryExecute(controller.Save, out _));
+            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges((UnsavedChangesDecision)decisionValue, () =>
+                controller.TryExecute(controller.Save, out _)
+            );
 
             Assert.That(proceed, Is.EqualTo(expectedProceed));
             Assert.That(controller.IsDirty, Is.True);
@@ -856,9 +903,9 @@ namespace Bun3.Gameplay.Unity.Tests
             File.Delete(path);
             Directory.CreateDirectory(path);
 
-            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges(
-                UnsavedChangesDecision.Save,
-                () => controller.TryExecute(controller.Save, out _));
+            var proceed = GameplayTagCatalogWindow.TryResolveUnsavedChanges(UnsavedChangesDecision.Save, () =>
+                controller.TryExecute(controller.Save, out _)
+            );
 
             Assert.That(proceed, Is.False);
             Assert.That(controller.IsDirty, Is.True);
@@ -874,11 +921,14 @@ namespace Bun3.Gameplay.Unity.Tests
             var controller = new GameplayTagCatalogWindowController(
                 path,
                 ResolveWithoutProvider,
-                _ => { },
-                (destination, session) => GameplayTagCatalogFileAdapter.Save(
-                    destination,
-                    session,
-                    _ => throw new InvalidDataException("Injected staged readback failure.")));
+                _ =>
+                {
+                },
+                (destination, session) =>
+                    GameplayTagCatalogFileAdapter.Save(destination, session, _ =>
+                        throw new InvalidDataException("Injected staged readback failure.")
+                    )
+            );
             controller.Add("state.dead");
             var sessionBefore = controller.Session!.Serialize();
             var selectedSourceBefore = controller.SelectedSourceId;
@@ -918,8 +968,7 @@ namespace Bun3.Gameplay.Unity.Tests
 
         [TestCase(0, true)]
         [TestCase(1, false)]
-        public void Assembly_reload_resolves_the_real_dirty_session(
-            int decisionValue, bool expectedSaved)
+        public void Assembly_reload_resolves_the_real_dirty_session(int decisionValue, bool expectedSaved)
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             var window = EditorWindow.GetWindow<GameplayTagCatalogWindow>();
@@ -944,10 +993,9 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Controller_executes_file_and_authoring_workflow_without_bypassing_the_session()
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
-            var controller = new GameplayTagCatalogWindowController(
-                path,
-                ResolveWithoutProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(path, ResolveWithoutProvider, _ =>
+            {
+            });
             Assert.That(controller.CanCreateGameSource, Is.True);
             controller.CreateGameSource();
             Assert.That(controller.CanCreateGameSource, Is.False);
@@ -965,7 +1013,10 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(controller.Session!.Serialize(), Does.Contain("state.stunned"));
             Assert.That(controller.Reload(discardDirty: true), Is.True);
             Assert.That(controller.Session!.Serialize(), Does.Not.Contain("state.stunned"));
-            controller.RemoveRedirects(new[] { "state.dead" });
+            controller.RemoveRedirects(new[]
+            {
+                "state.dead"
+            });
             controller.Delete("state.deceased", includeDescendants: false);
             Assert.That(controller.Session!.Serialize(), Does.Not.Contain("state.deceased"));
         }
@@ -978,10 +1029,9 @@ namespace Bun3.Gameplay.Unity.Tests
             const string original =
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"\"}],\"redirects\":[]}";
             File.WriteAllText(sourcePath, original, new UTF8Encoding(false));
-            var controller = new GameplayTagCatalogWindowController(
-                fixedPath,
-                ResolveWithoutProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(fixedPath, ResolveWithoutProvider, _ =>
+            {
+            });
 
             controller.ImportExisting(sourcePath);
             controller.Add("ability.run");
@@ -1000,10 +1050,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var sourcePath = WriteConflictingImportSources(fixedPath);
             var destinationBefore = File.ReadAllBytes(fixedPath);
             var sourceBefore = File.ReadAllBytes(sourcePath);
-            var controller = new GameplayTagCatalogWindowController(
-                fixedPath,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(fixedPath, ResolveWithImportConflictProvider, _ =>
+            {
+            });
             controller.Add("game.unsaved");
             var workspaceBefore = controller.Workspace;
             var sessionBefore = controller.Session!.Serialize();
@@ -1027,10 +1076,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var fixedPath = Path.Combine(_temporaryDirectory, "ProjectSettings", "GameplayTags.json");
             var sourcePath = WriteConflictingImportSources(destinationPath: null);
             var sourceBefore = File.ReadAllBytes(sourcePath);
-            var controller = new GameplayTagCatalogWindowController(
-                fixedPath,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(fixedPath, ResolveWithImportConflictProvider, _ =>
+            {
+            });
             var workspaceBefore = controller.Workspace;
 
             Assert.Throws<InvalidOperationException>(() => controller.ImportExisting(sourcePath));
@@ -1053,18 +1101,21 @@ namespace Bun3.Gameplay.Unity.Tests
             File.WriteAllText(
                 fixedPath,
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"game\"}],"
-                + "\"redirects\":[]}",
-                new UTF8Encoding(false));
+                    + "\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
             WriteExternalSource("ability.jump");
-            var controller = new GameplayTagCatalogWindowController(
-                fixedPath,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(fixedPath, ResolveWithImportConflictProvider, _ =>
+            {
+            });
 
             var result = controller.RenameSubtree("game", "ABILITY.JUMP", "Leap");
 
             Assert.That(result.NewPath, Is.EqualTo("ability.leap"));
-            Assert.That(result.ShadowedOldPaths, Is.EqualTo(new[] { "ability.jump" }));
+            Assert.That(result.ShadowedOldPaths, Is.EqualTo(new[]
+            {
+                "ability.jump"
+            }));
             Assert.That(controller.SelectedSourceId, Is.EqualTo("game"));
             Assert.That(controller.SelectedPath, Is.EqualTo("ability.leap"));
             Assert.That(controller.Workspace.Snapshot!.Catalog.TryGet("ability.jump", out _), Is.True);
@@ -1078,19 +1129,19 @@ namespace Bun3.Gameplay.Unity.Tests
             Directory.CreateDirectory(Path.GetDirectoryName(fixedPath)!);
             File.WriteAllText(
                 fixedPath,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"game.keep\",\"comment\":\"\"}],"
-                + "\"redirects\":[]}",
-                new UTF8Encoding(false));
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"game.keep\",\"comment\":\"\"}]," + "\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
             WriteExternalSource("ability.jump");
-            var controller = new GameplayTagCatalogWindowController(
-                fixedPath,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(fixedPath, ResolveWithImportConflictProvider, _ =>
+            {
+            });
             controller.Select("framework.external", "ABILITY.JUMP");
             var before = controller.Session!.Serialize();
 
-            Assert.Throws<InvalidOperationException>(
-                () => controller.SetComment("framework.external", "ability.jump", "blocked"));
+            Assert.Throws<InvalidOperationException>(() =>
+                controller.SetComment("framework.external", "ability.jump", "blocked")
+            );
 
             Assert.That(controller.Session!.Serialize(), Is.EqualTo(before));
             Assert.That(controller.SelectedSourceId, Is.EqualTo("framework.external"));
@@ -1118,9 +1169,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             File.WriteAllText(
                 path,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}],"
-                + "\"redirects\":[]}",
-                new UTF8Encoding(false));
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]," + "\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
             var controller = CreateController(path);
             var workspaceBefore = controller.Workspace;
             var sessionBefore = controller.Session;
@@ -1141,16 +1192,21 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Controller_removes_redirects_marks_dirty_and_persists_the_result()
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
-            File.WriteAllText(path,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]," +
-                "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}",
-                new UTF8Encoding(false, true));
+            File.WriteAllText(
+                path,
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}],"
+                    + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}",
+                new UTF8Encoding(false, true)
+            );
             var controller = CreateController(path);
             controller.Select("State.Dead");
 
             Assert.That(controller.RemoveRedirects(Array.Empty<string>()), Is.Zero);
             Assert.That(controller.IsDirty, Is.False);
-            Assert.That(controller.RemoveRedirects(new[] { "State.Killed" }), Is.EqualTo(1));
+            Assert.That(controller.RemoveRedirects(new[]
+            {
+                "State.Killed"
+            }), Is.EqualTo(1));
             Assert.That(controller.IsDirty, Is.True);
             Assert.That(controller.SelectedPath, Is.EqualTo("state.dead"));
             controller.Save();
@@ -1164,15 +1220,16 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Failed_command_preserves_state_and_produces_validation_diagnostics()
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
-            File.WriteAllText(path,
+            File.WriteAllText(
+                path,
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"},"
-                + "{\"name\":\"State.Alive\",\"comment\":\"\"}]}",
-                new UTF8Encoding(false, true));
+                    + "{\"name\":\"State.Alive\",\"comment\":\"\"}]}",
+                new UTF8Encoding(false, true)
+            );
             var controller = CreateController(path);
             var before = controller.Session!.Serialize();
 
-            var succeeded = controller.TryExecute(
-                () => controller.RenameSubtree("State.Dead", "Alive"), out var error);
+            var succeeded = controller.TryExecute(() => controller.RenameSubtree("State.Dead", "Alive"), out var error);
 
             Assert.That(succeeded, Is.False);
             Assert.That(error, Is.Not.Null);
@@ -1188,7 +1245,8 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var diagnostic = GameplayTagValidationWindow.FormatDiagnostic(
                 "GameplayTags.json",
-                new InvalidOperationException("Generic editor failure."));
+                new InvalidOperationException("Generic editor failure.")
+            );
 
             Assert.That(diagnostic, Is.EqualTo("GameplayTags.json\nGeneric editor failure."));
         }
@@ -1213,7 +1271,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     controller.Add("State.Alive");
                     throw new InvalidOperationException("Command failed after mutation.");
                 },
-                out var error);
+                out var error
+            );
 
             Assert.That(succeeded, Is.False);
             Assert.That(error, Is.TypeOf<InvalidOperationException>());
@@ -1237,7 +1296,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     controller.Save();
                     throw new InvalidOperationException("Development Catalog compile failed.");
                 },
-                out var error);
+                out var error
+            );
 
             Assert.That(succeeded, Is.False);
             Assert.That(error!.Message, Does.Contain("Development Catalog compile failed."));
@@ -1253,10 +1313,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             GameplayTagCatalogFileAdapter.CreateGameSource(path);
             var buildCount = 0;
-            var controller = new GameplayTagCatalogWindowController(
-                path,
-                ResolveWithImportConflictProvider,
-                _ => buildCount++);
+            var controller = new GameplayTagCatalogWindowController(path, ResolveWithImportConflictProvider, _ =>
+                buildCount++
+            );
             controller.Add("State.Ready");
             var window = EditorWindow.GetWindow<GameplayTagCatalogWindow>();
             try
@@ -1266,7 +1325,7 @@ namespace Bun3.Gameplay.Unity.Tests
                 {
                     type = EventType.KeyDown,
                     keyCode = KeyCode.S,
-                    control = true
+                    control = true,
                 };
 
                 var handled = window.HandleSaveShortcut(save, isFocused: true);
@@ -1289,20 +1348,24 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             GameplayTagCatalogFileAdapter.CreateGameSource(path);
-            var cachePath = TagCatalogDevelopmentPath.Get(
-                "import-conflict-test",
-                _temporaryDirectory);
+            var cachePath = TagCatalogDevelopmentPath.Get("import-conflict-test", _temporaryDirectory);
             Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
-            var lastGoodBytes = new byte[] { 31, 41, 59, 26 };
+            var lastGoodBytes = new byte[]
+            {
+                31,
+                41,
+                59,
+                26
+            };
             File.WriteAllBytes(cachePath, lastGoodBytes);
             var controller = new GameplayTagCatalogWindowController(
                 path,
                 ResolveWithImportConflictProvider,
-                workspace => GameplayTagDevelopmentCatalogBuilder.Build(
-                    workspace,
-                    _temporaryDirectory,
-                    (_, _) => throw new TagCatalogFormatException(
-                        "forced local binary readback failure")));
+                workspace =>
+                    GameplayTagDevelopmentCatalogBuilder.Build(workspace, _temporaryDirectory, (_, _) =>
+                        throw new TagCatalogFormatException("forced local binary readback failure")
+                    )
+            );
             controller.Add("State.Ready");
             var warningCount = 0;
             Exception? shownError = null;
@@ -1310,24 +1373,25 @@ namespace Bun3.Gameplay.Unity.Tests
             try
             {
                 AttachController(window, controller);
-                window.SetValidationErrorHandler((shownPath, error) =>
-                {
-                    Assert.That(shownPath, Is.EqualTo(path));
-                    warningCount++;
-                    shownError = error;
-                });
+                window.SetValidationErrorHandler(
+                    (shownPath, error) =>
+                    {
+                        Assert.That(shownPath, Is.EqualTo(path));
+                        warningCount++;
+                        shownError = error;
+                    }
+                );
                 var save = new Event
                 {
                     type = EventType.KeyDown,
                     keyCode = KeyCode.S,
-                    control = true
+                    control = true,
                 };
 
                 Assert.That(window.HandleSaveShortcut(save, isFocused: true), Is.True);
 
                 Assert.That(warningCount, Is.EqualTo(1));
-                Assert.That(shownError!.Message,
-                    Does.Contain("forced local binary readback failure"));
+                Assert.That(shownError!.Message, Does.Contain("forced local binary readback failure"));
                 Assert.That(controller.IsDirty, Is.False);
                 Assert.That(File.ReadAllText(path), Does.Contain("state.ready"));
                 Assert.That(File.ReadAllBytes(cachePath), Is.EqualTo(lastGoodBytes));
@@ -1345,10 +1409,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var path = Path.Combine(_temporaryDirectory, "GameplayTags.json");
             GameplayTagCatalogFileAdapter.CreateGameSource(path);
             WriteExternalSource("ability.jump");
-            var controller = new GameplayTagCatalogWindowController(
-                path,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            var controller = new GameplayTagCatalogWindowController(path, ResolveWithImportConflictProvider, _ =>
+            {
+            });
             controller.Add("state.unsaved");
             var externalPath = ImportConflictProvider.ExternalSourceMetadataPathsValue.Single();
             File.WriteAllText(externalPath, "{ malformed", new UTF8Encoding(false));
@@ -1375,32 +1438,31 @@ namespace Bun3.Gameplay.Unity.Tests
             const string malformed = "{ identical malformed";
             File.WriteAllText(externalA, malformed, new UTF8Encoding(false));
             File.WriteAllText(externalB, malformed, new UTF8Encoding(false));
-            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[] { externalA };
-            var controller = new GameplayTagCatalogWindowController(
-                gamePath,
-                ResolveWithImportConflictProvider,
-                _ => { });
+            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalA
+            };
+            var controller = new GameplayTagCatalogWindowController(gamePath, ResolveWithImportConflictProvider, _ =>
+            {
+            });
             var messageA = controller.Workspace.Diagnostics.Single();
             Assert.That(messageA, Does.Contain("B3TAG3003"));
-            Assert.That(controller.Workspace.DiagnosticEntries.Single().LocalSourcePath,
-                Is.EqualTo(Path.GetFullPath(externalA)));
+            Assert.That(
+                controller.Workspace.DiagnosticEntries.Single().LocalSourcePath,
+                Is.EqualTo(Path.GetFullPath(externalA))
+            );
 
-            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[] { externalB };
-            var workspaceB = GameplayTagEditorWorkspace.Open(
-                ResolveWithImportConflictProvider(gamePath),
-                gamePath);
-            Assert.That(string.Equals(
-                workspaceB.Diagnostics.Single(),
-                messageA,
-                StringComparison.Ordinal), Is.True);
-            Assert.That(workspaceB.DiagnosticEntries.Single().LocalSourcePath,
-                Is.EqualTo(Path.GetFullPath(externalB)));
+            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalB
+            };
+            var workspaceB = GameplayTagEditorWorkspace.Open(ResolveWithImportConflictProvider(gamePath), gamePath);
+            Assert.That(string.Equals(workspaceB.Diagnostics.Single(), messageA, StringComparison.Ordinal), Is.True);
+            Assert.That(workspaceB.DiagnosticEntries.Single().LocalSourcePath, Is.EqualTo(Path.GetFullPath(externalB)));
             var changed = controller.RefreshWorkspace();
             string? openedPath = null;
             var diagnostic = controller.Workspace.DiagnosticEntries.Single();
-            var opened = GameplayTagDiagnosticsPanel.OpenSource(
-                diagnostic,
-                path => openedPath = path);
+            var opened = GameplayTagDiagnosticsPanel.OpenSource(diagnostic, path => openedPath = path);
 
             Assert.That(changed, Is.True);
             Assert.That(controller.Workspace.Diagnostics.Single(), Does.Contain("B3TAG3003"));
@@ -1412,11 +1474,11 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Validation_diagnostic_includes_json_path_line_and_position()
         {
-            const string invalid =
-                "{\n  \"schemaVersion\":1,\n  \"tags\":[{\"name\":\"State_Bad\"}]\n}";
+            const string invalid = "{\n  \"schemaVersion\":1,\n  \"tags\":[{\"name\":\"State_Bad\"}]\n}";
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(invalid));
-            var error = Assert.Throws<Bun3.Gameplay.Tags.TagCatalogException>(
-                () => Bun3.Gameplay.Tags.Catalog.TagCatalogJson.Load(stream));
+            var error = Assert.Throws<Bun3.Gameplay.Tags.TagCatalogException>(() =>
+                Bun3.Gameplay.Tags.Catalog.TagCatalogJson.Load(stream)
+            );
 #pragma warning restore CS0618
 
             var diagnostic = GameplayTagValidationWindow.FormatDiagnostic("GameplayTags.json", error!);
@@ -1499,56 +1561,61 @@ namespace Bun3.Gameplay.Unity.Tests
         private static string GetPrivateString(GameplayTagCatalogWindow window, string fieldName)
         {
             var field = typeof(GameplayTagCatalogWindow).GetField(
-                fieldName, BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The expected Window field is missing.");
-            return (string)(field.GetValue(window)
-                ?? throw new InvalidOperationException("The expected Window value is missing."));
+                fieldName,
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The expected Window field is missing.");
+            return (string)(
+                field.GetValue(window) ?? throw new InvalidOperationException("The expected Window value is missing.")
+            );
         }
 
-        private static void AssertWorkspaceState(
-            GameplayTagEditorWorkspace actual,
-            GameplayTagEditorWorkspace expected)
+        private static void AssertWorkspaceState(GameplayTagEditorWorkspace actual, GameplayTagEditorWorkspace expected)
         {
             Assert.That(actual.CanCreateGameSource, Is.EqualTo(expected.CanCreateGameSource));
             Assert.That(actual.CanEditGameSource, Is.EqualTo(expected.CanEditGameSource));
             Assert.That(actual.CanBuildCatalog, Is.EqualTo(expected.CanBuildCatalog));
-            Assert.That(
-                actual.RequiresCatalogConfiguration,
-                Is.EqualTo(expected.RequiresCatalogConfiguration));
+            Assert.That(actual.RequiresCatalogConfiguration, Is.EqualTo(expected.RequiresCatalogConfiguration));
             Assert.That(actual.Diagnostics, Is.EqualTo(expected.Diagnostics));
         }
 
         private static void CloseWithoutSaving(GameplayTagCatalogWindow window)
         {
-            if (window.hasUnsavedChanges) window.DiscardChanges();
+            if (window.hasUnsavedChanges)
+            {
+                window.DiscardChanges();
+            }
+
             window.Close();
         }
 
         private static void SynchronizeUnsavedChanges(GameplayTagCatalogWindow window)
         {
             var method = typeof(GameplayTagCatalogWindow).GetMethod(
-                "SynchronizeUnsavedChanges", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The unsaved state synchronizer is missing.");
+                "SynchronizeUnsavedChanges",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The unsaved state synchronizer is missing.");
             method.Invoke(window, null);
         }
 
         private static GameplayTagCatalogWindowController GetController(GameplayTagCatalogWindow window)
         {
             var field = typeof(GameplayTagCatalogWindow).GetField(
-                "_controller", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The catalog window controller field is missing.");
-            return (GameplayTagCatalogWindowController)(field.GetValue(window)
-                ?? throw new InvalidOperationException("The catalog window controller is missing."));
+                "_controller",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The catalog window controller field is missing.");
+            return (GameplayTagCatalogWindowController)(
+                field.GetValue(window)
+                ?? throw new InvalidOperationException("The catalog window controller is missing.")
+            );
         }
 
-        private static GameplayTagCatalogWindowController AttachController(
-            GameplayTagCatalogWindow window,
-            string path)
+        private static GameplayTagCatalogWindowController AttachController(GameplayTagCatalogWindow window, string path)
         {
             var controller = CreateController(path);
             var field = typeof(GameplayTagCatalogWindow).GetField(
-                "_controller", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The catalog window controller field is missing.");
+                "_controller",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The catalog window controller field is missing.");
             field.SetValue(window, controller);
             RefreshTree(window);
             return controller;
@@ -1556,11 +1623,13 @@ namespace Bun3.Gameplay.Unity.Tests
 
         private static void AttachController(
             GameplayTagCatalogWindow window,
-            GameplayTagCatalogWindowController controller)
+            GameplayTagCatalogWindowController controller
+        )
         {
             var field = typeof(GameplayTagCatalogWindow).GetField(
-                "_controller", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The catalog window controller field is missing.");
+                "_controller",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The catalog window controller field is missing.");
             field.SetValue(window, controller);
             RefreshTree(window);
         }
@@ -1569,38 +1638,41 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             if (File.Exists(path))
             {
-                GameplayTagCatalogFileAdapter.Save(
-                    path,
-                    GameplayTagCatalogEditSession.Open(File.ReadAllText(path)));
+                GameplayTagCatalogFileAdapter.Save(path, GameplayTagCatalogEditSession.Open(File.ReadAllText(path)));
             }
             else
             {
                 GameplayTagCatalogFileAdapter.CreateGameSource(path);
             }
 
-            return new GameplayTagCatalogWindowController(path, ResolveWithoutProvider, _ => { });
+            return new GameplayTagCatalogWindowController(path, ResolveWithoutProvider, _ =>
+            {
+            });
         }
 
         private static GameplayTagCatalogWindowController CreateControllerWithSettings(
             string path,
             Func<string?> readCatalogId,
-            Func<string, string> saveCatalogId) =>
+            Func<string, string> saveCatalogId
+        ) =>
             new GameplayTagCatalogWindowController(
                 path,
-                candidatePath => GameplayTagBuildContextResolver.ResolveDevelopment(
-                    candidatePath,
-                    Array.Empty<Type>(),
-                    Array.Empty<string>(),
-                    readCatalogId()),
-                _ => { },
+                candidatePath =>
+                    GameplayTagBuildContextResolver.ResolveDevelopment(
+                        candidatePath,
+                        Array.Empty<Type>(),
+                        Array.Empty<string>(),
+                        readCatalogId()
+                    ),
+                _ =>
+                {
+                },
                 GameplayTagCatalogFileAdapter.Save,
-                saveCatalogId);
+                saveCatalogId
+            );
 
         private static GameplayTagBuildContextResolution ResolveWithoutProvider(string path) =>
-            GameplayTagBuildContextResolver.ResolveDevelopment(
-                path,
-                Array.Empty<Type>(),
-                Array.Empty<string>());
+            GameplayTagBuildContextResolver.ResolveDevelopment(path, Array.Empty<Type>(), Array.Empty<string>());
 
         private string WriteConflictingImportSources(string? destinationPath)
         {
@@ -1608,28 +1680,33 @@ namespace Bun3.Gameplay.Unity.Tests
             File.WriteAllText(
                 externalPath,
                 "{\"schemaVersion\":1,\"source\":{\"id\":\"framework.external\","
-                + "\"displayName\":\"External\",\"kind\":\"packageJson\"},"
-                + "\"tags\":[{\"name\":\"external.target\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"legacy.path\",\"to\":\"external.target\"}]}",
-                new UTF8Encoding(false));
-            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[] { externalPath };
+                    + "\"displayName\":\"External\",\"kind\":\"packageJson\"},"
+                    + "\"tags\":[{\"name\":\"external.target\",\"comment\":\"\"}],"
+                    + "\"redirects\":[{\"from\":\"legacy.path\",\"to\":\"external.target\"}]}",
+                new UTF8Encoding(false)
+            );
+            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalPath
+            };
 
             if (destinationPath is not null)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
                 File.WriteAllText(
                     destinationPath,
-                    "{\"schemaVersion\":1,\"tags\":[{\"name\":\"game.keep\",\"comment\":\"\"}],"
-                    + "\"redirects\":[]}",
-                    new UTF8Encoding(false));
+                    "{\"schemaVersion\":1,\"tags\":[{\"name\":\"game.keep\",\"comment\":\"\"}]," + "\"redirects\":[]}",
+                    new UTF8Encoding(false)
+                );
             }
 
             var sourcePath = Path.Combine(_temporaryDirectory, "LegacyGameplayTags.json");
             File.WriteAllText(
                 sourcePath,
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"game.target\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"legacy.path\",\"to\":\"game.target\"}]}",
-                new UTF8Encoding(false));
+                    + "\"redirects\":[{\"from\":\"legacy.path\",\"to\":\"game.target\"}]}",
+                new UTF8Encoding(false)
+            );
             return sourcePath;
         }
 
@@ -1639,67 +1716,86 @@ namespace Bun3.Gameplay.Unity.Tests
             File.WriteAllText(
                 externalPath,
                 "{\"schemaVersion\":1,\"source\":{\"id\":\"framework.external\","
-                + "\"displayName\":\"External\",\"kind\":\"packageJson\"},"
-                + "\"tags\":[{\"name\":\"" + tagPath + "\",\"comment\":\"package\"}],"
-                + "\"redirects\":[]}",
-                new UTF8Encoding(false));
-            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[] { externalPath };
+                    + "\"displayName\":\"External\",\"kind\":\"packageJson\"},"
+                    + "\"tags\":[{\"name\":\""
+                    + tagPath
+                    + "\",\"comment\":\"package\"}],"
+                    + "\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
+            ImportConflictProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalPath
+            };
         }
 
         private static GameplayTagBuildContextResolution ResolveWithImportConflictProvider(string path) =>
             GameplayTagBuildContextResolver.ResolveDevelopment(
                 path,
-                new[] { typeof(ImportConflictProvider) },
-                Array.Empty<string>());
+                new[]
+                {
+                    typeof(ImportConflictProvider)
+                },
+                Array.Empty<string>()
+            );
 
         private static string[] FindImportTemporaryFiles(string destinationPath)
         {
             var directory = Path.GetDirectoryName(destinationPath)!;
             return Directory.Exists(directory)
-                ? Directory.GetFiles(
-                    directory,
-                    "." + Path.GetFileName(destinationPath) + ".*.tmp")
+                ? Directory.GetFiles(directory, "." + Path.GetFileName(destinationPath) + ".*.tmp")
                 : Array.Empty<string>();
         }
 
         public sealed class ImportConflictProvider : IGameplayTagBuildContextProvider
         {
-            public static IReadOnlyList<string> ExternalSourceMetadataPathsValue { get; set; } =
-                Array.Empty<string>();
+            public static IReadOnlyList<string> ExternalSourceMetadataPathsValue
+            {
+                get;
+                set;
+            } = Array.Empty<string>();
 
             public string CatalogId => "import-conflict-test";
-            public IReadOnlyList<string> ExternalSourceMetadataPaths =>
-                ExternalSourceMetadataPathsValue;
+
+            public IReadOnlyList<string> ExternalSourceMetadataPaths => ExternalSourceMetadataPathsValue;
+
             public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                new GameplayTagPublishedCatalogContext(
-                    "published.catalog", CatalogId, "1.0.0", new byte[32]);
+                new GameplayTagPublishedCatalogContext("published.catalog", CatalogId, "1.0.0", new byte[32]);
         }
 
         private static GameplayTagTreeView GetTree(GameplayTagCatalogWindow window)
         {
             var field = typeof(GameplayTagCatalogWindow).GetField(
-                "_treeView", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The catalog window tree field is missing.");
-            return (GameplayTagTreeView)(field.GetValue(window)
-                ?? throw new InvalidOperationException("The catalog window tree is missing."));
+                "_treeView",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The catalog window tree field is missing.");
+            return (GameplayTagTreeView)(
+                field.GetValue(window) ?? throw new InvalidOperationException("The catalog window tree is missing.")
+            );
         }
 
         private static void RefreshTree(GameplayTagCatalogWindow window)
         {
             var method = typeof(GameplayTagCatalogWindow).GetMethod(
-                "ReloadTree", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The catalog window reload method is missing.");
+                "ReloadTree",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ) ?? throw new InvalidOperationException("The catalog window reload method is missing.");
             method.Invoke(window, null);
         }
 
         private static void SetTreeSelection(
             GameplayTagCatalogWindow window,
             GameplayTagCatalogWindowController controller,
-            string path)
+            string path
+        )
         {
-            var row = new GameplayTagTreeModel(controller.Session!).Filter(string.Empty)
+            var row = new GameplayTagTreeModel(controller.Session!)
+                .Filter(string.Empty)
                 .Single(candidate => string.Equals(candidate.Path, path, StringComparison.OrdinalIgnoreCase));
-            GetTree(window).SetSelection(new[] { (int)row.Index }, TreeViewSelectionOptions.None);
+            GetTree(window).SetSelection(new[]
+            {
+                (int)row.Index
+            }, TreeViewSelectionOptions.None);
             controller.Select(path);
         }
 
@@ -1719,7 +1815,8 @@ namespace Bun3.Gameplay.Unity.Tests
             bool isExplicit,
             bool isReadOnly,
             int id = 1,
-            int parentId = 0) =>
+            int parentId = 0
+        ) =>
             new GameplayTagTreeRowModel(
                 id,
                 parentId,
@@ -1731,7 +1828,8 @@ namespace Bun3.Gameplay.Unity.Tests
                 isSourceRoot,
                 isExplicit,
                 isReadOnly,
-                directMatch: false);
+                directMatch: false
+            );
     }
 }
 #pragma warning restore CS0618

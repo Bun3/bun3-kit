@@ -28,7 +28,9 @@ namespace Bun3.Unity.UI.Popups
             _popup = null;
 
             if (popup != null)
+            {
                 popup.ReleaseCloseScope(_version);
+            }
         }
     }
 }

@@ -6,13 +6,34 @@ namespace Bun3.BadWords.Tests
 {
     public class BadWordFilterTests
     {
-        static readonly BadWordFilter filter = new BadWordFilter(new[]
-        {
-            "시발", "!시발점", "!다시발", "ㅅㅂ", "병신", "좆",
-            "fuck", "|ass|", "butt", "cum", "!accumulate", "cunt", "!scunthorpe",
-            "хуй", "|бля", "пизд", "ебат", "!застрахуй",
-            "ちんこ", "フェラ", "!フェラーリ", "傻逼", "鸡巴",
-        });
+        static readonly BadWordFilter filter = new BadWordFilter(
+            new[]
+            {
+                "시발",
+                "!시발점",
+                "!다시발",
+                "ㅅㅂ",
+                "병신",
+                "좆",
+                "fuck",
+                "|ass|",
+                "butt",
+                "cum",
+                "!accumulate",
+                "cunt",
+                "!scunthorpe",
+                "хуй",
+                "|бля",
+                "пизд",
+                "ебат",
+                "!застрахуй",
+                "ちんこ",
+                "フェラ",
+                "!フェラーリ",
+                "傻逼",
+                "鸡巴",
+            }
+        );
 
         [TestCase("시발")]
         [TestCase("시1발")]
@@ -130,7 +151,10 @@ namespace Bun3.BadWords.Tests
 
         [Test]
         public void VoicedMarkBelongsToTheMaskedWord() =>
-            Assert.That(new BadWordFilter(new[] { "バカ" }).Mask("バカです"), Is.EqualTo("***です"));
+            Assert.That(new BadWordFilter(new[]
+            {
+                "バカ"
+            }).Mask("バカです"), Is.EqualTo("***です"));
 
         [Test]
         public void MarkBadWordsMarksEveryCharacterOfEachWord()
@@ -139,16 +163,30 @@ namespace Bun3.BadWords.Tests
             var marks = new bool[text.Length];
             Assert.That(filter.MarkBadWords(text, marks), Is.True);
             var marked = new StringBuilder();
-            for (int i = 0; i < text.Length; i++) marked.Append(marks[i] ? '^' : ' ');
+            for (int i = 0; i < text.Length; i++)
+            {
+                marked.Append(marks[i] ? '^' : ' ');
+            }
+
             Assert.That(marked.ToString(), Is.EqualTo("  ^^^^   ^^^"));
         }
 
         [Test]
         public void MarkBadWordsLeavesUnmarkedCharactersAlone()
         {
-            var marks = new[] { true, false, false };
+            var marks = new[]
+            {
+                true,
+                false,
+                false
+            };
             Assert.That(filter.MarkBadWords("abc", marks), Is.False);
-            Assert.That(marks, Is.EqualTo(new[] { true, false, false }));
+            Assert.That(marks, Is.EqualTo(new[]
+            {
+                true,
+                false,
+                false
+            }));
             Assert.That(filter.MarkBadWords(ReadOnlySpan<char>.Empty, Span<bool>.Empty), Is.False);
         }
 
@@ -157,18 +195,43 @@ namespace Bun3.BadWords.Tests
             Assert.Throws<ArgumentException>(() => filter.MarkBadWords("시발", new bool[1]));
 
         [Test]
-        public void MaskRejectsNull() =>
-            Assert.Throws<ArgumentNullException>(() => filter.Mask(null));
+        public void MaskRejectsNull() => Assert.Throws<ArgumentNullException>(() => filter.Mask(null));
 
         // Owner ruling (2026-10-14): Latin text is never read as Korean 2-beolsik keyboard input.
         [Test]
         public void LatinTextIsNotReadAsKoreanKeyboardInput()
         {
-            var korean = new BadWordFilter(new[] { "시발", "병신", "ㅅㅂ", "ㄴㄱㅁ", "색갸", "개색" });
-            foreach (string text in new[] { "tlqkf", "qudtls", "tq", "sra", "torri", "rotor" })
+            var korean = new BadWordFilter(new[]
+            {
+                "시발",
+                "병신",
+                "ㅅㅂ",
+                "ㄴㄱㅁ",
+                "색갸",
+                "개색"
+            });
+            foreach (string text in new[]
+            {
+                "tlqkf",
+                "qudtls",
+                "tq",
+                "sra",
+                "torri",
+                "rotor"
+            })
+            {
                 Assert.That(korean.ContainsBadWord(text), Is.False, text);
-            foreach (string text in new[] { "시발", "ㅅㅂ", "ㄴㄱㅁ" })
+            }
+
+            foreach (string text in new[]
+            {
+                "시발",
+                "ㅅㅂ",
+                "ㄴㄱㅁ"
+            })
+            {
                 Assert.That(korean.ContainsBadWord(text), Is.True, text);
+            }
         }
 
         [Test]
@@ -176,14 +239,21 @@ namespace Bun3.BadWords.Tests
         {
             Assert.That(filter.ContainsBadWord(new string('\uAC00', 300) + "시발"), Is.True);
             Assert.That(filter.ContainsBadWord(new string('\uAC00', 300)), Is.False);
-            Assert.That(filter.Mask(new string('\uAC00', 300) + "\uC2DC\uBC1C"), Is.EqualTo(new string('\uAC00', 300) + "**"));
+            Assert.That(
+                filter.Mask(new string('\uAC00', 300) + "\uC2DC\uBC1C"),
+                Is.EqualTo(new string('\uAC00', 300) + "**")
+            );
         }
 
         [Test]
         public void MoreBlockSpansThanCapacityCountAsBadWord()
         {
             var text = new StringBuilder();
-            for (int i = 0; i < AhoCorasick.SpanCapacity + 8; i++) text.Append("시발점");
+            for (int i = 0; i < AhoCorasick.SpanCapacity + 8; i++)
+            {
+                text.Append("시발점");
+            }
+
             Assert.That(filter.ContainsBadWord(text.ToString()), Is.True);
             Assert.That(filter.Mask(text.ToString()), Does.Contain("*"));
         }
@@ -226,17 +296,26 @@ namespace Bun3.BadWords.Tests
         [TestCase("\u03B1\u03B2\u03B3")]
         [TestCase("\u00FEorn")]
         public void MalformedEntryThrows(string entry) =>
-            Assert.Throws<ArgumentException>(() => new BadWordFilter(new[] { entry }));
+            Assert.Throws<ArgumentException>(() => new BadWordFilter(new[]
+            {
+                entry
+            }));
 
         [Test]
         public void TwoHanEntryMatchesInsideText() =>
-            Assert.That(new BadWordFilter(new[] { "\u4E2D\u56FD" }).ContainsBadWord("\u4E2D\u56FD\u4EBA"), Is.True);
+            Assert.That(new BadWordFilter(new[]
+            {
+                "\u4E2D\u56FD"
+            }).ContainsBadWord("\u4E2D\u56FD\u4EBA"), Is.True);
 
         [Test]
         public void CyrillicStreamRunsOnlyOnCyrillicInput()
         {
             // Every letter of this Cyrillic entry has a Latin look-alike; the middle one is written in Latin.
-            var lookalikes = new BadWordFilter(new[] { "\u0441o\u0440" });
+            var lookalikes = new BadWordFilter(new[]
+            {
+                "\u0441o\u0440"
+            });
             Assert.That(lookalikes.ContainsBadWord("\u0441\u043E\u0440"), Is.True);
             Assert.That(lookalikes.ContainsBadWord("co\u0440"), Is.True);
             Assert.That(lookalikes.ContainsBadWord("cop"), Is.False);
@@ -246,7 +325,10 @@ namespace Bun3.BadWords.Tests
         [Test]
         public void SharpSMatchesBothSpellings()
         {
-            var german = new BadWordFilter(new[] { "stra\u00DFe" });
+            var german = new BadWordFilter(new[]
+            {
+                "stra\u00DFe"
+            });
             Assert.That(german.ContainsBadWord("Stra\u00DFe"), Is.True);
             Assert.That(german.ContainsBadWord("strasse"), Is.True);
             Assert.That(german.ContainsBadWord("STRA\u1E9EE"), Is.True);
@@ -254,16 +336,22 @@ namespace Bun3.BadWords.Tests
 
         [Test]
         public void NullEntryThrowsArgumentException() =>
-            Assert.Throws<ArgumentException>(() => new BadWordFilter(new string[] { null }));
+            Assert.Throws<ArgumentException>(() => new BadWordFilter(new string[]
+            {
+                null
+            }));
 
         [Test]
-        public void NullEntriesThrow() =>
-            Assert.Throws<ArgumentNullException>(() => new BadWordFilter(null));
+        public void NullEntriesThrow() => Assert.Throws<ArgumentNullException>(() => new BadWordFilter(null));
 
         [Test]
         public void DuplicateEntriesKeepTheLeastRestrictiveBoundary()
         {
-            var merged = new BadWordFilter(new[] { "|fuck|", "fuck" });
+            var merged = new BadWordFilter(new[]
+            {
+                "|fuck|",
+                "fuck"
+            });
             Assert.That(merged.ContainsBadWord("motherfucker"), Is.True);
         }
     }

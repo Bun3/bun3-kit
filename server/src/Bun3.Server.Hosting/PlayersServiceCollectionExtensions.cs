@@ -28,7 +28,8 @@ public static class PlayersServiceCollectionExtensions
         Action<ServerOptions>? serverOptions = null,
         Action<PlayersOptions>? playersOptions = null,
         Action<TickingOptions>? ticking = null,
-        Action<TickLoop>? jobs = null)
+        Action<TickLoop>? jobs = null
+    )
         where TSession : PlayerSession<TPlayer>
         where TPlayer : Player
         where TRequest : class, IMessage<TRequest>, new()
@@ -38,11 +39,18 @@ public static class PlayersServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(configure);
         return AddPlayerServerCore<TSession, TPlayer, TRequest, TResponse, TUpdate>(
-            services, sp => new PlayerRegistry<TPlayer>(
+            services,
+            sp => new PlayerRegistry<TPlayer>(
                 key => loader(sp, key),
                 sp.GetRequiredService<IOptions<PlayersOptions>>().Value,
-                ServerServiceCollectionExtensions.ResolveLogger(sp)),
-            configure, serverOptions, playersOptions, ticking, jobs);
+                ServerServiceCollectionExtensions.ResolveLogger(sp)
+            ),
+            configure,
+            serverOptions,
+            playersOptions,
+            ticking,
+            jobs
+        );
     }
 
     /// <summary>Registers a Players + Rpc server backed by one DI-created player store.
@@ -54,7 +62,8 @@ public static class PlayersServiceCollectionExtensions
         Action<ServerOptions>? serverOptions = null,
         Action<PlayersOptions>? playersOptions = null,
         Action<TickingOptions>? ticking = null,
-        Action<TickLoop>? jobs = null)
+        Action<TickLoop>? jobs = null
+    )
         where TSession : PlayerSession<TPlayer>
         where TPlayer : Player
         where TRequest : class, IMessage<TRequest>, new()
@@ -62,8 +71,15 @@ public static class PlayersServiceCollectionExtensions
         where TUpdate : class, IMessage<TUpdate>, new()
     {
         ArgumentNullException.ThrowIfNull(store);
-        return AddPlayerServer<TSession, TPlayer, TRequest, TResponse, TUpdate>(services,
-            new Func<IServiceProvider, PlayerPersistence<TPlayer>>(sp => store(sp)), configure, serverOptions, playersOptions, ticking, jobs);
+        return AddPlayerServer<TSession, TPlayer, TRequest, TResponse, TUpdate>(
+            services,
+            new Func<IServiceProvider, PlayerPersistence<TPlayer>>(sp => store(sp)),
+            configure,
+            serverOptions,
+            playersOptions,
+            ticking,
+            jobs
+        );
     }
 
     /// <summary>Registers a server using versioned or authority-protected player persistence.</summary>
@@ -74,7 +90,8 @@ public static class PlayersServiceCollectionExtensions
         Action<ServerOptions>? serverOptions = null,
         Action<PlayersOptions>? playersOptions = null,
         Action<TickingOptions>? ticking = null,
-        Action<TickLoop>? jobs = null)
+        Action<TickLoop>? jobs = null
+    )
         where TSession : PlayerSession<TPlayer>
         where TPlayer : Player
         where TRequest : class, IMessage<TRequest>, new()
@@ -84,11 +101,18 @@ public static class PlayersServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(configure);
         return AddPlayerServerCore<TSession, TPlayer, TRequest, TResponse, TUpdate>(
-            services, sp => new PlayerRegistry<TPlayer>(
+            services,
+            sp => new PlayerRegistry<TPlayer>(
                 store(sp) ?? throw new InvalidOperationException("Player store factory returned null."),
                 sp.GetRequiredService<IOptions<PlayersOptions>>().Value,
-                ServerServiceCollectionExtensions.ResolveLogger(sp)),
-            configure, serverOptions, playersOptions, ticking, jobs);
+                ServerServiceCollectionExtensions.ResolveLogger(sp)
+            ),
+            configure,
+            serverOptions,
+            playersOptions,
+            ticking,
+            jobs
+        );
     }
 
     private static IServiceCollection AddPlayerServerCore<TSession, TPlayer, TRequest, TResponse, TUpdate>(
@@ -98,19 +122,18 @@ public static class PlayersServiceCollectionExtensions
         Action<ServerOptions>? serverOptions,
         Action<PlayersOptions>? playersOptions,
         Action<TickingOptions>? ticking,
-        Action<TickLoop>? jobs)
+        Action<TickLoop>? jobs
+    )
         where TSession : PlayerSession<TPlayer>
         where TPlayer : Player
         where TRequest : class, IMessage<TRequest>, new()
         where TResponse : class, IMessage<TResponse>, new()
         where TUpdate : class, IMessage<TUpdate>, new()
     {
-
         services.AddServerTransport(serverOptions);
 
         // Same options pipeline as ServerOptions — appsettings ("Bun3:Players") binding, then the lambda.
-        var playersOptionsBuilder = services.AddOptions<PlayersOptions>()
-            .BindConfiguration(PlayersOptions.SectionName);
+        var playersOptionsBuilder = services.AddOptions<PlayersOptions>().BindConfiguration(PlayersOptions.SectionName);
         if (playersOptions != null)
         {
             playersOptionsBuilder.Configure(playersOptions);
@@ -124,11 +147,11 @@ public static class PlayersServiceCollectionExtensions
             ticking?.Invoke(tickingOptions);
             var loop = new TickLoop(tickingOptions, ServerServiceCollectionExtensions.ResolveLogger(sp));
             new PlayerTicker<TPlayer>(
-                    sp.GetRequiredService<PlayerRegistry<TPlayer>>(),
-                    sp.GetRequiredService<IOptions<PlayersOptions>>().Value,
-                    ServerServiceCollectionExtensions.ResolveLogger(sp))
-                .Register(loop);
-            jobs?.Invoke(loop);   // Game-wide jobs — satisfies the register-before-Start rule.
+                sp.GetRequiredService<PlayerRegistry<TPlayer>>(),
+                sp.GetRequiredService<IOptions<PlayersOptions>>().Value,
+                ServerServiceCollectionExtensions.ResolveLogger(sp)
+            ).Register(loop);
+            jobs?.Invoke(loop); // Game-wide jobs — satisfies the register-before-Start rule.
             return loop;
         });
 
@@ -138,8 +161,7 @@ public static class PlayersServiceCollectionExtensions
             var config = new PlayersConfig<TSession>();
             configure(config);
 
-            TSession Factory(IConnection connection) =>
-                ActivatorUtilities.CreateInstance<TSession>(sp, connection);
+            TSession Factory(IConnection connection) => ActivatorUtilities.CreateInstance<TSession>(sp, connection);
 
             return new RpcServer<TSession, TRequest, TResponse, TUpdate>(
                 sp.GetRequiredService<TcpTransportListener>(),
@@ -150,7 +172,8 @@ public static class PlayersServiceCollectionExtensions
                     MaxQueuedPackets = options.MaxQueuedPacketsPerSession,
                     SlowWorkWarning = options.SlowWorkWarning,
                 },
-                ServerServiceCollectionExtensions.ResolveLogger(sp));
+                ServerServiceCollectionExtensions.ResolveLogger(sp)
+            );
         });
 
         services.AddHostedService(sp => new PlayersLifetimeService<TSession, TPlayer, TRequest, TResponse, TUpdate>(
@@ -158,7 +181,8 @@ public static class PlayersServiceCollectionExtensions
             sp.GetRequiredService<PlayerRegistry<TPlayer>>(),
             sp.GetRequiredService<TickLoop>(),
             sp.GetRequiredService<IOptions<ServerOptions>>(),
-            sp.GetService<PlayerCommandWorker<TPlayer>>()));
+            sp.GetService<PlayerCommandWorker<TPlayer>>()
+        ));
 
         return services;
     }

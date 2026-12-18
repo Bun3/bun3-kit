@@ -49,7 +49,9 @@ namespace Bun3.Gameplay.Tags
             for (var i = 0; i < query.ExactKindCount; i++)
             {
                 if (Has(new GameplayTag(query.GetExactIndexAt(i))))
+                {
                     return true;
+                }
             }
 
             return false;
@@ -66,7 +68,9 @@ namespace Bun3.Gameplay.Tags
             for (var i = 0; i < query.ExactKindCount; i++)
             {
                 if (!Has(new GameplayTag(query.GetExactIndexAt(i))))
+                {
                     return false;
+                }
             }
 
             return true;
@@ -83,7 +87,9 @@ namespace Bun3.Gameplay.Tags
             for (var i = 0; i < query.ExactKindCount; i++)
             {
                 if (HasExact(new GameplayTag(query.GetExactIndexAt(i))))
+                {
                     return true;
+                }
             }
 
             return false;
@@ -100,7 +106,9 @@ namespace Bun3.Gameplay.Tags
             for (var i = 0; i < query.ExactKindCount; i++)
             {
                 if (!HasExact(new GameplayTag(query.GetExactIndexAt(i))))
+                {
                     return false;
+                }
             }
 
             return true;
@@ -110,19 +118,30 @@ namespace Bun3.Gameplay.Tags
         private protected void ValidateMutationTag(GameplayTag tag)
         {
             if (!tag.IsValid)
+            {
                 throw new ArgumentException("GameplayTag.None cannot be stored in a container.", nameof(tag));
+            }
+
             if (tag.Index > _catalog.Count)
+            {
                 throw new ArgumentOutOfRangeException(
                     nameof(tag),
-                    "Tag is outside the catalog range of this container; there must be one catalog per process.");
+                    "Tag is outside the catalog range of this container; there must be one catalog per process."
+                );
+            }
         }
 
         private void ValidateQueryCatalog(TagContainer query)
         {
             if (query is null)
+            {
                 throw new ArgumentNullException(nameof(query));
+            }
+
             if (!ReferenceEquals(_catalog, query.Catalog))
+            {
                 throw new ArgumentException("Tag queries require the same TagCatalog instance.", nameof(query));
+            }
         }
     }
 }

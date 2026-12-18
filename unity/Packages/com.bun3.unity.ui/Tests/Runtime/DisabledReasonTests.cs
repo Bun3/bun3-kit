@@ -25,7 +25,9 @@ namespace Bun3.Unity.UI.Tests
         [Test]
         public void ActionConstructor_CarriesActionOnly()
         {
-            Action action = () => { };
+            Action action = () =>
+            {
+            };
             var reason = new DisabledReason(action);
 
             Assert.IsFalse(reason.IsEmpty);

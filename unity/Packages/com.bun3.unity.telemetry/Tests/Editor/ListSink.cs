@@ -9,10 +9,17 @@ namespace Bun3.Unity.Telemetry.Tests
     {
         public readonly List<TelemetryRecord> Written = new();
         public int Ticks;
-        public bool Remote { get; set; }
+
+        public bool Remote
+        {
+            get;
+            set;
+        }
 
         public virtual void Write(TelemetryRecord record) => Written.Add(record);
+
         public void Tick(double now) => Ticks++;
+
         public virtual UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;
     }
 }

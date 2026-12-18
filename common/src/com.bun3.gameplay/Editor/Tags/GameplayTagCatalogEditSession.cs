@@ -17,8 +17,15 @@ namespace Bun3.Gameplay.Editor.Tags
             Comment = comment;
         }
 
-        internal string Name { get; }
-        internal string Comment { get; }
+        internal string Name
+        {
+            get;
+        }
+
+        internal string Comment
+        {
+            get;
+        }
     }
 
     internal readonly struct EditableRedirectRow
@@ -29,8 +36,15 @@ namespace Bun3.Gameplay.Editor.Tags
             To = to;
         }
 
-        internal string From { get; }
-        internal string To { get; }
+        internal string From
+        {
+            get;
+        }
+
+        internal string To
+        {
+            get;
+        }
     }
 
     internal sealed class GameplayTagCatalogEditSession
@@ -43,7 +57,8 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private GameplayTagCatalogEditSession(
             TagSourceDocument gameSource,
-            Func<TagSourceDocument, TagCatalogCompilation> compileCandidate)
+            Func<TagSourceDocument, TagCatalogCompilation> compileCandidate
+        )
         {
             _gameSource = gameSource;
             _compileCandidate = compileCandidate;
@@ -58,16 +73,28 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal TagSourceDocument GameSource => _gameSource;
 
-        internal TagCatalogCompilation? LastCompilation { get; private set; }
+        internal TagCatalogCompilation? LastCompilation
+        {
+            get;
+            private set;
+        }
 
         internal static GameplayTagCatalogEditSession Open(
             TagSourceDocument gameSource,
-            Func<TagSourceDocument, TagCatalogCompilation> compileCandidate)
+            Func<TagSourceDocument, TagCatalogCompilation> compileCandidate
+        )
         {
-            if (gameSource is null) throw new ArgumentNullException(nameof(gameSource));
-            if (compileCandidate is null) throw new ArgumentNullException(nameof(compileCandidate));
-            if (gameSource.Descriptor.Kind != TagSourceKind.GameJson
-                || gameSource.Descriptor.IsReadOnly)
+            if (gameSource is null)
+            {
+                throw new ArgumentNullException(nameof(gameSource));
+            }
+
+            if (compileCandidate is null)
+            {
+                throw new ArgumentNullException(nameof(compileCandidate));
+            }
+
+            if (gameSource.Descriptor.Kind != TagSourceKind.GameJson || gameSource.Descriptor.IsReadOnly)
             {
                 throw new ArgumentException("The edit session requires the writable Game Source.", nameof(gameSource));
             }
@@ -77,9 +104,17 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static GameplayTagCatalogEditSession Open(string json)
         {
-            if (json is null) throw new ArgumentNullException(nameof(json));
+            if (json is null)
+            {
+                throw new ArgumentNullException(nameof(json));
+            }
+
             var root = JObject.Parse(json);
-            if (root["redirects"] is null) root["redirects"] = new JArray();
+            if (root["redirects"] is null)
+            {
+                root["redirects"] = new JArray();
+            }
+
             if (root["tags"] is JArray tags)
             {
                 for (var index = 0; index < tags.Count; index++)
@@ -91,56 +126,66 @@ namespace Bun3.Gameplay.Editor.Tags
                 }
             }
 
-            using var stream = new MemoryStream(
-                new UTF8Encoding(false, true).GetBytes(root.ToString()));
+            using var stream = new MemoryStream(new UTF8Encoding(false, true).GetBytes(root.ToString()));
             var gameSource = TagSourceJson.LoadGame(stream, string.Empty);
-            return Open(
-                gameSource,
-                candidate => TagCatalogCompiler.Compile(
-                    new[] { candidate },
-                    new TagCatalogIdentity("game", TagCatalogVersions.Development)));
+            return Open(gameSource, candidate =>
+                TagCatalogCompiler.Compile(
+                    new[]
+                    {
+                        candidate
+                    },
+                    new TagCatalogIdentity("game", TagCatalogVersions.Development)
+                )
+            );
         }
 
         internal void Add(string path, string comment = "")
         {
             var canonical = RequireCanonical(path, nameof(path));
-            Apply((tags, _) =>
-            {
-                for (var index = 0; index < tags.Count; index++)
+            Apply(
+                (tags, _) =>
                 {
-                    if (tags[index].Name == canonical)
+                    for (var index = 0; index < tags.Count; index++)
                     {
-                        throw new InvalidOperationException("The tag already has an authoring row.");
+                        if (tags[index].Name == canonical)
+                        {
+                            throw new InvalidOperationException("The tag already has an authoring row.");
+                        }
                     }
-                }
 
-                tags.Add(new TagSourceTag(canonical, comment ?? string.Empty));
-            });
+                    tags.Add(new TagSourceTag(canonical, comment ?? string.Empty));
+                }
+            );
         }
 
         internal void SetComment(string path, string comment)
         {
             var canonical = RequireCanonical(path, nameof(path));
             EnsureLocallyActive(canonical);
-            Apply((tags, _) =>
-            {
-                for (var index = 0; index < tags.Count; index++)
+            Apply(
+                (tags, _) =>
                 {
-                    if (tags[index].Name != canonical) continue;
-                    tags[index] = new TagSourceTag(canonical, comment ?? string.Empty);
-                    return;
-                }
+                    for (var index = 0; index < tags.Count; index++)
+                    {
+                        if (tags[index].Name != canonical)
+                        {
+                            continue;
+                        }
 
-                tags.Add(new TagSourceTag(canonical, comment ?? string.Empty));
-            });
+                        tags[index] = new TagSourceTag(canonical, comment ?? string.Empty);
+                        return;
+                    }
+
+                    tags.Add(new TagSourceTag(canonical, comment ?? string.Empty));
+                }
+            );
         }
 
         internal GameplayTagRenameResult RenameSubtree(string path, string newSegment)
         {
             if (newSegment is null || newSegment.IndexOf('.') >= 0)
             {
-                throw new ArgumentException(
-                    "The new name must be one gameplay tag segment.", nameof(newSegment));
+                throw new ArgumentException("The new name must be one gameplay tag segment.", nameof(newSegment));
             }
 
             var canonicalSegment = RequireCanonical(newSegment, nameof(newSegment));
@@ -152,9 +197,8 @@ namespace Bun3.Gameplay.Editor.Tags
             }
 
             var separator = oldCanonical.LastIndexOf('.');
-            var newCanonical = separator < 0
-                ? canonicalSegment
-                : oldCanonical.Substring(0, separator + 1) + canonicalSegment;
+            var newCanonical =
+                separator < 0 ? canonicalSegment : oldCanonical.Substring(0, separator + 1) + canonicalSegment;
             if (oldCanonical == newCanonical)
             {
                 return new GameplayTagRenameResult(newCanonical, Array.Empty<string>());
@@ -168,44 +212,54 @@ namespace Bun3.Gameplay.Editor.Tags
             var renamedActivePaths = new List<string>();
             foreach (var activePath in activePaths)
             {
-                if (HasPrefix(activePath, oldCanonical)) renamedActivePaths.Add(activePath);
+                if (HasPrefix(activePath, oldCanonical))
+                {
+                    renamedActivePaths.Add(activePath);
+                }
             }
 
             renamedActivePaths.Sort(StringComparer.Ordinal);
-            var renamedActivePathSet = new HashSet<string>(
-                renamedActivePaths,
-                StringComparer.Ordinal);
-            var compilation = Apply((tags, redirects) =>
-            {
-                for (var index = 0; index < tags.Count; index++)
+            var renamedActivePathSet = new HashSet<string>(renamedActivePaths, StringComparer.Ordinal);
+            var compilation = Apply(
+                (tags, redirects) =>
                 {
-                    var tag = tags[index];
-                    if (!HasPrefix(tag.Name, oldCanonical)) continue;
-                    tags[index] = new TagSourceTag(
-                        RewritePrefix(tag.Name, oldCanonical, newCanonical),
-                        tag.Comment);
-                }
+                    for (var index = 0; index < tags.Count; index++)
+                    {
+                        var tag = tags[index];
+                        if (!HasPrefix(tag.Name, oldCanonical))
+                        {
+                            continue;
+                        }
 
-                for (var index = 0; index < redirects.Count; index++)
-                {
-                    var redirect = redirects[index];
-                    if (!renamedActivePathSet.Contains(redirect.To)) continue;
-                    redirects[index] = new TagSourceRedirect(
-                        redirect.From,
-                        RewritePrefix(redirect.To, oldCanonical, newCanonical));
-                }
+                        tags[index] = new TagSourceTag(
+                            RewritePrefix(tag.Name, oldCanonical, newCanonical),
+                            tag.Comment
+                        );
+                    }
 
-                UpsertRenameRedirects(redirects, renamedActivePaths, oldCanonical, newCanonical);
-            });
+                    for (var index = 0; index < redirects.Count; index++)
+                    {
+                        var redirect = redirects[index];
+                        if (!renamedActivePathSet.Contains(redirect.To))
+                        {
+                            continue;
+                        }
+
+                        redirects[index] = new TagSourceRedirect(
+                            redirect.From,
+                            RewritePrefix(redirect.To, oldCanonical, newCanonical)
+                        );
+                    }
+
+                    UpsertRenameRedirects(redirects, renamedActivePaths, oldCanonical, newCanonical);
+                }
+            );
 
             var warningPaths = new List<string>();
-            for (var diagnosticIndex = 0;
-                diagnosticIndex < compilation.Diagnostics.Count;
-                diagnosticIndex++)
+            for (var diagnosticIndex = 0; diagnosticIndex < compilation.Diagnostics.Count; diagnosticIndex++)
             {
                 var diagnostic = compilation.Diagnostics[diagnosticIndex];
-                if (diagnostic.Severity != TagCatalogDiagnosticSeverity.Warning
-                    || diagnostic.Code != "B3TAG2001")
+                if (diagnostic.Severity != TagCatalogDiagnosticSeverity.Warning || diagnostic.Code != "B3TAG2001")
                 {
                     continue;
                 }
@@ -219,8 +273,15 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal int RemoveRedirects(IReadOnlyCollection<string> sources)
         {
-            if (sources is null) throw new ArgumentNullException(nameof(sources));
-            if (sources.Count == 0) return 0;
+            if (sources is null)
+            {
+                throw new ArgumentNullException(nameof(sources));
+            }
+
+            if (sources.Count == 0)
+            {
+                return 0;
+            }
 
             var requested = new HashSet<string>(StringComparer.Ordinal);
             foreach (var source in sources)
@@ -229,38 +290,49 @@ namespace Bun3.Gameplay.Editor.Tags
             }
 
             var removed = 0;
-            Apply((_, redirects) =>
-            {
-                for (var index = redirects.Count - 1; index >= 0; index--)
+            Apply(
+                (_, redirects) =>
                 {
-                    if (!requested.Contains(redirects[index].From)) continue;
-                    redirects.RemoveAt(index);
-                    removed++;
-                }
+                    for (var index = redirects.Count - 1; index >= 0; index--)
+                    {
+                        if (!requested.Contains(redirects[index].From))
+                        {
+                            continue;
+                        }
 
-                if (removed != requested.Count)
-                {
-                    throw new InvalidOperationException("A redirect source is no longer present.");
+                        redirects.RemoveAt(index);
+                        removed++;
+                    }
+
+                    if (removed != requested.Count)
+                    {
+                        throw new InvalidOperationException("A redirect source is no longer present.");
+                    }
                 }
-            });
+            );
             return removed;
         }
 
         internal void DeleteExact(string path)
         {
             var canonical = RequireCanonical(path, nameof(path));
-            Apply((tags, _) =>
-            {
-                for (var index = 0; index < tags.Count; index++)
+            Apply(
+                (tags, _) =>
                 {
-                    if (tags[index].Name != canonical) continue;
-                    tags.RemoveAt(index);
-                    return;
-                }
+                    for (var index = 0; index < tags.Count; index++)
+                    {
+                        if (tags[index].Name != canonical)
+                        {
+                            continue;
+                        }
 
-                throw new InvalidOperationException(
-                    "The path is not an explicit tag in the Game Source.");
-            });
+                        tags.RemoveAt(index);
+                        return;
+                    }
+
+                    throw new InvalidOperationException("The path is not an explicit tag in the Game Source.");
+                }
+            );
         }
 
         internal void Delete(string path, bool includeDescendants)
@@ -278,21 +350,32 @@ namespace Bun3.Gameplay.Editor.Tags
         internal GameplayTagCatalogEditSession Restore(TagSourceDocument gameSource) =>
             Open(gameSource, _compileCandidate);
 
-        internal static string Canonicalize(string path, string parameterName) =>
-            RequireCanonical(path, parameterName);
+        internal static string Canonicalize(string path, string parameterName) => RequireCanonical(path, parameterName);
 
         internal static IReadOnlyList<string> ExtractShadowedOldPaths(
             IReadOnlyCollection<string> renamedActivePaths,
-            IReadOnlyList<string> warningPaths)
+            IReadOnlyList<string> warningPaths
+        )
         {
-            if (renamedActivePaths is null) throw new ArgumentNullException(nameof(renamedActivePaths));
-            if (warningPaths is null) throw new ArgumentNullException(nameof(warningPaths));
+            if (renamedActivePaths is null)
+            {
+                throw new ArgumentNullException(nameof(renamedActivePaths));
+            }
+
+            if (warningPaths is null)
+            {
+                throw new ArgumentNullException(nameof(warningPaths));
+            }
+
             var renamed = new HashSet<string>(renamedActivePaths, StringComparer.Ordinal);
             var shadowed = new HashSet<string>(StringComparer.Ordinal);
             for (var index = 0; index < warningPaths.Count; index++)
             {
                 var path = warningPaths[index];
-                if (renamed.Contains(path)) shadowed.Add(path);
+                if (renamed.Contains(path))
+                {
+                    shadowed.Add(path);
+                }
             }
 
             var result = new string[shadowed.Count];
@@ -301,8 +384,7 @@ namespace Bun3.Gameplay.Editor.Tags
             return Array.AsReadOnly(result);
         }
 
-        private TagCatalogCompilation Apply(
-            Action<List<TagSourceTag>, List<TagSourceRedirect>> mutation)
+        private TagCatalogCompilation Apply(Action<List<TagSourceTag>, List<TagSourceRedirect>> mutation)
         {
             var tags = new List<TagSourceTag>(_gameSource.Tags.Count);
             for (var index = 0; index < _gameSource.Tags.Count; index++)
@@ -319,11 +401,7 @@ namespace Bun3.Gameplay.Editor.Tags
             }
 
             mutation(tags, redirects);
-            var candidate = new TagSourceDocument(
-                _gameSource.Descriptor,
-                _gameSource.Origin,
-                tags,
-                redirects);
+            var candidate = new TagSourceDocument(_gameSource.Descriptor, _gameSource.Origin, tags, redirects);
             var compilation = _compileCandidate(candidate)
                 ?? throw new InvalidOperationException("The Workspace compiler returned no result.");
             if (!compilation.Succeeded)
@@ -351,7 +429,8 @@ namespace Bun3.Gameplay.Editor.Tags
             List<TagSourceRedirect> redirects,
             List<string> activePaths,
             string oldPrefix,
-            string newPrefix)
+            string newPrefix
+        )
         {
             var indices = new Dictionary<string, int>(StringComparer.Ordinal);
             for (var index = 0; index < redirects.Count; index++)
@@ -362,9 +441,7 @@ namespace Bun3.Gameplay.Editor.Tags
             for (var index = 0; index < activePaths.Count; index++)
             {
                 var from = activePaths[index];
-                var replacement = new TagSourceRedirect(
-                    from,
-                    RewritePrefix(from, oldPrefix, newPrefix));
+                var replacement = new TagSourceRedirect(from, RewritePrefix(from, oldPrefix, newPrefix));
                 if (indices.TryGetValue(from, out var existingIndex))
                 {
                     redirects[existingIndex] = replacement;
@@ -384,9 +461,11 @@ namespace Bun3.Gameplay.Editor.Tags
             {
                 var canonical = tags[index].Name;
                 active.Add(canonical);
-                for (var separator = canonical.LastIndexOf('.');
+                for (
+                    var separator = canonical.LastIndexOf('.');
                     separator > 0;
-                    separator = canonical.LastIndexOf('.', separator - 1))
+                    separator = canonical.LastIndexOf('.', separator - 1)
+                )
                 {
                     active.Add(canonical.Substring(0, separator));
                 }
@@ -395,8 +474,7 @@ namespace Bun3.Gameplay.Editor.Tags
             return active;
         }
 
-        private static IReadOnlyList<EditableTagRow> CreateTagRows(
-            IReadOnlyList<TagSourceTag> tags)
+        private static IReadOnlyList<EditableTagRow> CreateTagRows(IReadOnlyList<TagSourceTag> tags)
         {
             var rows = new EditableTagRow[tags.Count];
             for (var index = 0; index < rows.Length; index++)
@@ -408,8 +486,7 @@ namespace Bun3.Gameplay.Editor.Tags
             return Array.AsReadOnly(rows);
         }
 
-        private static IReadOnlyList<EditableRedirectRow> CreateRedirectRows(
-            IReadOnlyList<TagSourceRedirect> redirects)
+        private static IReadOnlyList<EditableRedirectRow> CreateRedirectRows(IReadOnlyList<TagSourceRedirect> redirects)
         {
             var rows = new EditableRedirectRow[redirects.Count];
             for (var index = 0; index < rows.Length; index++)
@@ -422,7 +499,8 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         private static InvalidOperationException CreateCompilationException(
-            IReadOnlyList<TagCatalogDiagnostic> diagnostics)
+            IReadOnlyList<TagCatalogDiagnostic> diagnostics
+        )
         {
             var message = new StringBuilder("The edit would create an invalid tag catalog.");
             for (var index = 0; index < diagnostics.Count; index++)
@@ -451,15 +529,15 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         private static string RewritePrefix(string path, string oldPrefix, string newPrefix) =>
-            HasPrefix(path, oldPrefix)
-                ? newPrefix + path.Substring(oldPrefix.Length)
-                : path;
+            HasPrefix(path, oldPrefix) ? newPrefix + path.Substring(oldPrefix.Length) : path;
 
         private static bool HasPrefix(string value, string prefix) =>
             value == prefix
-            || (value.Length > prefix.Length
+            || (
+                value.Length > prefix.Length
                 && value.StartsWith(prefix, StringComparison.Ordinal)
-                && value[prefix.Length] == '.');
+                && value[prefix.Length] == '.'
+            );
 
         private static string RequireCanonical(string path, string parameterName)
         {
@@ -474,8 +552,7 @@ namespace Bun3.Gameplay.Editor.Tags
             }
             catch (ArgumentException exception)
             {
-                throw new ArgumentException(
-                    "The path must be a valid gameplay tag.", parameterName, exception);
+                throw new ArgumentException("The path must be a valid gameplay tag.", parameterName, exception);
             }
         }
 

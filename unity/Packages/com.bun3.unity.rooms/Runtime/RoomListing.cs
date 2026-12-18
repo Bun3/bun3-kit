@@ -27,36 +27,60 @@ namespace Bun3.Unity.Rooms
     /// <summary>A room from <see cref="IRoomBackend.ListPublicAsync"/>. Join a public one with <see cref="IRoomBackend.JoinByIdAsync"/>.</summary>
     public sealed class RoomListing
     {
-        private readonly IReadOnlyDictionary<string, string> data;
+        private readonly IReadOnlyDictionary<string, string> _data;
 
         /// <summary>Creates a listing. <paramref name="data"/> holds the requested keys and may be null.</summary>
-        public RoomListing(string id, string name, int memberCount, int maxMembers, IReadOnlyDictionary<string, string> data, bool isPublic = true)
+        public RoomListing(
+            string id,
+            string name,
+            int memberCount,
+            int maxMembers,
+            IReadOnlyDictionary<string, string> data,
+            bool isPublic = true
+        )
         {
             IsPublic = isPublic;
             Id = id;
             Name = name;
             MemberCount = memberCount;
             MaxMembers = maxMembers;
-            this.data = data;
+            _data = data;
         }
 
         /// <summary>Backend room id, accepted by <see cref="IRoomBackend.JoinByIdAsync"/>.</summary>
-        public string Id { get; }
+        public string Id
+        {
+            get;
+        }
 
         /// <summary>Room name; null when the backend does not know it.</summary>
-        public string Name { get; }
+        public string Name
+        {
+            get;
+        }
 
         /// <summary>False only for rooms returned by <see cref="RoomListOptions.IncludePrivate"/>.</summary>
-        public bool IsPublic { get; }
+        public bool IsPublic
+        {
+            get;
+        }
 
         /// <summary>Members when the list was made.</summary>
-        public int MemberCount { get; }
+        public int MemberCount
+        {
+            get;
+        }
 
         /// <summary>Capacity including the owner; 0 when unknown.</summary>
-        public int MaxMembers { get; }
+        public int MaxMembers
+        {
+            get;
+        }
 
         /// <summary>Requested room data for <paramref name="key"/>; null when absent, empty or not requested.</summary>
         public string GetData(string key) =>
-            key != null && data != null && data.TryGetValue(key, out string value) && !string.IsNullOrEmpty(value) ? value : null;
+            key != null && _data != null && _data.TryGetValue(key, out string value) && !string.IsNullOrEmpty(value)
+                ? value
+                : null;
     }
 }

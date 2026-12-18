@@ -5,10 +5,11 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using UnityEngine;
 #if UNITY_6000_3_OR_NEWER
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
-using UnityEngine;
+
 
 namespace Bun3.Gameplay.Editor.Tags
 {
@@ -16,7 +17,7 @@ namespace Bun3.Gameplay.Editor.Tags
     {
         Save,
         Discard,
-        Cancel
+        Cancel,
     }
 
     internal sealed class GameplayTagCatalogWindow : EditorWindow
@@ -25,7 +26,8 @@ namespace Bun3.Gameplay.Editor.Tags
         private const string ConfigureCatalogTitle = "Configure GameplayTag Catalog";
         private const string ProjectSettingsPath = "Project/Gameplay Tags";
 
-        [SerializeField] private TreeViewState _treeViewState = null!;
+        [SerializeField]
+        private TreeViewState _treeViewState = null!;
 
         private GameplayTagCatalogWindowController _controller = null!;
         private SearchField? _searchField;
@@ -41,8 +43,7 @@ namespace Bun3.Gameplay.Editor.Tags
         private double _nextWorkspaceRefresh;
         private Action<string, Exception>? _showValidationError;
         private Action<string, string>? _showConfigureWarning;
-        private IReadOnlyList<GameplayTagRedirectRowModel> _redirectRows =
-            Array.Empty<GameplayTagRedirectRowModel>();
+        private IReadOnlyList<GameplayTagRedirectRowModel> _redirectRows = Array.Empty<GameplayTagRedirectRowModel>();
 
         /// <summary>Opens the gameplay tag catalog window.</summary>
         [MenuItem("Gameplay/Tag Editor")]
@@ -81,7 +82,11 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <summary>Saves changes to the current gameplay tag catalog.</summary>
         public override void SaveChanges()
         {
-            if (!Execute(_controller.Save)) return;
+            if (!Execute(_controller.Save))
+            {
+                return;
+            }
+
             base.SaveChanges();
         }
 
@@ -109,12 +114,14 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal bool HandleSaveShortcut(Event currentEvent, bool isFocused)
         {
-            if (!isFocused
+            if (
+                !isFocused
                 || currentEvent.type != EventType.KeyDown
                 || currentEvent.keyCode != KeyCode.S
                 || (!currentEvent.control && !currentEvent.command)
                 || currentEvent.shift
-                || currentEvent.alt)
+                || currentEvent.alt
+            )
             {
                 return false;
             }
@@ -129,8 +136,7 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         internal void SetValidationErrorHandler(Action<string, Exception> showValidationError) =>
-            _showValidationError = showValidationError
-                ?? throw new ArgumentNullException(nameof(showValidationError));
+            _showValidationError = showValidationError ?? throw new ArgumentNullException(nameof(showValidationError));
 
         internal bool RequiresCatalogConfiguration => _controller.RequiresCatalogConfiguration;
 
@@ -156,7 +162,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static void OpenProjectSettings(Action<string> openProjectSettings)
         {
-            if (openProjectSettings is null) throw new ArgumentNullException(nameof(openProjectSettings));
+            if (openProjectSettings is null)
+            {
+                throw new ArgumentNullException(nameof(openProjectSettings));
+            }
+
             openProjectSettings(ProjectSettingsPath);
         }
 
@@ -167,7 +177,10 @@ namespace Bun3.Gameplay.Editor.Tags
                 _treeViewState = new TreeViewState();
             }
 
-            if (_treeView is not null) return;
+            if (_treeView is not null)
+            {
+                return;
+            }
 
             _treeView = new GameplayTagTreeView(_treeViewState);
             _treeView.TagSelected += SelectTag;
@@ -186,17 +199,32 @@ namespace Bun3.Gameplay.Editor.Tags
             EditorGUILayout.LabelField(
                 _controller.GameSourcePath,
                 EditorStyles.toolbarButton,
-                GUILayout.ExpandWidth(true));
+                GUILayout.ExpandWidth(true)
+            );
             using (new EditorGUI.DisabledScope(!_controller.CanCreateGameSource))
             {
-                if (GUILayout.Button("Create Game Source", EditorStyles.toolbarButton)) CreateGameSource();
+                if (GUILayout.Button("Create Game Source", EditorStyles.toolbarButton))
+                {
+                    CreateGameSource();
+                }
             }
 
-            if (GUILayout.Button("Import Existing…", EditorStyles.toolbarButton)) ImportExisting();
-            if (GUILayout.Button("Reload", EditorStyles.toolbarButton)) Reload();
+            if (GUILayout.Button("Import Existing…", EditorStyles.toolbarButton))
+            {
+                ImportExisting();
+            }
+
+            if (GUILayout.Button("Reload", EditorStyles.toolbarButton))
+            {
+                Reload();
+            }
+
             using (new EditorGUI.DisabledScope(_controller.Session is null || !_controller.IsDirty))
             {
-                if (GUILayout.Button("Save", EditorStyles.toolbarButton)) Execute(_controller.Save);
+                if (GUILayout.Button("Save", EditorStyles.toolbarButton))
+                {
+                    Execute(_controller.Save);
+                }
             }
 
             EditorGUILayout.EndHorizontal();
@@ -204,7 +232,10 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void DrawConfigureCatalog()
         {
-            if (!RequiresCatalogConfiguration) return;
+            if (!RequiresCatalogConfiguration)
+            {
+                return;
+            }
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField(ConfigureCatalogTitle, EditorStyles.boldLabel);
@@ -217,7 +248,10 @@ namespace Bun3.Gameplay.Editor.Tags
 
             if (GUILayout.Button("Open Project Settings"))
             {
-                OpenProjectSettings(path => { _ = SettingsService.OpenProjectSettings(path); });
+                OpenProjectSettings(path =>
+                {
+                    _ = SettingsService.OpenProjectSettings(path);
+                });
             }
 
             EditorGUILayout.EndHorizontal();
@@ -229,7 +263,10 @@ namespace Bun3.Gameplay.Editor.Tags
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             var updatedSearch = (_searchField ??= new SearchField()).OnToolbarGUI(_search);
             EditorGUILayout.EndHorizontal();
-            if (string.Equals(updatedSearch, _search, StringComparison.Ordinal)) return;
+            if (string.Equals(updatedSearch, _search, StringComparison.Ordinal))
+            {
+                return;
+            }
 
             _search = updatedSearch;
             ReloadTree();
@@ -241,8 +278,7 @@ namespace Bun3.Gameplay.Editor.Tags
             GUI.SetNextControlName(NewTagNameControl);
             _newTagName = EditorGUILayout.TextField("Tag Name", _newTagName);
             _newTagComment = EditorGUILayout.TextField("Comment", _newTagComment);
-            using (new EditorGUI.DisabledScope(
-                !_controller.CanEditGameSource || _newTagName.Length == 0))
+            using (new EditorGUI.DisabledScope(!_controller.CanEditGameSource || _newTagName.Length == 0))
             {
                 if (GUILayout.Button("Add"))
                 {
@@ -256,7 +292,10 @@ namespace Bun3.Gameplay.Editor.Tags
                 }
             }
 
-            if (!_focusNewTagName || Event.current.type != EventType.Repaint) return;
+            if (!_focusNewTagName || Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
 
             EditorGUI.FocusTextInControl(NewTagNameControl);
             _focusNewTagName = false;
@@ -268,7 +307,8 @@ namespace Bun3.Gameplay.Editor.Tags
                 GUIContent.none,
                 GUIStyle.none,
                 GUILayout.ExpandWidth(true),
-                GUILayout.ExpandHeight(true));
+                GUILayout.ExpandHeight(true)
+            );
             _treeView.OnGUI(treeRect);
         }
 
@@ -277,7 +317,10 @@ namespace Bun3.Gameplay.Editor.Tags
             var redirects = _redirectRows;
             var count = redirects.Count;
             _showRedirects = EditorGUILayout.Foldout(_showRedirects, "Redirects (" + count + ")");
-            if (!_showRedirects || count == 0) return;
+            if (!_showRedirects || count == 0)
+            {
+                return;
+            }
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Find All References", GUILayout.Width(140f)))
@@ -297,8 +340,7 @@ namespace Bun3.Gameplay.Editor.Tags
 
             EditorGUILayout.EndHorizontal();
 
-            _redirectScroll = EditorGUILayout.BeginScrollView(
-                _redirectScroll, true, true, GUILayout.MaxHeight(120f));
+            _redirectScroll = EditorGUILayout.BeginScrollView(_redirectScroll, true, true, GUILayout.MaxHeight(120f));
             string? previousSourceId = null;
             for (var index = 0; index < count; index++)
             {
@@ -307,31 +349,40 @@ namespace Bun3.Gameplay.Editor.Tags
                 {
                     previousSourceId = redirect.SourceId;
                     EditorGUILayout.LabelField(
-                        redirect.SourceDisplayName + " (" + redirect.SourceId + ")"
-                        + (redirect.IsReadOnly ? " — Read Only" : string.Empty),
-                        EditorStyles.boldLabel);
+                        redirect.SourceDisplayName
+                            + " ("
+                            + redirect.SourceId
+                            + ")"
+                            + (redirect.IsReadOnly ? " — Read Only" : string.Empty),
+                        EditorStyles.boldLabel
+                    );
                 }
 
                 var source = redirect.From;
                 EditorGUILayout.BeginHorizontal();
-                GUILayout.Label(
-                    CreateRedirectContent(redirect),
-                    GUILayout.ExpandWidth(false));
+                GUILayout.Label(CreateRedirectContent(redirect), GUILayout.ExpandWidth(false));
                 var find = GUILayout.Button("Find References", GUILayout.Width(120f));
                 bool remove;
                 using (new EditorGUI.DisabledScope(redirect.IsReadOnly))
                 {
                     remove = GUILayout.Button("Remove Redirect", GUILayout.Width(120f));
                 }
+
                 EditorGUILayout.EndHorizontal();
 
                 if (find)
                 {
-                    GameplayTagReferenceResultsWindow.Show(SearchRedirectReferences(new[] { source }));
+                    GameplayTagReferenceResultsWindow.Show(SearchRedirectReferences(new[]
+                    {
+                        source
+                    }));
                     GUIUtility.ExitGUI();
                 }
 
-                if (!remove) continue;
+                if (!remove)
+                {
+                    continue;
+                }
 
                 RemoveRedirect(redirect.SourceId, source);
                 GUIUtility.ExitGUI();
@@ -341,13 +392,15 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         private void FindAllReferences() =>
-            GameplayTagReferenceResultsWindow.Show(
-                SearchRedirectReferences(CollectRedirectSources()));
+            GameplayTagReferenceResultsWindow.Show(SearchRedirectReferences(CollectRedirectSources()));
 
         /// <summary>Removes a single redirect after reference checks and the external-data warning.</summary>
         private void RemoveRedirect(string sourceId, string source)
         {
-            var result = SearchRedirectReferences(new[] { source });
+            var result = SearchRedirectReferences(new[]
+            {
+                source
+            });
             if (!result.IsComplete)
             {
                 // If the search is incomplete, show the results only — no override is offered.
@@ -360,29 +413,46 @@ namespace Bun3.Gameplay.Editor.Tags
                 var decision = GameplayTagRedirectMaintenance.MapReferencedDialogResult(
                     EditorUtility.DisplayDialogComplex(
                         "Remove Gameplay Tag Redirect",
-                        source + " still has " + result.Matches.Count
-                            + " text match(es) in this project.",
-                        "Open References", "Cancel", "Remove Anyway"));
+                        source + " still has " + result.Matches.Count + " text match(es) in this project.",
+                        "Open References",
+                        "Cancel",
+                        "Remove Anyway"
+                    )
+                );
                 if (decision == ReferencedRedirectDecision.OpenReferences)
                 {
                     GameplayTagReferenceResultsWindow.Show(result);
                     return;
                 }
 
-                if (decision == ReferencedRedirectDecision.Cancel) return;
+                if (decision == ReferencedRedirectDecision.Cancel)
+                {
+                    return;
+                }
             }
 
-            if (!EditorUtility.DisplayDialog(
+            if (
+                !EditorUtility.DisplayDialog(
                     "Remove Gameplay Tag Redirect",
-                    source + "\n\n" + (result.Matches.Count > 0
-                        ? GameplayTagRedirectMaintenance.ExternalDataScopeWarning
-                        : GameplayTagRedirectMaintenance.NoProjectReferencesWarning),
-                    "Remove", "Cancel"))
+                    source
+                        + "\n\n"
+                        + (
+                            result.Matches.Count > 0
+                                ? GameplayTagRedirectMaintenance.ExternalDataScopeWarning
+                                : GameplayTagRedirectMaintenance.NoProjectReferencesWarning
+                        ),
+                    "Remove",
+                    "Cancel"
+                )
+            )
             {
                 return;
             }
 
-            Execute(() => _controller.RemoveRedirects(sourceId, new[] { source }));
+            Execute(() => _controller.RemoveRedirects(sourceId, new[]
+            {
+                source
+            }));
         }
 
         private void RemoveObsoleteRedirects()
@@ -411,12 +481,20 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <param name="selectSources">Selector choosing which candidate old paths to remove.</param>
         internal bool TryApplyBulkCleanup(
             GameplayTagReferenceSearchResult result,
-            Func<IReadOnlyList<string>, IReadOnlyList<string>> selectSources)
+            Func<IReadOnlyList<string>, IReadOnlyList<string>> selectSources
+        )
         {
-            if (selectSources is null) throw new ArgumentNullException(nameof(selectSources));
-            if (!result.IsComplete) return false;
-            var candidates = GameplayTagRedirectMaintenance.GetUnreferencedSources(
-                _redirectRows, result);
+            if (selectSources is null)
+            {
+                throw new ArgumentNullException(nameof(selectSources));
+            }
+
+            if (!result.IsComplete)
+            {
+                return false;
+            }
+
+            var candidates = GameplayTagRedirectMaintenance.GetUnreferencedSources(_redirectRows, result);
             var selected = selectSources(candidates);
             return selected.Count > 0 && Execute(() => _controller.RemoveRedirects("game", selected));
         }
@@ -440,12 +518,14 @@ namespace Bun3.Gameplay.Editor.Tags
             {
                 var files = GameplayTagProjectReferenceFiles.Enumerate();
                 // Any unscanned directory makes the evidence incomplete even if the search itself succeeded.
-                return new GameplayTagTextReferenceScanner(File.OpenText).Search(
-                    files.Files,
-                    sources,
-                    _controller.GameSourcePath,
-                    progress => EditorUtility.DisplayCancelableProgressBar(
-                        "Find GameplayTag References", progress.DisplayPath, progress.Fraction))
+                return new GameplayTagTextReferenceScanner(File.OpenText)
+                    .Search(files.Files, sources, _controller.GameSourcePath, progress =>
+                        EditorUtility.DisplayCancelableProgressBar(
+                            "Find GameplayTag References",
+                            progress.DisplayPath,
+                            progress.Fraction
+                        )
+                    )
                     .WithEnumerationErrors(files.Errors);
             }
             finally
@@ -459,12 +539,14 @@ namespace Bun3.Gameplay.Editor.Tags
             try
             {
                 var files = GameplayTagProjectReferenceFiles.Enumerate();
-                return new GameplayTagTextReferenceScanner(File.OpenText).SearchExact(
-                    files.Files,
-                    canonicalPath,
-                    _controller.GameSourcePath,
-                    progress => EditorUtility.DisplayCancelableProgressBar(
-                        "Find GameplayTag References", progress.DisplayPath, progress.Fraction))
+                return new GameplayTagTextReferenceScanner(File.OpenText)
+                    .SearchExact(files.Files, canonicalPath, _controller.GameSourcePath, progress =>
+                        EditorUtility.DisplayCancelableProgressBar(
+                            "Find GameplayTag References",
+                            progress.DisplayPath,
+                            progress.Fraction
+                        )
+                    )
                     .WithEnumerationErrors(files.Errors);
             }
             finally
@@ -517,21 +599,31 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void CreateGameSource()
         {
-            if (!TryPrepareForCatalogReplacement("Create Game Source")) return;
+            if (!TryPrepareForCatalogReplacement("Create Game Source"))
+            {
+                return;
+            }
+
             Execute(_controller.CreateGameSource);
         }
 
         private void ImportExisting()
         {
             var path = EditorUtility.OpenFilePanel("Import Existing Gameplay Tag Source", "", "json");
-            if (path.Length == 0 ||
-                !TryPrepareForCatalogReplacement("Import Existing Gameplay Tag Source")) return;
+            if (path.Length == 0 || !TryPrepareForCatalogReplacement("Import Existing Gameplay Tag Source"))
+            {
+                return;
+            }
+
             Execute(() => _controller.ImportExisting(path));
         }
 
         private void Reload()
         {
-            if (!TryPrepareForCatalogReplacement("Reload Gameplay Tags")) return;
+            if (!TryPrepareForCatalogReplacement("Reload Gameplay Tags"))
+            {
+                return;
+            }
 
             Execute(() =>
             {
@@ -543,25 +635,21 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         private void RequestRename(GameplayTagTreeSelectionKey selection) =>
-            ApplyRename(
-                selection,
-                GameplayTagEditDialog.ShowRename(selection.CanonicalPath));
+            ApplyRename(selection, GameplayTagEditDialog.ShowRename(selection.CanonicalPath));
 
         private void RequestComment(GameplayTagTreeSelectionKey selection) =>
-            ApplyComment(
-                selection,
-                GameplayTagEditDialog.ShowComment(
-                    selection.CanonicalPath,
-                    FindComment(selection)));
+            ApplyComment(selection, GameplayTagEditDialog.ShowComment(selection.CanonicalPath, FindComment(selection)));
 
         private void FindTagReferences(GameplayTagTreeSelectionKey selection) =>
-            GameplayTagReferenceResultsWindow.Show(
-                SearchTagReferences(selection.CanonicalPath));
+            GameplayTagReferenceResultsWindow.Show(SearchTagReferences(selection.CanonicalPath));
 
         /// <summary>Appends a separator to the selected path, prepares further input, and focuses it.</summary>
         internal void PrepareSubTag(string path)
         {
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
 
             _newTagName = path + ".";
             _focusNewTagName = true;
@@ -578,16 +666,19 @@ namespace Bun3.Gameplay.Editor.Tags
             ApplyRename(new GameplayTagTreeSelectionKey("game", path), result);
         }
 
-        private void ApplyRename(
-            GameplayTagTreeSelectionKey selection,
-            GameplayTagTextEditResult result)
+        private void ApplyRename(GameplayTagTreeSelectionKey selection, GameplayTagTextEditResult result)
         {
-            if (!result.Accepted) return;
+            if (!result.Accepted)
+            {
+                return;
+            }
+
             GameplayTagRenameResult? rename = null;
-            if (Execute(() => rename = _controller.RenameSubtree(
-                    selection.SourceId,
-                    selection.CanonicalPath,
-                    result.Value)))
+            if (
+                Execute(() =>
+                    rename = _controller.RenameSubtree(selection.SourceId, selection.CanonicalPath, result.Value)
+                )
+            )
             {
                 GameplayTagEditDialog.ShowShadowedRenameWarning(rename!);
             }
@@ -599,16 +690,11 @@ namespace Bun3.Gameplay.Editor.Tags
             ApplyComment(new GameplayTagTreeSelectionKey("game", path), result);
         }
 
-        private void ApplyComment(
-            GameplayTagTreeSelectionKey selection,
-            GameplayTagTextEditResult result)
+        private void ApplyComment(GameplayTagTreeSelectionKey selection, GameplayTagTextEditResult result)
         {
             if (result.Accepted)
             {
-                Execute(() => _controller.SetComment(
-                    selection.SourceId,
-                    selection.CanonicalPath,
-                    result.Value));
+                Execute(() => _controller.SetComment(selection.SourceId, selection.CanonicalPath, result.Value));
             }
         }
 
@@ -618,12 +704,15 @@ namespace Bun3.Gameplay.Editor.Tags
             TryDeleteSelected(
                 selection,
                 result,
-                () => EditorUtility.DisplayDialog(
-                    "Delete Gameplay Tag",
-                    "Delete the exact declaration '" + selection.CanonicalPath + "'?",
-                    "Delete Tag",
-                    "Cancel"),
-                GameplayTagReferenceResultsWindow.Show);
+                () =>
+                    EditorUtility.DisplayDialog(
+                        "Delete Gameplay Tag",
+                        "Delete the exact declaration '" + selection.CanonicalPath + "'?",
+                        "Delete Tag",
+                        "Cancel"
+                    ),
+                GameplayTagReferenceResultsWindow.Show
+            );
         }
 
         /// <summary>Deletes the exact source declaration only with complete no-reference evidence and confirmation.</summary>
@@ -631,10 +720,19 @@ namespace Bun3.Gameplay.Editor.Tags
             GameplayTagTreeSelectionKey selection,
             GameplayTagReferenceSearchResult result,
             Func<bool> confirmDelete,
-            Action<GameplayTagReferenceSearchResult> showResults)
+            Action<GameplayTagReferenceSearchResult> showResults
+        )
         {
-            if (confirmDelete is null) throw new ArgumentNullException(nameof(confirmDelete));
-            if (showResults is null) throw new ArgumentNullException(nameof(showResults));
+            if (confirmDelete is null)
+            {
+                throw new ArgumentNullException(nameof(confirmDelete));
+            }
+
+            if (showResults is null)
+            {
+                throw new ArgumentNullException(nameof(showResults));
+            }
+
             if (!result.IsComplete || result.Matches.Count > 0)
             {
                 showResults(result);
@@ -642,78 +740,94 @@ namespace Bun3.Gameplay.Editor.Tags
             }
 
             return confirmDelete()
-                && Execute(() => _controller.DeleteExact(
-                    selection.SourceId,
-                    selection.CanonicalPath));
+                && Execute(() => _controller.DeleteExact(selection.SourceId, selection.CanonicalPath));
         }
 
         internal static bool ConfirmDelete(
             bool hasDescendants,
-            Func<string, string, string, string, bool> displayDialog)
+            Func<string, string, string, string, bool> displayDialog
+        )
         {
-            if (displayDialog is null) throw new ArgumentNullException(nameof(displayDialog));
+            if (displayDialog is null)
+            {
+                throw new ArgumentNullException(nameof(displayDialog));
+            }
 
             return hasDescendants
                 ? displayDialog(
                     "Delete Gameplay Tag Subtree",
                     "The selected tag has descendants. Delete the full subtree?",
                     "Delete Subtree",
-                    "Cancel")
-                : displayDialog(
-                    "Delete Gameplay Tag",
-                    "Delete the selected gameplay tag?",
-                    "Delete Tag",
-                    "Cancel");
+                    "Cancel"
+                )
+                : displayDialog("Delete Gameplay Tag", "Delete the selected gameplay tag?", "Delete Tag", "Cancel");
         }
 
-        internal static UnsavedChangesDecision MapUnsavedChangesDialogResult(int result) => result switch
-        {
-            0 => UnsavedChangesDecision.Save,
-            1 => UnsavedChangesDecision.Cancel,
-            2 => UnsavedChangesDecision.Discard,
-            _ => throw new ArgumentOutOfRangeException(nameof(result))
-        };
+        internal static UnsavedChangesDecision MapUnsavedChangesDialogResult(int result) =>
+            result switch
+            {
+                0 => UnsavedChangesDecision.Save,
+                1 => UnsavedChangesDecision.Cancel,
+                2 => UnsavedChangesDecision.Discard,
+                _ => throw new ArgumentOutOfRangeException(nameof(result)),
+            };
 
-        internal static bool TryResolveUnsavedChanges(
-            UnsavedChangesDecision decision, Func<bool> save)
+        internal static bool TryResolveUnsavedChanges(UnsavedChangesDecision decision, Func<bool> save)
         {
-            if (save is null) throw new ArgumentNullException(nameof(save));
+            if (save is null)
+            {
+                throw new ArgumentNullException(nameof(save));
+            }
+
             return decision switch
             {
                 UnsavedChangesDecision.Save => save(),
                 UnsavedChangesDecision.Discard => true,
                 UnsavedChangesDecision.Cancel => false,
-                _ => throw new ArgumentOutOfRangeException(nameof(decision))
+                _ => throw new ArgumentOutOfRangeException(nameof(decision)),
             };
         }
 
         private bool TryPrepareForCatalogReplacement(string title)
         {
-            if (!_controller.IsDirty) return true;
+            if (!_controller.IsDirty)
+            {
+                return true;
+            }
+
             var result = EditorUtility.DisplayDialogComplex(
                 title,
                 "Save changes to the current gameplay tag catalog?",
-                "Save", "Cancel", "Discard");
-            return TryResolveUnsavedChanges(
-                MapUnsavedChangesDialogResult(result),
-                () => Execute(_controller.Save));
+                "Save",
+                "Cancel",
+                "Discard"
+            );
+            return TryResolveUnsavedChanges(MapUnsavedChangesDialogResult(result), () => Execute(_controller.Save));
         }
 
         private void BeforeAssemblyReload()
         {
-            if (!_controller.IsDirty) return;
+            if (!_controller.IsDirty)
+            {
+                return;
+            }
+
             var save = EditorUtility.DisplayDialog(
                 "Reload Scripts",
                 "Save changes to the current gameplay tag catalog before scripts reload?",
-                "Save", "Discard");
-            HandleBeforeAssemblyReload(save
-                ? UnsavedChangesDecision.Save
-                : UnsavedChangesDecision.Discard);
+                "Save",
+                "Discard"
+            );
+            HandleBeforeAssemblyReload(save ? UnsavedChangesDecision.Save : UnsavedChangesDecision.Discard);
         }
 
         internal void HandleBeforeAssemblyReload(UnsavedChangesDecision decision)
         {
-            if (!_controller.IsDirty) return;
+            if (!_controller.IsDirty)
+            {
+                return;
+            }
+
             if (decision == UnsavedChangesDecision.Save)
             {
                 _ = Execute(_controller.Save);
@@ -721,7 +835,10 @@ namespace Bun3.Gameplay.Editor.Tags
             }
 
             if (decision != UnsavedChangesDecision.Discard)
+            {
                 throw new ArgumentException("Assembly reload cannot be cancelled.", nameof(decision));
+            }
+
             _controller.DiscardChanges();
             SynchronizeUnsavedChanges();
         }
@@ -744,9 +861,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void RefreshWorkspaceOnEditorUpdate()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode
+            if (
+                EditorApplication.isPlayingOrWillChangePlaymode
                 || EditorApplication.isCompiling
-                || EditorApplication.timeSinceStartup < _nextWorkspaceRefresh)
+                || EditorApplication.timeSinceStartup < _nextWorkspaceRefresh
+            )
             {
                 return;
             }
@@ -754,7 +873,11 @@ namespace Bun3.Gameplay.Editor.Tags
             _nextWorkspaceRefresh = EditorApplication.timeSinceStartup + 0.75d;
             try
             {
-                if (!_controller.RefreshWorkspace()) return;
+                if (!_controller.RefreshWorkspace())
+                {
+                    return;
+                }
+
                 ReloadTree();
                 SynchronizeUnsavedChanges();
                 Repaint();
@@ -766,14 +889,10 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         private void ShowValidationError(Exception error) =>
-            (_showValidationError ?? GameplayTagValidationWindow.Show)(
-                _controller.GameSourcePath,
-                error);
+            (_showValidationError ?? GameplayTagValidationWindow.Show)(_controller.GameSourcePath, error);
 
         private void ShowConfigureWarning(Exception error) =>
-            (_showConfigureWarning ?? GameplayTagDiagnosticsPanel.ShowWarning)(
-                ConfigureCatalogTitle,
-                error.Message);
+            (_showConfigureWarning ?? GameplayTagDiagnosticsPanel.ShowWarning)(ConfigureCatalogTitle, error.Message);
 
         private void ReloadTree()
         {
@@ -792,9 +911,9 @@ namespace Bun3.Gameplay.Editor.Tags
                 : new GameplayTagTreeModel(_controller.Workspace.Snapshot);
             _redirectRows = GameplayTagRedirectMaintenance.CreateRows(_model.Snapshot);
             _treeView.SetRows(_model.Filter(_search), _search.Length > 0);
-            _treeView.SynchronizeSelection(new GameplayTagTreeSelectionKey(
-                _controller.SelectedSourceId,
-                _controller.SelectedPath));
+            _treeView.SynchronizeSelection(
+                new GameplayTagTreeSelectionKey(_controller.SelectedSourceId, _controller.SelectedPath)
+            );
         }
 
         private void SelectTag(GameplayTagTreeSelectionKey selection)
@@ -805,7 +924,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private string FindComment(GameplayTagTreeSelectionKey selection)
         {
-            if (_model is null) return string.Empty;
+            if (_model is null)
+            {
+                return string.Empty;
+            }
+
             var rows = _model.Filter(string.Empty);
             for (var index = 0; index < rows.Count; index++)
             {
@@ -818,12 +941,14 @@ namespace Bun3.Gameplay.Editor.Tags
             return string.Empty;
         }
 
-        private static bool HasEditableRedirects(
-            IReadOnlyList<GameplayTagRedirectRowModel> redirects)
+        private static bool HasEditableRedirects(IReadOnlyList<GameplayTagRedirectRowModel> redirects)
         {
             for (var index = 0; index < redirects.Count; index++)
             {
-                if (!redirects[index].IsReadOnly) return true;
+                if (!redirects[index].IsReadOnly)
+                {
+                    return true;
+                }
             }
 
             return false;

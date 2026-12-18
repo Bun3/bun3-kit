@@ -14,13 +14,22 @@ namespace Bun3.Server.Abstractions
         /// Process-unique connection identifier (monotonically increasing). Used for log
         /// correlation and registry keys. Not an account/player ID; a reconnect gets a new value.
         /// </summary>
-        long Id { get; }
+        long Id
+        {
+            get;
+        }
 
         /// <summary>Transport-specific remote address; "IP:port" for TCP, SteamID string for Steam.</summary>
-        string? RemoteAddress { get; }
+        string? RemoteAddress
+        {
+            get;
+        }
 
         /// <summary>Whether the connection is still open.</summary>
-        bool IsOpen { get; }
+        bool IsOpen
+        {
+            get;
+        }
 
         /// <summary>
         /// Sends one packet. Calling on a closed connection is a no-op (never throws).

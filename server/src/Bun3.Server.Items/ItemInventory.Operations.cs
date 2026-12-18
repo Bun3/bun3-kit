@@ -28,10 +28,25 @@ namespace Bun3.Server.Items
                 Amount = amount;
             }
 
-            internal TxOpKind Kind { get; }
-            internal ItemId Item { get; }
-            internal long InstanceId { get; }
-            internal BigNum Amount { get; }
+            internal TxOpKind Kind
+            {
+                get;
+            }
+
+            internal ItemId Item
+            {
+                get;
+            }
+
+            internal long InstanceId
+            {
+                get;
+            }
+
+            internal BigNum Amount
+            {
+                get;
+            }
         }
 
         /// <summary>
@@ -50,7 +65,9 @@ namespace Bun3.Server.Items
         {
             if (token != _txToken)
             {
-                throw new InvalidOperationException("Stale transaction builder — only the builder from the latest BeginTransaction is valid.");
+                throw new InvalidOperationException(
+                    "Stale transaction builder — only the builder from the latest BeginTransaction is valid."
+                );
             }
 
             _txOps.Add(op);
@@ -60,10 +77,12 @@ namespace Bun3.Server.Items
         {
             if (token != _txToken)
             {
-                throw new InvalidOperationException("Stale transaction builder — only the builder from the latest BeginTransaction is valid.");
+                throw new InvalidOperationException(
+                    "Stale transaction builder — only the builder from the latest BeginTransaction is valid."
+                );
             }
 
-            _txToken++;   // Invalidate the builder after commit.
+            _txToken++; // Invalidate the builder after commit.
             var hadOperations = _txOps.Count != 0;
             var error = CommitOps(_txOps, out failedIndex, created, deferNotifications: true);
             _txOps.Clear();
@@ -71,6 +90,7 @@ namespace Bun3.Server.Items
             {
                 FinishOperationNotifications();
             }
+
             return error;
         }
 
@@ -96,7 +116,8 @@ namespace Bun3.Server.Items
             ItemId item,
             BigNum amount,
             out BigNum granted,
-            List<ItemInstance<TState>>? created = null)
+            List<ItemInstance<TState>>? created = null
+        )
         {
             granted = BigNum.Zero;
             if (!_catalog.Contains(item))
@@ -129,7 +150,7 @@ namespace Bun3.Server.Items
                 var room = (BigNum)maxCount - GetQuantity(item);
                 if (room.Sign <= 0)
                 {
-                    return InventoryError.None;   // Full — zero-grant success.
+                    return InventoryError.None; // Full — zero-grant success.
                 }
 
                 if (clamp.CompareTo(room) > 0)
@@ -262,15 +283,18 @@ namespace Bun3.Server.Items
         public InventoryError TryApply(
             ReadOnlySpan<ItemDelta> deltas,
             out int failedIndex,
-            List<ItemInstance<TState>>? created = null)
+            List<ItemInstance<TState>>? created = null
+        )
         {
             _applyOps.Clear();
             for (var i = 0; i < deltas.Length; i++)
             {
                 var delta = deltas[i];
-                _applyOps.Add(delta.Amount.Sign >= 0
-                    ? new TxOp(TxOpKind.Add, delta.Item, 0, delta.Amount)
-                    : new TxOp(TxOpKind.RemoveByItem, delta.Item, 0, -delta.Amount));
+                _applyOps.Add(
+                    delta.Amount.Sign >= 0
+                        ? new TxOp(TxOpKind.Add, delta.Item, 0, delta.Amount)
+                        : new TxOp(TxOpKind.RemoveByItem, delta.Item, 0, -delta.Amount)
+                );
             }
 
             return CommitOps(_applyOps, out failedIndex, created);
@@ -283,7 +307,12 @@ namespace Bun3.Server.Items
         /// The id issuer and state factory are called only after validation passes; on success
         /// onDirty fires once per batch.
         /// </summary>
-        private InventoryError CommitOps(List<TxOp> ops, out int failedIndex, List<ItemInstance<TState>>? created, bool deferNotifications = false)
+        private InventoryError CommitOps(
+            List<TxOp> ops,
+            out int failedIndex,
+            List<ItemInstance<TState>>? created,
+            bool deferNotifications = false
+        )
         {
             failedIndex = -1;
             if (ops.Count == 0)
@@ -353,119 +382,119 @@ namespace Bun3.Server.Items
             {
                 case TxOpKind.Add:
                 case TxOpKind.RemoveByItem:
-                {
-                    if (!_catalog.Contains(op.Item))
                     {
-                        return InventoryError.UnknownItem;
-                    }
+                        if (!_catalog.Contains(op.Item))
+                        {
+                            return InventoryError.UnknownItem;
+                        }
 
-                    if (op.Amount.Sign <= 0)
-                    {
-                        return InventoryError.InvalidAmount;
-                    }
-
-                    if (_catalog.IsUnstackable(op.Item))
-                    {
-                        if (!TryToInstanceCount(op.Amount, out _))
+                        if (op.Amount.Sign <= 0)
                         {
                             return InventoryError.InvalidAmount;
                         }
-                    }
-                    else if (_catalog.GetRegenPeriodTicks(op.Item) > 0 && op.Amount.Exponent < 0)
-                    {
-                        return InventoryError.InvalidAmount;   // Regen definitions allow integer amounts only — settlement arithmetic depends on it.
-                    }
 
-                    var net = NetIndexOf(op.Item);
-                    if (op.Kind == TxOpKind.Add)
-                    {
-                        if (!TryAddQuantity(_txNetTotal[net], op.Amount, out var total))
+                        if (_catalog.IsUnstackable(op.Item))
                         {
-                            return InventoryError.ExceedsMaxCount;
-                        }
-
-                        var maxCount = _catalog.GetMaxCount(op.Item);
-                        if (maxCount != long.MaxValue && total.CompareTo(maxCount) > 0)
-                        {
-                            return InventoryError.ExceedsMaxCount;
-                        }
-
-                        _txNetTotal[net] = total;
-                        _txNetPool[net] += op.Amount;   // Newly granted amounts carry no locks — available.
-                        return InventoryError.None;
-                    }
-
-                    if (_txNetPool[net].CompareTo(op.Amount) < 0)
-                    {
-                        return InventoryError.Insufficient;
-                    }
-
-                    _txNetPool[net] -= op.Amount;
-                    _txNetTotal[net] -= op.Amount;
-                    return InventoryError.None;
-                }
-
-                default:
-                {
-                    if (!_instances.TryGetValue(op.InstanceId, out var target))
-                    {
-                        return InventoryError.UnknownInstance;
-                    }
-
-                    if (op.Kind == TxOpKind.RemoveInstanceAmount && op.Amount.Sign <= 0)
-                    {
-                        return InventoryError.InvalidAmount;
-                    }
-
-                    if ((target.Flags & _removeBlockingFlags) != 0)
-                    {
-                        return InventoryError.Locked;
-                    }
-
-                    if (_catalog.IsUnstackable(target.Item))
-                    {
-                        if (op.Kind == TxOpKind.RemoveInstanceAmount)
-                        {
-                            var comparison = op.Amount.CompareTo(BigNum.One);
-                            if (comparison > 0)
-                            {
-                                return InventoryError.Insufficient;
-                            }
-
-                            if (comparison < 0)
+                            if (!TryToInstanceCount(op.Amount, out _))
                             {
                                 return InventoryError.InvalidAmount;
                             }
                         }
-
-                        for (var i = 0; i < _txConsumedTargets.Count; i++)
+                        else if (_catalog.GetRegenPeriodTicks(op.Item) > 0 && op.Amount.Exponent < 0)
                         {
-                            if (_txConsumedTargets[i] == op.InstanceId)
-                            {
-                                return InventoryError.Insufficient;   // Same instance targeted twice.
-                            }
+                            return InventoryError.InvalidAmount; // Regen definitions allow integer amounts only — settlement arithmetic depends on it.
                         }
 
-                        _txConsumedTargets.Add(op.InstanceId);
-                        var netUnstackable = NetIndexOf(target.Item);
-                        _txNetTotal[netUnstackable] -= BigNum.One;   // Pool already excluded globally.
-                        resolved = BigNum.One;
+                        var net = NetIndexOf(op.Item);
+                        if (op.Kind == TxOpKind.Add)
+                        {
+                            if (!TryAddQuantity(_txNetTotal[net], op.Amount, out var total))
+                            {
+                                return InventoryError.ExceedsMaxCount;
+                            }
+
+                            var maxCount = _catalog.GetMaxCount(op.Item);
+                            if (maxCount != long.MaxValue && total.CompareTo(maxCount) > 0)
+                            {
+                                return InventoryError.ExceedsMaxCount;
+                            }
+
+                            _txNetTotal[net] = total;
+                            _txNetPool[net] += op.Amount; // Newly granted amounts carry no locks — available.
+                            return InventoryError.None;
+                        }
+
+                        if (_txNetPool[net].CompareTo(op.Amount) < 0)
+                        {
+                            return InventoryError.Insufficient;
+                        }
+
+                        _txNetPool[net] -= op.Amount;
+                        _txNetTotal[net] -= op.Amount;
                         return InventoryError.None;
                     }
 
-                    // Targeted stack singleton — settles against the same pool as definition-level consumes.
-                    var netSingleton = NetIndexOf(target.Item);
-                    var amount = op.Kind == TxOpKind.RemoveInstanceAll ? _txNetPool[netSingleton] : op.Amount;
-                    if (amount.Sign <= 0 || _txNetPool[netSingleton].CompareTo(amount) < 0)
+                default:
                     {
-                        return InventoryError.Insufficient;
-                    }
+                        if (!_instances.TryGetValue(op.InstanceId, out var target))
+                        {
+                            return InventoryError.UnknownInstance;
+                        }
 
-                    _txNetPool[netSingleton] -= amount;
-                    _txNetTotal[netSingleton] -= amount;
-                    resolved = amount;
-                    return InventoryError.None;
-                }
+                        if (op.Kind == TxOpKind.RemoveInstanceAmount && op.Amount.Sign <= 0)
+                        {
+                            return InventoryError.InvalidAmount;
+                        }
+
+                        if ((target.Flags & _removeBlockingFlags) != 0)
+                        {
+                            return InventoryError.Locked;
+                        }
+
+                        if (_catalog.IsUnstackable(target.Item))
+                        {
+                            if (op.Kind == TxOpKind.RemoveInstanceAmount)
+                            {
+                                var comparison = op.Amount.CompareTo(BigNum.One);
+                                if (comparison > 0)
+                                {
+                                    return InventoryError.Insufficient;
+                                }
+
+                                if (comparison < 0)
+                                {
+                                    return InventoryError.InvalidAmount;
+                                }
+                            }
+
+                            for (var i = 0; i < _txConsumedTargets.Count; i++)
+                            {
+                                if (_txConsumedTargets[i] == op.InstanceId)
+                                {
+                                    return InventoryError.Insufficient; // Same instance targeted twice.
+                                }
+                            }
+
+                            _txConsumedTargets.Add(op.InstanceId);
+                            var netUnstackable = NetIndexOf(target.Item);
+                            _txNetTotal[netUnstackable] -= BigNum.One; // Pool already excluded globally.
+                            resolved = BigNum.One;
+                            return InventoryError.None;
+                        }
+
+                        // Targeted stack singleton — settles against the same pool as definition-level consumes.
+                        var netSingleton = NetIndexOf(target.Item);
+                        var amount = op.Kind == TxOpKind.RemoveInstanceAll ? _txNetPool[netSingleton] : op.Amount;
+                        if (amount.Sign <= 0 || _txNetPool[netSingleton].CompareTo(amount) < 0)
+                        {
+                            return InventoryError.Insufficient;
+                        }
+
+                        _txNetPool[netSingleton] -= amount;
+                        _txNetTotal[netSingleton] -= amount;
+                        resolved = amount;
+                        return InventoryError.None;
+                    }
             }
         }
 
@@ -484,23 +513,23 @@ namespace Bun3.Server.Items
                     return;
 
                 default:
-                {
-                    var target = _instances[op.InstanceId];
-                    var item = target.Item;
-                    if (target.Quantity.CompareTo(resolved) == 0)
                     {
-                        RemoveInstance(target);
-                    }
-                    else
-                    {
-                        Capture(target);
-                        target.Quantity -= resolved;
-                        MarkChangedNoNotify(target);
-                    }
+                        var target = _instances[op.InstanceId];
+                        var item = target.Item;
+                        if (target.Quantity.CompareTo(resolved) == 0)
+                        {
+                            RemoveInstance(target);
+                        }
+                        else
+                        {
+                            Capture(target);
+                            target.Quantity -= resolved;
+                            MarkChangedNoNotify(target);
+                        }
 
-                    RecordApplied(item, -resolved);
-                    return;
-                }
+                        RecordApplied(item, -resolved);
+                        return;
+                    }
             }
         }
 
@@ -524,7 +553,7 @@ namespace Bun3.Server.Items
         {
             if (_catalog.IsUnstackable(item))
             {
-                TryToInstanceCount(amount, out var count);   // Passed validation — cannot fail.
+                TryToInstanceCount(amount, out var count); // Passed validation — cannot fail.
                 for (var i = 0; i < count; i++)
                 {
                     var instance = CreateInstance(item, BigNum.One);
@@ -566,7 +595,7 @@ namespace Bun3.Server.Items
             }
 
             // Unstackable — collect count instances that are neither locked nor batch-targeted, then remove.
-            TryToInstanceCount(amount, out var count);   // Passed validation — cannot fail.
+            TryToInstanceCount(amount, out var count); // Passed validation — cannot fail.
             _removeScratch.Clear();
             var held = GetHeld(item);
             if (held != null)
@@ -647,7 +676,14 @@ namespace Bun3.Server.Items
         private ItemInstance<TState> CreateInstance(ItemId item, BigNum quantity)
         {
             var instance = new ItemInstance<TState>(
-                this, _instanceIdIssuer(), item, quantity, 0, 0, _stateFactory(item))
+                this,
+                _instanceIdIssuer(),
+                item,
+                quantity,
+                0,
+                0,
+                _stateFactory(item)
+            )
             {
                 IsNew = true,
             };
@@ -655,8 +691,9 @@ namespace Bun3.Server.Items
             {
                 throw new InvalidOperationException("The instance id issuer returned an existing id.");
             }
+
             instance.InitializeStateTracking();
-            Capture(instance);   // Before the first container mutation — snapshots the membership.
+            Capture(instance); // Before the first container mutation — snapshots the membership.
             _instances.Add(instance.InstanceId, instance);
             Index(instance);
             return instance;

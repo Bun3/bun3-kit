@@ -62,8 +62,11 @@ namespace Bun3.Unity.Audio.Tests
             }
             finally
             {
-                Object.DestroyImmediate(def); Object.DestroyImmediate(spatial); Object.DestroyImmediate(routing);
-                Object.DestroyImmediate(attenuation); Object.DestroyImmediate(blend);
+                Object.DestroyImmediate(def);
+                Object.DestroyImmediate(spatial);
+                Object.DestroyImmediate(routing);
+                Object.DestroyImmediate(attenuation);
+                Object.DestroyImmediate(blend);
             }
         }
 
@@ -88,7 +91,11 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(def.EffectivePitch.Min, Is.EqualTo(0.5f));
                 Assert.That(def.EffectiveLoop, Is.True);
             }
-            finally { Object.DestroyImmediate(def); Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(def);
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [Test]
@@ -115,7 +122,9 @@ namespace Bun3.Unity.Audio.Tests
             }
             finally
             {
-                Object.DestroyImmediate(first); Object.DestroyImmediate(second); Object.DestroyImmediate(profile);
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+                Object.DestroyImmediate(profile);
             }
         }
 
@@ -140,7 +149,11 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(def.EffectiveCooldown, Is.EqualTo(5f));
                 Assert.That(def.EffectivePriority, Is.EqualTo(255));
             }
-            finally { Object.DestroyImmediate(def); Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(def);
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [Test]
@@ -160,7 +173,11 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(table.Slots[slot].Pitch, Is.EqualTo(1.5f));
                 Assert.That(table.Slots[slot].Loop, Is.True);
             }
-            finally { Object.DestroyImmediate(def); Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(def);
+                Object.DestroyImmediate(profile);
+            }
         }
     }
 }

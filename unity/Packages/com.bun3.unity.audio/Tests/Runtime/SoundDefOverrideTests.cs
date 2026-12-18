@@ -1,7 +1,7 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.Audio.Tests
 {
@@ -100,7 +100,10 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(def.EffectiveVolume.Min, Is.EqualTo(0.7f));
                 Assert.That(def.EffectivePitch.Min, Is.EqualTo(2f));
             }
-            finally { Object.DestroyImmediate(other); }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
         }
 
         [Test]
@@ -119,23 +122,39 @@ namespace Bun3.Unity.Audio.Tests
             def.ConcurrencyProfile = concurrency;
             def.SpatialProfile = spatial;
             def.Overrides = SoundDefField.Volume | SoundDefField.Priority | SoundDefField.Acoustics;
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
                 UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
             TestDelegate read = () =>
             {
                 float sum = 0f;
                 object sink = null;
                 for (int i = 0; i < 1000; i++)
                 {
-                    sum += def.EffectiveVolume.Min + def.EffectivePitch.Min + def.EffectiveCooldown
-                        + def.EffectiveOcclusionVolumeAtFull + def.EffectiveAcoustics.MaxDistance
-                        + def.EffectiveMaxInstances + def.EffectivePriority + (int)def.EffectiveSpatial;
-                    if (def.EffectiveLoop || def.EffectiveOcclusion) sum += 1f;
+                    sum +=
+                        def.EffectiveVolume.Min
+                        + def.EffectivePitch.Min
+                        + def.EffectiveCooldown
+                        + def.EffectiveOcclusionVolumeAtFull
+                        + def.EffectiveAcoustics.MaxDistance
+                        + def.EffectiveMaxInstances
+                        + def.EffectivePriority
+                        + (int)def.EffectiveSpatial;
+                    if (def.EffectiveLoop || def.EffectiveOcclusion)
+                    {
+                        sum += 1f;
+                    }
+
                     sink = def.EffectiveMixerGroup;
                     sink = def.EffectiveVolumeGroup;
                 }
-                if (sum == float.NaN && sink != null) throw new System.InvalidOperationException();
+
+                if (sum == float.NaN && sink != null)
+                {
+                    throw new System.InvalidOperationException();
+                }
             };
             read();
             Assert.That(read, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());

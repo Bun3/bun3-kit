@@ -10,13 +10,22 @@ namespace Bun3.Gameplay.Editor.Tags
         private readonly byte[] _expectedFingerprint;
 
         /// <summary>Path of the published <c>GameplayTags.catalog</c> artifact.</summary>
-        public string ArtifactPath { get; }
+        public string ArtifactPath
+        {
+            get;
+        }
 
         /// <summary>Catalog ID the artifact must have.</summary>
-        public string CatalogId { get; }
+        public string CatalogId
+        {
+            get;
+        }
 
         /// <summary>Catalog version the artifact must have.</summary>
-        public string CatalogVersion { get; }
+        public string CatalogVersion
+        {
+            get;
+        }
 
         /// <summary>32-byte semantic fingerprint pinned by build metadata.</summary>
         public ReadOnlySpan<byte> ExpectedFingerprint => _expectedFingerprint;
@@ -31,7 +40,8 @@ namespace Bun3.Gameplay.Editor.Tags
             string artifactPath,
             string catalogId,
             string catalogVersion,
-            ReadOnlySpan<byte> expectedFingerprint)
+            ReadOnlySpan<byte> expectedFingerprint
+        )
         {
             ArtifactPath = RequireText(artifactPath, nameof(artifactPath), "Artifact path");
             CatalogId = RequireText(catalogId, nameof(catalogId), "Catalog ID");
@@ -40,14 +50,16 @@ namespace Bun3.Gameplay.Editor.Tags
             {
                 throw new ArgumentException(
                     "The reserved development catalog version cannot be used in a published build.",
-                    nameof(catalogVersion));
+                    nameof(catalogVersion)
+                );
             }
 
             if (expectedFingerprint.Length != 32)
             {
                 throw new ArgumentException(
                     "The publish fingerprint must be exactly 32 bytes.",
-                    nameof(expectedFingerprint));
+                    nameof(expectedFingerprint)
+                );
             }
 
             _expectedFingerprint = expectedFingerprint.ToArray();

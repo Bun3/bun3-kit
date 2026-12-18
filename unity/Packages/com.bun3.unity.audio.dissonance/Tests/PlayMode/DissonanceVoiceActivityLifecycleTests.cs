@@ -15,7 +15,9 @@ namespace Bun3.Unity.Audio.Dissonance.Tests.PlayMode
         [UnityTest]
         public IEnumerator ActualSdkSubscriptionIsRemovedAndPlaybackMuteDoesNotSuppressActivity()
         {
-            var type = Type.GetType("Bun3.Unity.Audio.Dissonance.DissonanceVoiceActivityScope, Bun3.Unity.Audio.Dissonance");
+            var type = Type.GetType(
+                "Bun3.Unity.Audio.Dissonance.DissonanceVoiceActivityScope, Bun3.Unity.Audio.Dissonance"
+            );
             Assert.That(type, Is.Not.Null, "The VAD scope must subscribe to the installed SDK.");
             var go = new GameObject("VAD subscription test");
             go.SetActive(false);
@@ -24,11 +26,20 @@ namespace Bun3.Unity.Audio.Dissonance.Tests.PlayMode
             try
             {
                 var comms = go.AddComponent<DissonanceComms>();
-                var capture = typeof(DissonanceComms).GetField("_capture", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(comms);
-                var listeners = (List<IVoiceActivationListener>)capture.GetType()
-                    .GetField("_activationListeners", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(capture);
+                var capture = typeof(DissonanceComms)
+                    .GetField("_capture", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(comms);
+                var listeners =
+                    (List<IVoiceActivationListener>)
+                        capture
+                            .GetType()
+                            .GetField("_activationListeners", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .GetValue(capture);
                 var originalCount = listeners.Count;
-                scope = (IDisposable)Activator.CreateInstance(type, new object[] { comms });
+                scope = (IDisposable)Activator.CreateInstance(type, new object[]
+                {
+                    comms
+                });
                 Assert.That(listeners.Count, Is.EqualTo(originalCount + 1));
                 var listener = listeners[listeners.Count - 1];
                 AudioListener.volume = 0;

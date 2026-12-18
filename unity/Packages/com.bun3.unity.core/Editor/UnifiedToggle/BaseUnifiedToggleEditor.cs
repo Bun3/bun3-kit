@@ -52,8 +52,10 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             {
                 // Reject assignments that would create a non-ancestor link. The same Transform
                 // (self) is also rejected — see BaseUnifiedToggle.IsStrictAncestor.
-                if (newGroupObj is UnifiedToggleGroup attempt
-                    && !BaseUnifiedToggle.IsStrictAncestor(attempt.transform, m_Toggle.transform))
+                if (
+                    newGroupObj is UnifiedToggleGroup attempt
+                    && !BaseUnifiedToggle.IsStrictAncestor(attempt.transform, m_Toggle.transform)
+                )
                 {
                     UnifiedToggleDialog.ShowAuthorGroupAssignmentRefused(m_Toggle.name, attempt.name);
                     _authorGroup.objectReferenceValue = prevGroup;
@@ -61,10 +63,14 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
                 else
                 {
                     if (prevGroup is UnifiedToggleGroup oldGroup)
+                    {
                         oldGroup.Unregister((BaseUnifiedToggle)target);
+                    }
 
                     if (newGroupObj is UnifiedToggleGroup newGroup)
+                    {
                         newGroup.Register((BaseUnifiedToggle)target);
+                    }
 
                     _invalidHierarchyDialogShown = false;
                 }
@@ -72,8 +78,10 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
 
             // Safety net for invalid states reached via other paths (scripts, prefab edits).
             // Shown once per editor lifetime to avoid spamming the popup every repaint.
-            if (_authorGroup.objectReferenceValue is UnifiedToggleGroup current
-                && !BaseUnifiedToggle.IsStrictAncestor(current.transform, m_Toggle.transform))
+            if (
+                _authorGroup.objectReferenceValue is UnifiedToggleGroup current
+                && !BaseUnifiedToggle.IsStrictAncestor(current.transform, m_Toggle.transform)
+            )
             {
                 if (!_invalidHierarchyDialogShown)
                 {
@@ -99,9 +107,9 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             {
                 _missingAuthorGroupDialogShown = false;
             }
-            
+
             EditorGUI.BeginChangeCheck();
-            
+
             EditorGUILayout.PropertyField(_options, true);
 
             var newSignature = ComputeOptionsSignature(_options);
@@ -110,7 +118,7 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             if (EditorGUI.EndChangeCheck() || optionsStructureChanged)
             {
                 _prevSignature = newSignature;
-                
+
                 OnOptionChanged();
 
                 serializedObject.ApplyModifiedProperties();
@@ -124,14 +132,21 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
                 }
 
                 if (!Application.isPlaying)
+                {
                     EditorSceneManager.MarkSceneDirty(m_Toggle.gameObject.scene);
+                }
 
                 Repaint();
             }
 
             serializedObject.ApplyModifiedProperties();
 
-            DrawPropertiesExcluding(serializedObject, BaseUnifiedToggle.PropertyNameAuthorGroup, "_options", "m_Script");
+            DrawPropertiesExcluding(
+                serializedObject,
+                BaseUnifiedToggle.PropertyNameAuthorGroup,
+                "_options",
+                "m_Script"
+            );
         }
 
         protected virtual void OnOptionChanged()
@@ -145,7 +160,9 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
         private static string ComputeOptionsSignature(SerializedProperty optionsProperty)
         {
             if (optionsProperty == null || !optionsProperty.isArray)
+            {
                 return string.Empty;
+            }
 
             var sb = new StringBuilder();
             sb.Append(optionsProperty.arraySize);
@@ -154,6 +171,7 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
                 var elem = optionsProperty.GetArrayElementAtIndex(i);
                 sb.Append('|').Append(elem.managedReferenceFullTypename);
             }
+
             return sb.ToString();
         }
     }

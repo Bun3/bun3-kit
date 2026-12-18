@@ -38,13 +38,21 @@ namespace Bun3.Gameplay.Effects
 
         private void RaiseEffectEvent(in EffectLifecycleEvent evt)
         {
-            if (_effectEventCount == _effectEvents.Length) Array.Resize(ref _effectEvents, _effectEvents.Length * 2);
+            if (_effectEventCount == _effectEvents.Length)
+            {
+                Array.Resize(ref _effectEvents, _effectEvents.Length * 2);
+            }
+
             _effectEvents[_effectEventCount++] = evt;
         }
 
         private void RaiseGameplayEvent(in GameplayEvent evt)
         {
-            if (_gameplayEventCount == _gameplayEvents.Length) Array.Resize(ref _gameplayEvents, _gameplayEvents.Length * 2);
+            if (_gameplayEventCount == _gameplayEvents.Length)
+            {
+                Array.Resize(ref _gameplayEvents, _gameplayEvents.Length * 2);
+            }
+
             _gameplayEvents[_gameplayEventCount++] = evt;
             DispatchEvent(evt.Target, ChainListen.AsTarget, in evt);
             DispatchEvent(evt.Source, ChainListen.AsSource, in evt);

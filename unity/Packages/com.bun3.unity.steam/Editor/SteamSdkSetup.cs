@@ -23,9 +23,11 @@ namespace Bun3.Unity.Steam.Editor
         {
             bool installed = IsSteamworksInstalled();
             Apply(installed);
-            Debug.Log(installed
-                ? "Bun3 Steam adapters enabled on Standalone."
-                : "Steamworks.NET was not found; Bun3 Steam adapters are disabled on Standalone. Let the SDK finish compiling before synchronizing.");
+            Debug.Log(
+                installed
+                    ? "Bun3 Steam adapters enabled on Standalone."
+                    : "Steamworks.NET was not found; Bun3 Steam adapters are disabled on Standalone. Let the SDK finish compiling before synchronizing."
+            );
         }
 
         /// <summary>Removes <see cref="Symbol"/> from Standalone before Steamworks.NET is removed.</summary>
@@ -38,10 +40,21 @@ namespace Bun3.Unity.Steam.Editor
 
         internal static string[] WithSymbol(string[] current, bool enabled)
         {
-            if (enabled == (Array.IndexOf(current, Symbol) >= 0)) return current;
+            if (enabled == (Array.IndexOf(current, Symbol) >= 0))
+            {
+                return current;
+            }
+
             var updated = new List<string>(current);
-            if (enabled) updated.Add(Symbol);
-            else updated.RemoveAll(symbol => symbol == Symbol);
+            if (enabled)
+            {
+                updated.Add(Symbol);
+            }
+            else
+            {
+                updated.RemoveAll(symbol => symbol == Symbol);
+            }
+
             return updated.ToArray();
         }
 
@@ -49,7 +62,11 @@ namespace Bun3.Unity.Steam.Editor
         {
             PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone, out string[] current);
             string[] updated = WithSymbol(current, enabled);
-            if (ReferenceEquals(updated, current)) return;
+            if (ReferenceEquals(updated, current))
+            {
+                return;
+            }
+
             PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Standalone, updated);
             AssetDatabase.SaveAssets();
         }
@@ -59,7 +76,11 @@ namespace Bun3.Unity.Steam.Editor
             bool definition = false;
             foreach (string path in AssetDatabase.GetAllAssetPaths())
             {
-                if (!path.EndsWith(".asmdef", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!path.EndsWith(".asmdef", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 var asset = AssetDatabase.LoadAssetAtPath<UnityEditorInternal.AssemblyDefinitionAsset>(path);
                 if (asset != null && JsonUtility.FromJson<AssemblyDefinitionName>(asset.text)?.name == SdkAssembly)
                 {
@@ -67,6 +88,7 @@ namespace Bun3.Unity.Steam.Editor
                     break;
                 }
             }
+
             return definition && Type.GetType("Steamworks.SteamAPI, " + SdkAssembly, false) != null;
         }
 

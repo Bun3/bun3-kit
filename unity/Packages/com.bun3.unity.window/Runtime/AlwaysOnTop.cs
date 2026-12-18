@@ -29,7 +29,11 @@ namespace Bun3.Unity.Window
     public static class AlwaysOnTop
     {
         /// <summary>Seconds between automatic enforcement checks (unscaled). 0 checks every frame.</summary>
-        public static float EnforceIntervalSeconds { get; set; } = 0.25f;
+        public static float EnforceIntervalSeconds
+        {
+            get;
+            set;
+        } = 0.25f;
 
         /// <summary>
         /// While another application confines the cursor with <c>ClipCursor</c> (games
@@ -41,10 +45,18 @@ namespace Bun3.Unity.Window
         /// unaffected. Default on; opt out for overlays that must keep enforcing above
         /// clipping apps.
         /// </summary>
-        public static bool YieldToCursorClip { get; set; } = true;
+        public static bool YieldToCursorClip
+        {
+            get;
+            set;
+        } = true;
 
         /// <summary>True while the pin is temporarily held down for a cursor-clipping app.</summary>
-        public static bool IsYieldingToCursorClip { get; private set; }
+        public static bool IsYieldingToCursorClip
+        {
+            get;
+            private set;
+        }
 
         private const float ClipReleaseGraceSeconds = 1f;
         private static float _clipLastSeenTime;
@@ -62,7 +74,11 @@ namespace Bun3.Unity.Window
 #endif
 
         /// <summary>The requested state. Tracked on every platform, applied only where supported.</summary>
-        public static bool IsEnabled { get; private set; }
+        public static bool IsEnabled
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Raised once per state transition, after the new state has been applied.</summary>
         public static event Action<bool> EnabledChanged;
@@ -78,6 +94,7 @@ namespace Bun3.Unity.Window
             {
                 return;
             }
+
             IsEnabled = enabled;
             Apply(enabled);
             EnabledChanged?.Invoke(enabled);
@@ -113,6 +130,7 @@ namespace Bun3.Unity.Window
             {
                 return false;
             }
+
             var hwnd = GameWindow.Handle;
             if (hwnd == IntPtr.Zero)
             {
@@ -138,6 +156,7 @@ namespace Bun3.Unity.Window
             {
                 return false;
             }
+
             return SetTopMost(hwnd, topMost: true);
 #else
             return false;
@@ -194,8 +213,12 @@ namespace Bun3.Unity.Window
             return Win32Native.SetWindowPos(
                 hwnd,
                 topMost ? Win32Native.HWND_TOPMOST : Win32Native.HWND_NOTOPMOST,
-                0, 0, 0, 0,
-                Win32Native.SWP_NOMOVE | Win32Native.SWP_NOSIZE | Win32Native.SWP_NOACTIVATE);
+                0,
+                0,
+                0,
+                0,
+                Win32Native.SWP_NOMOVE | Win32Native.SWP_NOSIZE | Win32Native.SWP_NOACTIVATE
+            );
         }
 #endif
 

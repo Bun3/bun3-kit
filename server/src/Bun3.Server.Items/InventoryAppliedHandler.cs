@@ -14,13 +14,22 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Target item.</summary>
-        public ItemId Item { get; }
+        public ItemId Item
+        {
+            get;
+        }
 
         /// <summary>Signed change amount (grant +, consume −).</summary>
-        public BigNum Delta { get; }
+        public BigNum Delta
+        {
+            get;
+        }
 
         /// <summary>Total held for the definition immediately after applying.</summary>
-        public BigNum Balance { get; }
+        public BigNum Balance
+        {
+            get;
+        }
     }
 
     /// <summary>

@@ -94,7 +94,10 @@ public sealed class TagContainerTests
         var flat = TagCatalogTestData.Load(TagCatalogTestData.BuildFlatCatalog(65));
         var full = flat.CreateContainer(64);
         for (ushort i = 1; i <= 64; i++)
+        {
             Assert.That(full.Add(flat.GetRequiredByIndex(i)), Is.True);
+        }
+
         Assert.Throws<InvalidOperationException>(() => full.Add(flat.GetRequiredByIndex(65)));
         Assert.That(full.ExactKindCount, Is.EqualTo(64));
         Assert.That(full.HasExact(flat.GetRequiredByIndex(65)), Is.False);
@@ -123,7 +126,10 @@ public sealed class TagContainerTests
         var tags = _catalog.CreateContainer();
         tags.Add(_ghost);
         tags.Add(_rooted);
-        var destination = new[] { _state };
+        var destination = new[]
+        {
+            _state
+        };
 
         Assert.Throws<ArgumentException>(() => tags.CopyExactTags(destination.AsSpan()));
         Assert.That(destination[0], Is.EqualTo(_state));

@@ -18,7 +18,11 @@ namespace Bun3.Gameplay.Tags
             while (true)
             {
                 var read = input.Read(buffer, 0, buffer.Length);
-                if (read == 0) return output.ToArray();
+                if (read == 0)
+                {
+                    return output.ToArray();
+                }
+
                 if (output.Length + read > maximumBytes)
                 {
                     throw new TagCatalogFormatException(tooLargeMessage);

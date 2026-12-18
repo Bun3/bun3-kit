@@ -16,12 +16,17 @@ public sealed class EffectInstantTests
     {
         var kit = EffectTestKit.Create();
         var damage = EffectTestKit.MinimalInstant("hit");
-        damage.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-30) },
-        });
+        damage.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-30)
+                },
+            }
+        );
         kit.AddEffect(damage);
         var pipeline = kit.BuildPipeline();
 
@@ -31,7 +36,7 @@ public sealed class EffectInstantTests
         pipeline.Tick();
 
         Assert.That(kit.Defender.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((BigNum)70));
-        Assert.That(kit.Defender.ActiveEffectCount, Is.Zero);   // Instant leaves no instance
+        Assert.That(kit.Defender.ActiveEffectCount, Is.Zero); // Instant leaves no instance
     }
 
     [Test]
@@ -40,11 +45,16 @@ public sealed class EffectInstantTests
         var kit = EffectTestKit.Create();
         kit.RegisterExecutionCalc("calc.execution.dmg", new EffectTestKit.SubtractHpCalc()); // subtracts Input(0) from Hp
         var spell = EffectTestKit.MinimalInstant("spell");
-        spell.Executions.Add(new ExecutionDef
-        {
-            CalcTag = "calc.execution.dmg",
-            Inputs = { Operand.Attribute(EffectTestKit.MaxHp, BigNum.FromParts(5, -1)) }, // 50% of MaxHp
-        });
+        spell.Executions.Add(
+            new ExecutionDef
+            {
+                CalcTag = "calc.execution.dmg",
+                Inputs =
+                {
+                    Operand.Attribute(EffectTestKit.MaxHp, BigNum.FromParts(5, -1))
+                }, // 50% of MaxHp
+            }
+        );
         kit.AddEffect(spell);
         var pipeline = kit.BuildPipeline();
 
@@ -61,17 +71,25 @@ public sealed class EffectInstantTests
     {
         var kit = EffectTestKit.Create();
         var gated = EffectTestKit.MinimalInstant("gated");
-        gated.ApplicationConditions.Add(new ConditionDef
-        {
-            Left = Operand.Attribute(EffectTestKit.Hp),
-            Op = ComparisonOp.Less,
-            Right = Operand.Attribute(EffectTestKit.MaxHp, BigNum.FromParts(3, -1)),
-        });
-        gated.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-10) },
-        });
+        gated.ApplicationConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.Attribute(EffectTestKit.Hp),
+                Op = ComparisonOp.Less,
+                Right = Operand.Attribute(EffectTestKit.MaxHp, BigNum.FromParts(3, -1)),
+            }
+        );
+        gated.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-10)
+                },
+            }
+        );
         kit.AddEffect(gated);
 
         var ward = EffectTestKit.MinimalInfinite("ward");
@@ -79,11 +97,17 @@ public sealed class EffectInstantTests
         kit.AddEffect(ward);
         var fireball = EffectTestKit.MinimalInstant("fireball");
         fireball.AssetTags.Add("effect.fire.bolt");
-        fireball.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-25) },
-        });
+        fireball.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-25)
+                },
+            }
+        );
         kit.AddEffect(fireball);
         var pipeline = kit.BuildPipeline();
 
@@ -106,12 +130,17 @@ public sealed class EffectInstantTests
     {
         var kit = EffectTestKit.Create();
         var slash = EffectTestKit.MinimalInstant("slash");
-        slash.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.SourceAttribute(EffectTestKit.Attack, BigNum.FromParts(-12, -1)) },
-        });
+        slash.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.SourceAttribute(EffectTestKit.Attack, BigNum.FromParts(-12, -1)),
+                },
+            }
+        );
         kit.AddEffect(slash);
         var pipeline = kit.BuildPipeline();
 
@@ -144,19 +173,31 @@ public sealed class EffectInstantTests
         kit.AddEffect(haste);
 
         var hitTarget = EffectTestKit.MinimalInstant("hitTarget");
-        hitTarget.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
-        });
+        hitTarget.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x"
+                },
+            }
+        );
         kit.AddEffect(hitTarget);
 
         var hitSource = EffectTestKit.MinimalInstant("hitSource");
-        hitSource.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.y" },
-        });
+        hitSource.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.y"
+                },
+            }
+        );
         kit.AddEffect(hitSource);
 
         var pipeline = kit.BuildPipeline();

@@ -12,11 +12,11 @@ namespace Bun3.Gameplay.Tests
     public sealed class TagCatalogConformanceTests
     {
         private const string Json =
-            "{\"schemaVersion\":1,\"tags\":[" +
-            "{\"name\":\"State.Rooted\"}," +
-            "{\"name\":\"Ability.Movement.Jump\"}," +
-            "{\"name\":\"State.Dead.Ghost\"}]," +
-            "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}";
+            "{\"schemaVersion\":1,\"tags\":["
+            + "{\"name\":\"State.Rooted\"},"
+            + "{\"name\":\"Ability.Movement.Jump\"},"
+            + "{\"name\":\"State.Dead.Ghost\"}],"
+            + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"}]}";
 
         [Test]
         public void Runtime_indices_hierarchy_redirect_and_fingerprint_match_golden()
@@ -35,21 +35,26 @@ namespace Bun3.Gameplay.Tests
             Assert.That(catalog.GetRequired("state.dead").Index, Is.EqualTo(5));
             Assert.That(catalog.GetRequired("state.dead.ghost").Index, Is.EqualTo(6));
             Assert.That(catalog.GetRequired("state.rooted").Index, Is.EqualTo(7));
-            Assert.That(catalog.GetParent(catalog.GetRequired("state.dead.ghost")),
-                Is.EqualTo(catalog.GetRequired("state.dead")));
+            Assert.That(
+                catalog.GetParent(catalog.GetRequired("state.dead.ghost")),
+                Is.EqualTo(catalog.GetRequired("state.dead"))
+            );
             Assert.That(catalog.GetSubtreeEnd(catalog.GetRequired("state")), Is.EqualTo(7));
             Assert.That(catalog.GetSubtreeEnd(catalog.GetRequired("state.dead")), Is.EqualTo(6));
             Assert.That(catalog.GetSubtreeEnd(catalog.GetRequired("state.dead.ghost")), Is.EqualTo(6));
-            Assert.That(catalog.IsAncestorOrSelf(
-                catalog.GetRequired("state.dead"),
-                catalog.GetRequired("state.dead.ghost")), Is.True);
-            Assert.That(catalog.IsAncestorOrSelf(
-                catalog.GetRequired("state.dead"),
-                catalog.GetRequired("state.rooted")), Is.False);
-            Assert.That(catalog.GetRequired("STATE.KILLED"),
-                Is.EqualTo(catalog.GetRequired("state.dead")));
-            Assert.That(ToHex(catalog.Fingerprint),
-                Is.EqualTo("f41c48acaf18fc8d239fd042554f07a67a46e8a4170b792bbc5aeee0fd344ce5"));
+            Assert.That(
+                catalog.IsAncestorOrSelf(catalog.GetRequired("state.dead"), catalog.GetRequired("state.dead.ghost")),
+                Is.True
+            );
+            Assert.That(
+                catalog.IsAncestorOrSelf(catalog.GetRequired("state.dead"), catalog.GetRequired("state.rooted")),
+                Is.False
+            );
+            Assert.That(catalog.GetRequired("STATE.KILLED"), Is.EqualTo(catalog.GetRequired("state.dead")));
+            Assert.That(
+                ToHex(catalog.Fingerprint),
+                Is.EqualTo("f41c48acaf18fc8d239fd042554f07a67a46e8a4170b792bbc5aeee0fd344ce5")
+            );
         }
 
         [Test]
@@ -79,19 +84,20 @@ namespace Bun3.Gameplay.Tests
             var local = TagCatalogJson.Load(localStream);
 #pragma warning restore CS0618
             const string changedRedirectJson =
-                "{\"schemaVersion\":1,\"tags\":[" +
-                "{\"name\":\"State.Rooted\"}," +
-                "{\"name\":\"Ability.Movement.Jump\"}," +
-                "{\"name\":\"State.Dead.Ghost\"}]," +
-                "\"redirects\":[{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}";
+                "{\"schemaVersion\":1,\"tags\":["
+                + "{\"name\":\"State.Rooted\"},"
+                + "{\"name\":\"Ability.Movement.Jump\"},"
+                + "{\"name\":\"State.Dead.Ghost\"}],"
+                + "\"redirects\":[{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}";
             using var peerStream = new MemoryStream(Encoding.UTF8.GetBytes(changedRedirectJson));
             var peer = TagCatalogJson.Load(peerStream);
 #pragma warning restore CS0618
             var simulationStarts = 0;
             Action onSimulationStart = () => simulationStarts++;
 
-            Assert.Throws<TagCatalogCompatibilityException>(
-                () => StartSimulation(local, peer.Fingerprint, onSimulationStart));
+            Assert.Throws<TagCatalogCompatibilityException>(() =>
+                StartSimulation(local, peer.Fingerprint, onSimulationStart)
+            );
             Assert.That(simulationStarts, Is.Zero);
             var matchingFingerprint = local.Fingerprint.ToArray();
             StartSimulation(local, matchingFingerprint, onSimulationStart);
@@ -110,10 +116,18 @@ namespace Bun3.Gameplay.Tests
                     new TagSourceTag("ability.movement.jump", "jump"),
                     new TagSourceTag("state.dead.ghost", "ghost"),
                 },
-                new[] { new TagSourceRedirect("state.killed", "state.dead") });
+                new[]
+                {
+                    new TagSourceRedirect("state.killed", "state.dead")
+                }
+            );
             var compilation = TagCatalogCompiler.Compile(
-                new[] { source },
-                new TagCatalogIdentity("conformance-game", "2026.8.14"));
+                new[]
+                {
+                    source
+                },
+                new TagCatalogIdentity("conformance-game", "2026.8.14")
+            );
             var compiled = compilation.Catalog!;
             using var binary = new MemoryStream();
             TagCatalogBinaryWriter.Write(binary, compiled);
@@ -121,15 +135,11 @@ namespace Bun3.Gameplay.Tests
 
             var loaded = TagCatalogBinary.Load(
                 binary,
-                TagCatalogExpectations.ForPublished(
-                    "conformance-game",
-                    "2026.8.14",
-                    compiled.Fingerprint));
+                TagCatalogExpectations.ForPublished("conformance-game", "2026.8.14", compiled.Fingerprint)
+            );
 
             AssertCatalogsMatch(compiled, loaded);
-            Assert.That(
-                loaded.GetRequired("state.killed"),
-                Is.EqualTo(compiled.GetRequired("state.killed")));
+            Assert.That(loaded.GetRequired("state.killed"), Is.EqualTo(compiled.GetRequired("state.killed")));
         }
 
         [Test]
@@ -168,7 +178,8 @@ namespace Bun3.Gameplay.Tests
         private static void StartSimulation(
             TagCatalog local,
             System.ReadOnlySpan<byte> peerFingerprint,
-            Action onSimulationStart)
+            Action onSimulationStart
+        )
         {
             TagCatalogCompatibility.RequirePeerFingerprint(local, peerFingerprint);
             onSimulationStart();
@@ -199,6 +210,7 @@ namespace Bun3.Gameplay.Tests
                 chars[i * 2] = digits[bytes[i] >> 4];
                 chars[i * 2 + 1] = digits[bytes[i] & 15];
             }
+
             return new string(chars);
         }
     }

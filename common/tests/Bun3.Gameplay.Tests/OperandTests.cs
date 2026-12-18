@@ -18,9 +18,9 @@ public sealed class OperandTests
         var plain = Operand.Attribute(3);
         Assert.That(plain.Kind, Is.EqualTo(OperandKind.Attribute));
         Assert.That(plain.AttributeId, Is.EqualTo((ushort)3));
-        Assert.That(plain.Value, Is.EqualTo(BigNum.One));   // coefficient defaults to 1
+        Assert.That(plain.Value, Is.EqualTo(BigNum.One)); // coefficient defaults to 1
 
-        var scaled = Operand.Attribute(3, BigNum.FromParts(3, -1));   // ×0.3
+        var scaled = Operand.Attribute(3, BigNum.FromParts(3, -1)); // ×0.3
         Assert.That(scaled.Value, Is.EqualTo(BigNum.FromParts(3, -1)));
     }
 
@@ -49,7 +49,7 @@ public sealed class OperandTests
         Assert.That(plain.Value, Is.EqualTo(BigNum.One));
 
         // explicit coefficient
-        var scaled = Operand.SourceAttribute(3, BigNum.FromParts(3, -1));   // ×0.3
+        var scaled = Operand.SourceAttribute(3, BigNum.FromParts(3, -1)); // ×0.3
         Assert.That(scaled.Kind, Is.EqualTo(OperandKind.SourceAttribute));
         Assert.That(scaled.AttributeId, Is.EqualTo((ushort)3));
         Assert.That(scaled.Value, Is.EqualTo(BigNum.FromParts(3, -1)));

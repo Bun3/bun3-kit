@@ -5,6 +5,7 @@ namespace PackageConsumer
     [TrackedState]
     public sealed partial class EquipmentState
     {
-        [Tracked] private int _level = 1;
+        [Tracked]
+        private int _level = 1;
     }
 }

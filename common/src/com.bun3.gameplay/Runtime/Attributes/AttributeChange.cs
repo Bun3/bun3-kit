@@ -16,15 +16,27 @@ namespace Bun3.Gameplay.Attributes
         }
 
         /// <summary>Unit whose attribute changed.</summary>
-        public TargetId Target { get; }
+        public TargetId Target
+        {
+            get;
+        }
 
         /// <summary>Changed attribute id.</summary>
-        public ushort AttributeId { get; }
+        public ushort AttributeId
+        {
+            get;
+        }
 
         /// <summary>Current before the change.</summary>
-        public BigNum OldCurrent { get; }
+        public BigNum OldCurrent
+        {
+            get;
+        }
 
         /// <summary>Current after the change.</summary>
-        public BigNum NewCurrent { get; }
+        public BigNum NewCurrent
+        {
+            get;
+        }
     }
 }

@@ -36,11 +36,19 @@ namespace Bun3.BadWords.Tests
             var index = new int[jamo.Length];
             var first = new int[jamo.Length];
             var last = new int[jamo.Length];
-            for (int i = 0; i < index.Length; i++) index[i] = i;
+            for (int i = 0; i < index.Length; i++)
+            {
+                index[i] = i;
+            }
+
             int length = HangulComposer.Compose(jamo, destination, index, first, last);
             Assert.That(new string(destination, 0, length), Is.EqualTo(expected));
             var actual = new string[length];
-            for (int i = 0; i < length; i++) actual[i] = first[i] + "-" + last[i];
+            for (int i = 0; i < length; i++)
+            {
+                actual[i] = first[i] + "-" + last[i];
+            }
+
             Assert.That(string.Join(" ", actual), Is.EqualTo(ranges));
         }
     }

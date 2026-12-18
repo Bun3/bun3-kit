@@ -8,7 +8,10 @@ namespace Bun3.Server.Auth
     public interface IIdentityVerifier
     {
         /// <summary>Provider name (lowercase convention) — matches the issued ProviderIdentity.Provider.</summary>
-        string Provider { get; }
+        string Provider
+        {
+            get;
+        }
 
         /// <summary>Verifies the credential. Rejections come as failure values, infrastructure problems as exceptions.
         /// Credential encoding is provider-defined (see each verifier's docs).</summary>

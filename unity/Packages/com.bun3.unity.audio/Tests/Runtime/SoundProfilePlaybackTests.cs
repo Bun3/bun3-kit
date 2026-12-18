@@ -1,10 +1,10 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.Audio.Tests
 {
@@ -21,23 +21,28 @@ namespace Bun3.Unity.Audio.Tests
             var originalCurve = AnimationCurve.Linear(0, 1, 1, 0.2f);
             try
             {
-                def.Clips = new[] { clip };
+                def.Clips = new[]
+                {
+                    clip
+                };
                 def.SpatialProfile = spatial;
                 spatial.Spatial = SpatialMode.Positional;
                 var acoustics = spatial.Acoustics.Local;
                 acoustics.DistanceAttenuation = false;
                 spatial.Acoustics.Local = acoustics;
                 AudioSource configured = null;
-                using var system = new SoundSystem(new SoundSystemConfig
-                {
-                    SfxVoices = 1,
-                    OnSourceCreated = source =>
+                using var system = new SoundSystem(
+                    new SoundSystemConfig
                     {
-                        source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, originalCurve);
-                        source.rolloffMode = mode;
-                    },
-                    OnVoiceConfigured = (source, _) => configured = source,
-                });
+                        SfxVoices = 1,
+                        OnSourceCreated = source =>
+                        {
+                            source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, originalCurve);
+                            source.rolloffMode = mode;
+                        },
+                        OnVoiceConfigured = (source, _) => configured = source,
+                    }
+                );
                 var first = system.Play(def);
                 Assert.That(first.IsValid, Is.True);
                 Assert.That(configured.spatialBlend, Is.EqualTo(1f));
@@ -59,19 +64,25 @@ namespace Bun3.Unity.Audio.Tests
                     Assert.That(restored.Evaluate(0.5f), Is.EqualTo(0.6f).Within(0.001f));
                     Assert.That(restored.Evaluate(1), Is.EqualTo(0.2f).Within(0.001f));
                 }
+
                 second.Stop();
-                Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+                Assert.That(
+                    () => System.GC.KeepAlive(new byte[1024]),
                     UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                    "GC allocation recorder must detect a known allocation before measuring this path.");
-                Assert.That(() =>
-                {
-                    for (int i = 0; i < 32; i++)
+                    "GC allocation recorder must detect a known allocation before measuring this path."
+                );
+                Assert.That(
+                    () =>
                     {
-                        acoustics.DistanceAttenuation = (i & 1) != 0;
-                        spatial.Acoustics.Local = acoustics;
-                        system.Play(def).Stop();
-                    }
-                }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                        for (int i = 0; i < 32; i++)
+                        {
+                            acoustics.DistanceAttenuation = (i & 1) != 0;
+                            spatial.Acoustics.Local = acoustics;
+                            system.Play(def).Stop();
+                        }
+                    },
+                    UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+                );
             }
             finally
             {
@@ -103,18 +114,27 @@ namespace Bun3.Unity.Audio.Tests
                 acoustics.MinDistance = 2f;
                 acoustics.MaxDistance = 12f;
                 spatial.Acoustics.Local = acoustics;
-                def.Clips = new[] { clip };
+                def.Clips = new[]
+                {
+                    clip
+                };
                 def.PlaybackProfile = playback;
                 def.RoutingProfile = routing;
                 def.SpatialProfile = spatial;
                 string resolvedGroup = null;
                 AudioSource configured = null;
-                using var system = new SoundSystem(new SoundSystemConfig
-                {
-                    SfxVoices = 1,
-                    GroupGain = group => { resolvedGroup = group; return 0.4f; },
-                    OnVoiceConfigured = (source, _) => configured = source,
-                });
+                using var system = new SoundSystem(
+                    new SoundSystemConfig
+                    {
+                        SfxVoices = 1,
+                        GroupGain = group =>
+                        {
+                            resolvedGroup = group;
+                            return 0.4f;
+                        },
+                        OnVoiceConfigured = (source, _) => configured = source,
+                    }
+                );
                 system.Play(def);
                 Assert.That(configured, Is.Not.Null);
                 Assert.That(configured.outputAudioMixerGroup, Is.SameAs(routing.MixerGroup));
@@ -128,9 +148,13 @@ namespace Bun3.Unity.Audio.Tests
             }
             finally
             {
-                Object.DestroyImmediate(def); Object.DestroyImmediate(playback); Object.DestroyImmediate(routing);
-                Object.DestroyImmediate(spatial); Object.DestroyImmediate(clip);
+                Object.DestroyImmediate(def);
+                Object.DestroyImmediate(playback);
+                Object.DestroyImmediate(routing);
+                Object.DestroyImmediate(spatial);
+                Object.DestroyImmediate(clip);
             }
+
             yield break;
         }
     }

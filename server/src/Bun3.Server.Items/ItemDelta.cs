@@ -19,9 +19,15 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Target item.</summary>
-        public ItemId Item { get; }
+        public ItemId Item
+        {
+            get;
+        }
 
         /// <summary>Signed change amount.</summary>
-        public BigNum Amount { get; }
+        public BigNum Amount
+        {
+            get;
+        }
     }
 }

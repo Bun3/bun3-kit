@@ -12,7 +12,7 @@ namespace Bun3.Unity.Audio.SteamAudio
         Stock,
 
         /// <summary>The Bun3 build with the pathing stereo width parameter.</summary>
-        Patched
+        Patched,
     }
 
     /// <summary>Detects the spatializer that native SFX and voice output render through.</summary>
@@ -68,7 +68,11 @@ namespace Bun3.Unity.Audio.SteamAudio
         /// <summary>Configures a source to render only the pathing output of its registered simulation source.</summary>
         public static void ConfigurePathingOnly(AudioSource source)
         {
-            for (int i = FirstDirectFlag; i < FirstDirectFlag + DirectFlagCount; i++) source.SetSpatializerFloat(i, 0);
+            for (int i = FirstDirectFlag; i < FirstDirectFlag + DirectFlagCount; i++)
+            {
+                source.SetSpatializerFloat(i, 0);
+            }
+
             source.SetSpatializerFloat(ApplyPathing, 1);
             source.SetSpatializerFloat(DirectMixLevel, 0);
             source.SetSpatializerFloat(ReflectionsMixLevel, 0);

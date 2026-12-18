@@ -22,14 +22,17 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
             var type = FrameDebuggerReflection.GetEventDataType();
             Assert.IsNotNull(type);
 
-            var names = type
-                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            var names = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .Select(f => f.Name.TrimStart('m', '_'))
                 .ToArray();
             var required = new[]
             {
-                "OriginalShaderName", "PassName", "VertexCount", "DrawCallCount",
-                "InstanceCount", "BatchBreakCause",
+                "OriginalShaderName",
+                "PassName",
+                "VertexCount",
+                "DrawCallCount",
+                "InstanceCount",
+                "BatchBreakCause",
 #if UNITY_6000_5_OR_NEWER
                 "ComponentEntityId",
 #else
@@ -37,7 +40,9 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
 #endif
             };
             foreach (var name in required)
+            {
                 Assert.Contains(name, names, $"FrameDebuggerEventData no longer exposes {name}");
+            }
         }
     }
 }

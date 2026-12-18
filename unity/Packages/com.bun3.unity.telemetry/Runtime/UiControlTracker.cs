@@ -13,35 +13,52 @@ namespace Bun3.Unity.Telemetry
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetBurst() => Burst = new ClickBurst();
 
-        Selectable selectable;
-        TMP_Dropdown dropdown;
-        TMP_InputField input;
-        Slider slider;
-        Toggle toggle;
-        string path;
+        Selectable _selectable;
+        TMP_Dropdown _dropdown;
+        TMP_InputField _input;
+        Slider _slider;
+        Toggle _toggle;
+        string _path;
 
-        string Path => path ??= UiPath.Of(transform);
+        string Path => _path ??= UiPath.Of(transform);
 
         void Awake()
         {
-            selectable = GetComponent<Selectable>();
-            dropdown = selectable as TMP_Dropdown;
-            input = selectable as TMP_InputField;
-            slider = selectable as Slider;
-            toggle = selectable as Toggle;
-            if (dropdown != null) dropdown.onValueChanged.AddListener(OnDropdown);
-            if (input != null) input.onSubmit.AddListener(OnSubmitText);
+            _selectable = GetComponent<Selectable>();
+            _dropdown = _selectable as TMP_Dropdown;
+            _input = _selectable as TMP_InputField;
+            _slider = _selectable as Slider;
+            _toggle = _selectable as Toggle;
+            if (_dropdown != null)
+            {
+                _dropdown.onValueChanged.AddListener(OnDropdown);
+            }
+
+            if (_input != null)
+            {
+                _input.onSubmit.AddListener(OnSubmitText);
+            }
         }
 
         void OnDestroy()
         {
-            if (dropdown != null) dropdown.onValueChanged.RemoveListener(OnDropdown);
-            if (input != null) input.onSubmit.RemoveListener(OnSubmitText);
+            if (_dropdown != null)
+            {
+                _dropdown.onValueChanged.RemoveListener(OnDropdown);
+            }
+
+            if (_input != null)
+            {
+                _input.onSubmit.RemoveListener(OnSubmitText);
+            }
         }
 
         internal static void TickBurst(double now)
         {
-            if (Burst.Tick(now, out var p, out var n)) EmitRepeat(p, n);
+            if (Burst.Tick(now, out var p, out var n))
+            {
+                EmitRepeat(p, n);
+            }
         }
 
         static void EmitRepeat(string p, int n) =>
@@ -49,30 +66,65 @@ namespace Bun3.Unity.Telemetry
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (selectable == null || slider != null) return; // Sliders are recorded on release only
+            if (_selectable == null || _slider != null)
+            {
+                return; // Sliders are recorded on release only
+            }
+
             if (!Burst.Register(Path, Time.realtimeSinceStartupAsDouble, out var ended, out var n))
+            {
                 return;
-            if (ended != null) EmitRepeat(ended, n);
-            var kind = selectable is Button ? "button" : toggle != null ? "toggle"
-                : input != null ? "input" : dropdown != null ? "dropdown" : "other";
-            if (toggle != null)
-                Telemetry.Track(TelemetryCategory.Ui, "ui_click", ("kind", kind), ("path", Path),
-                    ("interactable", selectable.interactable), ("value", toggle.isOn));
+            }
+
+            if (ended != null)
+            {
+                EmitRepeat(ended, n);
+            }
+
+            var kind =
+                _selectable is Button ? "button"
+                : _toggle != null ? "toggle"
+                : _input != null ? "input"
+                : _dropdown != null ? "dropdown"
+                : "other";
+            if (_toggle != null)
+            {
+                Telemetry.Track(
+                    TelemetryCategory.Ui,
+                    "ui_click",
+                    ("kind", kind),
+                    ("path", Path),
+                    ("interactable", _selectable.interactable),
+                    ("value", _toggle.isOn)
+                );
+            }
             else
-                Telemetry.Track(TelemetryCategory.Ui, "ui_click", ("kind", kind), ("path", Path),
-                    ("interactable", selectable.interactable));
+            {
+                Telemetry.Track(
+                    TelemetryCategory.Ui,
+                    "ui_click",
+                    ("kind", kind),
+                    ("path", Path),
+                    ("interactable", _selectable.interactable)
+                );
+            }
         }
 
         public void OnSubmit(BaseEventData e)
         {
             // A keyboard submit is the same action as a click. Input fields record through onSubmit.
-            if (selectable is Button || toggle != null) OnPointerClick(null);
+            if (_selectable is Button || _toggle != null)
+            {
+                OnPointerClick(null);
+            }
         }
 
         public void OnPointerUp(PointerEventData e)
         {
-            if (slider != null)
-                Telemetry.Track(TelemetryCategory.Ui, "ui_slider", ("path", Path), ("value", slider.value));
+            if (_slider != null)
+            {
+                Telemetry.Track(TelemetryCategory.Ui, "ui_slider", ("path", Path), ("value", _slider.value));
+            }
         }
 
         void OnDropdown(int index) =>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <Import Project="../../common/src/Bun3.RepositoryTools/build/Bun3.RepositoryTools.props" />
+</Project>

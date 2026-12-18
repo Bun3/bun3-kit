@@ -20,7 +20,11 @@ namespace Bun3.Unity.Audio.Tests
         public IEnumerator PreparesEverySfxSourceOnceBeforePlayback()
         {
             var count = 0;
-            var config = new SoundSystemConfig { SfxVoices = 2, OcclusionChecksPerFrame = 0 };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 2,
+                OcclusionChecksPerFrame = 0
+            };
             SetHook(config, source =>
             {
                 Assert.That(source.playOnAwake, Is.False);
@@ -30,7 +34,10 @@ namespace Bun3.Unity.Audio.Tests
             });
             var def = ScriptableObject.CreateInstance<SoundDef>();
             var clip = AudioClip.Create("Prepared pool", 44100, 1, 44100, false);
-            def.Clips = new[] { clip };
+            def.Clips = new[]
+            {
+                clip
+            };
             try
             {
                 using var system = new SoundSystem(config);
@@ -47,6 +54,7 @@ namespace Bun3.Unity.Audio.Tests
                 Object.DestroyImmediate(def);
                 Object.DestroyImmediate(clip);
             }
+
             yield return null;
         }
 
@@ -54,7 +62,10 @@ namespace Bun3.Unity.Audio.Tests
         public IEnumerator ThrowingPreparationDisposesPartiallyCreatedPool()
         {
             var before = AudioSourceCount();
-            var config = new SoundSystemConfig { SfxVoices = 2 };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 2
+            };
             SetHook(config, _ => throw new InvalidOperationException("Preparation failed."));
             Assert.Throws<InvalidOperationException>(() => new SoundSystem(config));
             yield return null;

@@ -106,9 +106,15 @@ namespace Bun3.Unity.Diagnostics
         /// <summary>Runs the full analysis over the captured frames.</summary>
         public static ProfilerDumpAnalysis Analyze(IReadOnlyList<ProfilerFrameSample> frames, float budgetMs)
         {
-            var analysis = new ProfilerDumpAnalysis { frameCount = frames.Count, budgetMs = budgetMs };
+            var analysis = new ProfilerDumpAnalysis
+            {
+                frameCount = frames.Count,
+                budgetMs = budgetMs
+            };
             if (frames.Count == 0)
+            {
                 return analysis;
+            }
 
             var cpu = frames.Select(f => f.stat.cpuMs).OrderBy(v => v).ToArray();
             analysis.medianCpuMs = cpu[(cpu.Length - 1) / 2];
@@ -135,10 +141,7 @@ namespace Bun3.Unity.Diagnostics
                 {
                     frameIndex = f.stat.frameIndex,
                     cpuMs = f.stat.cpuMs,
-                    topMarkers = f.markers
-                        .OrderByDescending(m => m.selfMs)
-                        .Take(SpikeTopMarkerCount)
-                        .ToList(),
+                    topMarkers = f.markers.OrderByDescending(m => m.selfMs).Take(SpikeTopMarkerCount).ToList(),
                 })
                 .ToList();
         }
@@ -151,9 +154,18 @@ namespace Bun3.Unity.Diagnostics
                 foreach (var m in frame.markers)
                 {
                     if (string.IsNullOrEmpty(m.name))
+                    {
                         continue;
+                    }
+
                     if (!byName.TryGetValue(m.name, out var stat))
-                        byName[m.name] = stat = new ProfilerMarkerStat { name = m.name };
+                    {
+                        byName[m.name] = stat = new ProfilerMarkerStat
+                        {
+                            name = m.name
+                        };
+                    }
+
                     stat.totalSelfMs += m.selfMs;
                     stat.maxSelfMs = Math.Max(stat.maxSelfMs, m.selfMs);
                     stat.callCount += m.calls;
@@ -162,15 +174,21 @@ namespace Bun3.Unity.Diagnostics
             }
 
             foreach (var stat in byName.Values)
+            {
                 stat.avgSelfMsPerFrame = stat.totalSelfMs / frames.Count;
+            }
 
-            analysis.topMarkersBySelfTime = byName.Values
-                .OrderByDescending(s => s.totalSelfMs).ThenBy(s => s.name, StringComparer.Ordinal)
-                .Take(TopMarkerCount).ToList();
-            analysis.topMarkersByGcAlloc = byName.Values
-                .Where(s => s.gcAllocBytes > 0)
-                .OrderByDescending(s => s.gcAllocBytes).ThenBy(s => s.name, StringComparer.Ordinal)
-                .Take(TopMarkerCount).ToList();
+            analysis.topMarkersBySelfTime = byName
+                .Values.OrderByDescending(s => s.totalSelfMs)
+                .ThenBy(s => s.name, StringComparer.Ordinal)
+                .Take(TopMarkerCount)
+                .ToList();
+            analysis.topMarkersByGcAlloc = byName
+                .Values.Where(s => s.gcAllocBytes > 0)
+                .OrderByDescending(s => s.gcAllocBytes)
+                .ThenBy(s => s.name, StringComparer.Ordinal)
+                .Take(TopMarkerCount)
+                .ToList();
         }
     }
 }

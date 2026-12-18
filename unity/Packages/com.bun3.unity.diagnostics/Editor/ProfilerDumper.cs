@@ -62,14 +62,17 @@ namespace Bun3.Unity.Diagnostics
         public static int BufferedFrameCount => ProfilerCapture.FrameCount;
 
         /// <summary>Result of the most recent dump; null before the first one.</summary>
-        public static ProfilerDumpResult LastResult { get; private set; }
+        public static ProfilerDumpResult LastResult
+        {
+            get;
+            private set;
+        }
 
         [MenuItem("Tools/Bun3/Profiler Dump")]
         static void DumpMenu() => Dump();
 
         /// <summary>Analyzes the current profiler buffer and writes the reports.</summary>
-        public static ProfilerDumpResult Dump(float budgetMs = DefaultBudgetMs) =>
-            DumpInternal("live", budgetMs);
+        public static ProfilerDumpResult Dump(float budgetMs = DefaultBudgetMs) => DumpInternal("live", budgetMs);
 
         /// <summary>Loads a saved profiler capture into the buffer (replacing it), then dumps.</summary>
         public static ProfilerDumpResult LoadAndDump(string path, float budgetMs = DefaultBudgetMs)
@@ -78,7 +81,9 @@ namespace Bun3.Unity.Diagnostics
             try
             {
                 if (!ProfilerDriver.LoadProfile(path, false))
+                {
                     return Fail($"Failed to load profiler capture: {path}", source);
+                }
             }
             catch (Exception e)
             {
@@ -95,7 +100,10 @@ namespace Bun3.Unity.Diagnostics
         public static Task<int> RecordAsync(int frameCount)
         {
             if (IsRecording)
+            {
                 return s_RecordTcs.Task;
+            }
+
             s_RecordTcs = new TaskCompletionSource<int>();
             ProfilerDriver.ClearAllFrames();
             ProfilerDriver.enabled = true;
@@ -129,11 +137,18 @@ namespace Bun3.Unity.Diagnostics
             try
             {
                 if (!ProfilerCapture.HasFrames)
-                    return Fail("Profiler buffer is empty. Record first (Profiler window, RecordAsync, or profiler_record) or load a capture.", source);
+                {
+                    return Fail(
+                        "Profiler buffer is empty. Record first (Profiler window, RecordAsync, or profiler_record) or load a capture.",
+                        source
+                    );
+                }
 
                 var samples = ProfilerCapture.ReadAll();
                 if (samples.Count == 0)
+                {
                     return Fail("Profiler buffer contained no readable frames.", source);
+                }
 
                 var analysis = ProfilerDumpAnalyzer.Analyze(samples, budgetMs);
                 var frames = samples.ConvertAll(s => s.stat);
@@ -144,8 +159,16 @@ namespace Bun3.Unity.Diagnostics
                 var mdPath = Path.Combine(dir, $"ProfilerDump_{stamp}.md");
                 var jsonPath = Path.Combine(dir, $"ProfilerDump_{stamp}.json");
                 var timestamp = now.ToString("yyyy-MM-dd HH:mm:ss");
-                File.WriteAllText(mdPath, ProfilerDumpReportWriter.ToMarkdown(timestamp, source, frames, analysis), Encoding.UTF8);
-                File.WriteAllText(jsonPath, ProfilerDumpReportWriter.ToJson(timestamp, source, frames, analysis), Encoding.UTF8);
+                File.WriteAllText(
+                    mdPath,
+                    ProfilerDumpReportWriter.ToMarkdown(timestamp, source, frames, analysis),
+                    Encoding.UTF8
+                );
+                File.WriteAllText(
+                    jsonPath,
+                    ProfilerDumpReportWriter.ToJson(timestamp, source, frames, analysis),
+                    Encoding.UTF8
+                );
 
                 var top = analysis.topMarkersBySelfTime.Count > 0 ? analysis.topMarkersBySelfTime[0] : null;
                 var result = new ProfilerDumpResult
@@ -159,9 +182,10 @@ namespace Bun3.Unity.Diagnostics
                     jsonPath = jsonPath,
                 };
                 Debug.Log(
-                    $"Profiler dump: {result.frameCount} frames, worst {result.worstCpuMs:F1} ms\n" +
-                    $"Top marker: {result.topMarker}\n" +
-                    $"Report: {mdPath}");
+                    $"Profiler dump: {result.frameCount} frames, worst {result.worstCpuMs:F1} ms\n"
+                        + $"Top marker: {result.topMarker}\n"
+                        + $"Report: {mdPath}"
+                );
                 LastResult = result;
                 return result;
             }
@@ -173,7 +197,12 @@ namespace Bun3.Unity.Diagnostics
 
         static ProfilerDumpResult Fail(string error, string source)
         {
-            var result = new ProfilerDumpResult { success = false, error = error, source = source };
+            var result = new ProfilerDumpResult
+            {
+                success = false,
+                error = error,
+                source = source,
+            };
             LastResult = result;
             return result;
         }

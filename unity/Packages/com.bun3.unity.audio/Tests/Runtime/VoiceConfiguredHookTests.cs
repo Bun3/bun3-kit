@@ -11,7 +11,10 @@ namespace Bun3.Unity.Audio.Tests
         private static SoundDef ClipDef()
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { AudioClip.Create("hook", 4410, 1, 44100, false) };
+            def.Clips = new[]
+            {
+                AudioClip.Create("hook", 4410, 1, 44100, false)
+            };
             return def;
         }
 
@@ -21,8 +24,16 @@ namespace Bun3.Unity.Audio.Tests
             var calls = 0;
             AudioSource seen = null;
             SoundDef seenDef = null;
-            var config = new SoundSystemConfig { SfxVoices = 2 };
-            config.OnVoiceConfigured = (source, def) => { calls++; seen = source; seenDef = def; };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 2
+            };
+            config.OnVoiceConfigured = (source, def) =>
+            {
+                calls++;
+                seen = source;
+                seenDef = def;
+            };
             using var sys = new SoundSystem(config);
             var played = ClipDef();
             sys.Play(played, new Vector3(1f, 0f, 0f));
@@ -40,7 +51,10 @@ namespace Bun3.Unity.Audio.Tests
         public IEnumerator Hook_NotInvokedForMusic()
         {
             var calls = 0;
-            var config = new SoundSystemConfig { SfxVoices = 2 };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 2
+            };
             config.OnVoiceConfigured = (_, _) => calls++;
             using var sys = new SoundSystem(config);
             sys.PlayMusic(SoundSystemMusicTests.Def(withIntro: false));

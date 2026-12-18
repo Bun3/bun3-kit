@@ -64,7 +64,8 @@ namespace Bun3.Server.Rpc
             RpcClientOptions? options = null,
             ILogger? logger = null,
             Action<RpcClient<TRequest, TResponse, TUpdate>>? configure = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default
+        )
         {
             if (connector == null)
             {
@@ -73,7 +74,8 @@ namespace Bun3.Server.Rpc
 
             var client = new RpcClient<TRequest, TResponse, TUpdate>(
                 options ?? new RpcClientOptions(),
-                new SafeLogger(logger ?? NullLogger.Instance));
+                new SafeLogger(logger ?? NullLogger.Instance)
+            );
             if (client._options.UseSynchronizationContext)
             {
                 client._syncContext = SynchronizationContext.Current;
@@ -102,7 +104,9 @@ namespace Bun3.Server.Rpc
             if (responseCase != null && responseCase.PayloadType != typeof(TRes))
             {
                 throw new ArgumentException(
-                    $"Response type of {requestCase.Name} is {responseCase.PayloadType.Name} — TRes mismatch", nameof(TRes));
+                    $"Response type of {requestCase.Name} is {responseCase.PayloadType.Name} — TRes mismatch",
+                    nameof(TRes)
+                );
             }
 
             var requestId = Interlocked.Increment(ref _nextRequestId);
@@ -111,7 +115,8 @@ namespace Bun3.Server.Rpc
             requestCase.Set(envelope, request);
 
             var pending = new TaskCompletionSource<(int Status, IMessage? Payload)>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
             _pending[requestId] = pending;
             try
             {
@@ -125,7 +130,7 @@ namespace Bun3.Server.Rpc
 
                 using var timeoutCts = ct.CanBeCanceled
                     ? CancellationTokenSource.CreateLinkedTokenSource(ct)
-                    : new CancellationTokenSource();   // common default-ct path — skip linked-source/registration allocation
+                    : new CancellationTokenSource(); // common default-ct path — skip linked-source/registration allocation
                 timeoutCts.CancelAfter(_options.RequestTimeout);
                 using var registration = timeoutCts.Token.Register(() =>
                 {
@@ -138,7 +143,8 @@ namespace Bun3.Server.Rpc
                         else
                         {
                             removed.TrySetException(
-                                new TimeoutException($"No response for request {requestId} ({_options.RequestTimeout})"));
+                                new TimeoutException($"No response for request {requestId} ({_options.RequestTimeout})")
+                            );
                         }
                     }
                 });
@@ -154,16 +160,18 @@ namespace Bun3.Server.Rpc
                 return payload is TRes typed
                     ? Reply<TRes>.Ok(typed)
                     : throw new InvalidOperationException(
-                        $"Response body type mismatch: {payload?.GetType().Name ?? "none"} (expected: {typeof(TRes).Name})");
+                        $"Response body type mismatch: {payload?.GetType().Name ?? "none"} (expected: {typeof(TRes).Name})"
+                    );
             }
             finally
             {
-                _pending.TryRemove(requestId, out _);   // reclaim the entry on every exit path
+                _pending.TryRemove(requestId, out _); // reclaim the entry on every exit path
             }
         }
 
         /// <summary>Subscribes to pushes. Re-registering the same type replaces the handler. Unregistered updates are logged and ignored.</summary>
-        public void OnUpdate<TUpd>(Action<TUpd> handler) where TUpd : class, IMessage<TUpd>
+        public void OnUpdate<TUpd>(Action<TUpd> handler)
+            where TUpd : class, IMessage<TUpd>
         {
             if (handler == null)
             {
@@ -221,7 +229,7 @@ namespace Bun3.Server.Rpc
             TResponse envelope;
             try
             {
-                envelope = _schema.ResponseParser.ParseFrom(packet, 1, packet.Length - 1);   // zero-copy parse
+                envelope = _schema.ResponseParser.ParseFrom(packet, 1, packet.Length - 1); // zero-copy parse
             }
             catch (InvalidProtocolBufferException ex)
             {
@@ -246,7 +254,7 @@ namespace Bun3.Server.Rpc
             TUpdate envelope;
             try
             {
-                envelope = _schema.UpdateParser.ParseFrom(packet, 1, packet.Length - 1);   // zero-copy parse
+                envelope = _schema.UpdateParser.ParseFrom(packet, 1, packet.Length - 1); // zero-copy parse
             }
             catch (InvalidProtocolBufferException ex)
             {
@@ -308,7 +316,11 @@ namespace Bun3.Server.Rpc
             public readonly Action<IMessage> Handler;
             public readonly IMessage Payload;
 
-            public UpdateDispatch(RpcClient<TRequest, TResponse, TUpdate> client, Action<IMessage> handler, IMessage payload)
+            public UpdateDispatch(
+                RpcClient<TRequest, TResponse, TUpdate> client,
+                Action<IMessage> handler,
+                IMessage payload
+            )
             {
                 Client = client;
                 Handler = handler;
@@ -321,7 +333,7 @@ namespace Bun3.Server.Rpc
             Control control;
             try
             {
-                control = Control.Parser.ParseFrom(packet, 1, packet.Length - 1);   // zero-copy parse
+                control = Control.Parser.ParseFrom(packet, 1, packet.Length - 1); // zero-copy parse
             }
             catch (InvalidProtocolBufferException ex)
             {
@@ -336,7 +348,7 @@ namespace Bun3.Server.Rpc
             }
             else if (control.BodyCase == Control.BodyOneofCase.Disconnect)
             {
-                Volatile.Write(ref _receivedDisconnectCode, control.Disconnect.Code);   // used in the disconnect notification
+                Volatile.Write(ref _receivedDisconnectCode, control.Disconnect.Code); // used in the disconnect notification
             }
             else
             {
@@ -388,7 +400,10 @@ namespace Bun3.Server.Rpc
                     await Task.Delay(interval, ct).ConfigureAwait(false);
                     var ping = new Control
                     {
-                        Ping = new Ping { ClientTimeUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
+                        Ping = new Ping
+                        {
+                            ClientTimeUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                        },
                     };
                     await SendAsync(Channels.Control, ping).ConfigureAwait(false);
                 }
@@ -453,8 +468,7 @@ namespace Bun3.Server.Rpc
 
             public void OnConnected(IConnection connection) => _client._connection = connection;
 
-            public void OnPacket(IConnection connection, byte[] packet) =>
-                _client.HandlePacket(packet);
+            public void OnPacket(IConnection connection, byte[] packet) => _client.HandlePacket(packet);
 
             public void OnClosed(IConnection connection, Exception? error) => _client.HandleClosed(error);
         }

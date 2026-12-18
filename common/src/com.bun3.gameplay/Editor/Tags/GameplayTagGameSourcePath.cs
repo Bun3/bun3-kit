@@ -18,11 +18,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 throw new ArgumentException("Unity data path cannot be empty.", nameof(dataPath));
             }
 
-            return Path.GetFullPath(Path.Combine(
-                dataPath,
-                "..",
-                "ProjectSettings",
-                "GameplayTags.json"));
+            return Path.GetFullPath(Path.Combine(dataPath, "..", "ProjectSettings", "GameplayTags.json"));
         }
     }
 }

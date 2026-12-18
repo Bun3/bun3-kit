@@ -117,7 +117,8 @@ namespace Bun3.Server.Items
             ActionLog? log = null,
             string? logLabel = null,
             Transaction? transaction = null,
-            Func<TState, TState>? snapshotState = null)
+            Func<TState, TState>? snapshotState = null
+        )
         {
             _onApplied = onApplied;
             _log = log;

@@ -1,9 +1,9 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 using Object = UnityEngine.Object;
 
 namespace Bun3.Unity.Audio.Tests
@@ -57,7 +57,10 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(_source.transform.position, Is.EqualTo(Vector3.one));
                 Assert.That(_source.isPlaying, Is.False);
             }
-            finally { Object.DestroyImmediate(clip); }
+            finally
+            {
+                Object.DestroyImmediate(clip);
+            }
         }
 
         [Test]
@@ -158,7 +161,8 @@ namespace Bun3.Unity.Audio.Tests
         public void InvalidGain_IsRejectedWithoutMutation(float gain)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                _registry.Register(_source, new ExternalAudioSettings(gain: gain)));
+                _registry.Register(_source, new ExternalAudioSettings(gain: gain))
+            );
             var handle = _registry.Register(_source, new ExternalAudioSettings(gain: 0.5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => handle.SetGain(gain));
             Assert.That(_source.volume, Is.EqualTo(0.5f));
@@ -172,10 +176,14 @@ namespace Bun3.Unity.Audio.Tests
             try
             {
                 Assert.Throws<InvalidOperationException>(() =>
-                    _registry.Register(other.AddComponent<AudioSource>(), default));
+                    _registry.Register(other.AddComponent<AudioSource>(), default)
+                );
                 Assert.That(handle.IsValid, Is.True);
             }
-            finally { Object.DestroyImmediate(other); }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
         }
 
         [Test]
@@ -201,8 +209,10 @@ namespace Bun3.Unity.Audio.Tests
             var filter = _object.AddComponent<AudioLowPassFilter>();
             filter.enabled = false;
             filter.cutoffFrequency = 17000f;
-            var handle = _registry.Register(_source,
-                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f));
+            var handle = _registry.Register(
+                _source,
+                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f)
+            );
             Assert.That(filter.enabled, Is.True);
             Assert.That(filter.cutoffFrequency, Is.EqualTo(1000f));
             handle.SetLowPassCutoff(600f);
@@ -228,11 +238,15 @@ namespace Bun3.Unity.Audio.Tests
             {
                 other.AddComponent<AudioSource>();
                 var filter = other.AddComponent<AudioLowPassFilter>();
-                Assert.Throws<ArgumentException>(() => _registry.Register(_source,
-                    new ExternalAudioSettings(gain: 0.2f, lowPassFilter: filter)));
+                Assert.Throws<ArgumentException>(() =>
+                    _registry.Register(_source, new ExternalAudioSettings(gain: 0.2f, lowPassFilter: filter))
+                );
                 Assert.That(_source.volume, Is.EqualTo(0.8f));
             }
-            finally { Object.DestroyImmediate(other); }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
         }
 
         [Test]
@@ -242,10 +256,13 @@ namespace Bun3.Unity.Audio.Tests
             filter.cutoffFrequency = 17000f;
             var otherSource = _object.AddComponent<AudioSource>();
             using var registry = new ExternalAudioRegistry(2);
-            var first = registry.Register(_source,
-                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f));
-            Assert.Throws<InvalidOperationException>(() => registry.Register(otherSource,
-                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 500f)));
+            var first = registry.Register(
+                _source,
+                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f)
+            );
+            Assert.Throws<InvalidOperationException>(() =>
+                registry.Register(otherSource, new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 500f))
+            );
             Assert.That(filter.cutoffFrequency, Is.EqualTo(1000f));
             first.Release();
             Assert.That(filter.cutoffFrequency, Is.EqualTo(17000f));
@@ -255,24 +272,29 @@ namespace Bun3.Unity.Audio.Tests
         public void OwnedControls_AfterWarmupDoNotAllocate()
         {
             var filter = _object.AddComponent<AudioLowPassFilter>();
-            var handle = _registry.Register(_source,
-                new ExternalAudioSettings(gain: 0.5f, lowPassFilter: filter));
+            var handle = _registry.Register(_source, new ExternalAudioSettings(gain: 0.5f, lowPassFilter: filter));
             for (var i = 0; i < 16; i++)
             {
                 handle.SetGain(0.5f);
                 handle.SetLowPassCutoff(1000f);
             }
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
                 UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
-            Assert.That(() =>
-            {
-                for (var i = 0; i < 1024; i++)
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
+            Assert.That(
+                () =>
                 {
-                    handle.SetGain(0.5f);
-                    handle.SetLowPassCutoff(1000f);
-                }
-            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                    for (var i = 0; i < 1024; i++)
+                    {
+                        handle.SetGain(0.5f);
+                        handle.SetLowPassCutoff(1000f);
+                    }
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
         }
 
         [TestCase(float.NaN)]
@@ -282,7 +304,10 @@ namespace Bun3.Unity.Audio.Tests
         public void InvalidLowPass_IsRejectedWithoutMutation(float cutoff)
         {
             var filter = _object.AddComponent<AudioLowPassFilter>();
-            var handle = _registry.Register(_source, new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f));
+            var handle = _registry.Register(
+                _source,
+                new ExternalAudioSettings(lowPassFilter: filter, lowPassCutoff: 1000f)
+            );
             Assert.Throws<ArgumentOutOfRangeException>(() => handle.SetLowPassCutoff(cutoff));
             Assert.That(filter.cutoffFrequency, Is.EqualTo(1000f));
         }

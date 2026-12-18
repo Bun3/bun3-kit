@@ -20,13 +20,18 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
                 changed = true;
                 return Empty;
             }
+
             var parts = id.Split(':');
             var count = Math.Min(parts.Length, maxSegments);
             changed = parts.Length > maxSegments;
             using var sb = ZString.CreateStringBuilder();
             for (var i = 0; i < count; i++)
             {
-                if (i > 0) sb.Append(':');
+                if (i > 0)
+                {
+                    sb.Append(':');
+                }
+
                 var part = parts[i];
                 if (part.Length == 0)
                 {
@@ -34,12 +39,20 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
                     changed = true;
                     continue;
                 }
+
                 var length = Math.Min(part.Length, MaxSegmentLength);
-                if (part.Length > MaxSegmentLength) changed = true;
+                if (part.Length > MaxSegmentLength)
+                {
+                    changed = true;
+                }
+
                 for (var j = 0; j < length; j++)
                 {
                     var c = part[j];
-                    if (Allowed(c)) sb.Append(c);
+                    if (Allowed(c))
+                    {
+                        sb.Append(c);
+                    }
                     else
                     {
                         sb.Append('_');
@@ -47,11 +60,21 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
                     }
                 }
             }
+
             return sb.ToString();
         }
 
         static bool Allowed(char c) =>
-            (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-            c == ' ' || c == '-' || c == '_' || c == '.' || c == '(' || c == ')' || c == '!' || c == '?';
+            (c >= 'A' && c <= 'Z')
+            || (c >= 'a' && c <= 'z')
+            || (c >= '0' && c <= '9')
+            || c == ' '
+            || c == '-'
+            || c == '_'
+            || c == '.'
+            || c == '('
+            || c == ')'
+            || c == '!'
+            || c == '?';
     }
 }

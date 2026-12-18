@@ -5,9 +5,15 @@ namespace Bun3.Unity.Telemetry.Tests
     public class HistorySinkTests
     {
         static TelemetryRecord Rec(string name, long seq, TelemetryCategory category = TelemetryCategory.Activity) =>
-            new() { Name = name, Category = category, Seq = seq };
+            new()
+            {
+                Name = name,
+                Category = category,
+                Seq = seq,
+            };
 
-        [Test] public void StartsClosed_DropsRecords()
+        [Test]
+        public void StartsClosed_DropsRecords()
         {
             var sink = new HistorySink();
             sink.Write(Rec("a", 1));
@@ -16,7 +22,8 @@ namespace Bun3.Unity.Telemetry.Tests
             Assert.IsFalse(sink.Remote);
         }
 
-        [Test] public void Open_ClearsAndAccepts()
+        [Test]
+        public void Open_ClearsAndAccepts()
         {
             var sink = new HistorySink();
             sink.Open();
@@ -25,7 +32,8 @@ namespace Bun3.Unity.Telemetry.Tests
             Assert.AreEqual(1, sink.Find().Count);
         }
 
-        [Test] public void OpenWhileOpen_Clears()
+        [Test]
+        public void OpenWhileOpen_Clears()
         {
             var sink = new HistorySink();
             sink.Open();
@@ -35,7 +43,8 @@ namespace Bun3.Unity.Telemetry.Tests
             Assert.IsTrue(sink.IsOpen);
         }
 
-        [Test] public void Close_ClearsAndStops()
+        [Test]
+        public void Close_ClearsAndStops()
         {
             var sink = new HistorySink();
             sink.Open();
@@ -46,14 +55,16 @@ namespace Bun3.Unity.Telemetry.Tests
             Assert.IsFalse(sink.IsOpen);
         }
 
-        [Test] public void CloseWhileClosed_DoesNotThrow()
+        [Test]
+        public void CloseWhileClosed_DoesNotThrow()
         {
             var sink = new HistorySink();
             Assert.DoesNotThrow(sink.Close);
             Assert.DoesNotThrow(sink.Close);
         }
 
-        [Test] public void OverCapacity_DropsDebugFirst()
+        [Test]
+        public void OverCapacity_DropsDebugFirst()
         {
             var sink = new HistorySink(3);
             sink.Open();
@@ -63,10 +74,14 @@ namespace Bun3.Unity.Telemetry.Tests
             sink.Write(Rec("a3", 4, TelemetryCategory.Analytics));
             var all = sink.Find();
             Assert.AreEqual(3, all.Count);
-            foreach (var r in all) Assert.AreNotEqual("ui", r.Name);
+            foreach (var r in all)
+            {
+                Assert.AreNotEqual("ui", r.Name);
+            }
         }
 
-        [Test] public void OverCapacity_NoDebug_DropsOldest()
+        [Test]
+        public void OverCapacity_NoDebug_DropsOldest()
         {
             var sink = new HistorySink(2);
             sink.Open();
@@ -78,7 +93,8 @@ namespace Bun3.Unity.Telemetry.Tests
             Assert.AreEqual("c", all[1].Name);
         }
 
-        [Test] public void Find_FiltersByName_SortedBySeq()
+        [Test]
+        public void Find_FiltersByName_SortedBySeq()
         {
             var sink = new HistorySink();
             sink.Open();

@@ -52,7 +52,9 @@ namespace Bun3.Unity.Core.UnifiedToggle
         protected override void EnsureComponent()
         {
             if (_canvasGroup == null)
+            {
                 _canvasGroup = GetComponent<CanvasGroup>();
+            }
         }
     }
 }

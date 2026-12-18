@@ -30,26 +30,43 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
             Members.RemoveAll(member => member.Id == memberId);
             Views.RemoveAll(view => view.LocalMemberId == memberId);
             bool ownerLeft = OwnerId == memberId;
-            if (ownerLeft) OwnerId = Members.Count > 0 ? Members[Members.Count - 1].Id : null;
+            if (ownerLeft)
+            {
+                OwnerId = Members.Count > 0 ? Members[Members.Count - 1].Id : null;
+            }
+
             RaiseMembersChanged();
-            if (ownerLeft) RaiseOwnerChanged();
+            if (ownerLeft)
+            {
+                RaiseOwnerChanged();
+            }
         }
 
         public void SetOwner(string memberId)
         {
-            if (IgnoreTransfers) return;
+            if (IgnoreTransfers)
+            {
+                return;
+            }
+
             OwnerId = memberId;
             RaiseOwnerChanged();
         }
 
         private void RaiseMembersChanged()
         {
-            foreach (var view in Views.ToArray()) view.RaiseMembersChanged();
+            foreach (var view in Views.ToArray())
+            {
+                view.RaiseMembersChanged();
+            }
         }
 
         private void RaiseOwnerChanged()
         {
-            foreach (var view in Views.ToArray()) view.RaiseOwnerChanged();
+            foreach (var view in Views.ToArray())
+            {
+                view.RaiseOwnerChanged();
+            }
         }
     }
 
@@ -64,18 +81,39 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
         }
 
         public string Id => "fake";
+
         public RoomCode Code => RoomCode.FromValue(1);
+
         public string Name => "Fake";
+
         public IReadOnlyList<RoomMember> Members => hub.Members;
-        public string LocalMemberId { get; }
+
+        public string LocalMemberId
+        {
+            get;
+        }
+
         public string OwnerId => hub.OwnerId;
+
         public bool IsOwner => hub.OwnerId == LocalMemberId;
+
         public int MaxMembers => 0;
+
         public bool IsJoinable => true;
+
         public bool IsPublic => false;
+
         public event Action MembersChanged;
         public event Action OwnerChanged;
-        public event Action DataChanged { add { } remove { } }
+        public event Action DataChanged
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
         public event Action Closed;
 
         public string GetData(string key) => hub.Data.TryGetValue(key, out string value) ? value : null;
@@ -88,6 +126,7 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
         }
 
         public UniTask SetJoinableAsync(bool joinable) => UniTask.CompletedTask;
+
         public UniTask SetPublicAsync(bool isPublic) => UniTask.CompletedTask;
 
         public UniTask TransferOwnershipAsync(string memberId)
@@ -104,12 +143,17 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
         }
 
         public void RaiseMembersChanged() => MembersChanged?.Invoke();
+
         public void RaiseOwnerChanged() => OwnerChanged?.Invoke();
+
         public void RaiseClosed() => Closed?.Invoke();
 
         private void RequireOwner()
         {
-            if (!IsOwner) throw new InvalidOperationException("Not the owner.");
+            if (!IsOwner)
+            {
+                throw new InvalidOperationException("Not the owner.");
+            }
         }
     }
 }

@@ -29,9 +29,15 @@ namespace Bun3.Server.Players
         {
             if (_scopes != null)
             {
-                for (var i = _scopes.Length - 1; i >= 0; i--) _scopes[i].Dispose();
+                for (var i = _scopes.Length - 1; i >= 0; i--)
+                {
+                    _scopes[i].Dispose();
+                }
             }
-            else if (_gate != null) _table!.Release(_gate, _token);
+            else if (_gate != null)
+            {
+                _table!.Release(_gate, _token);
+            }
         }
     }
 }

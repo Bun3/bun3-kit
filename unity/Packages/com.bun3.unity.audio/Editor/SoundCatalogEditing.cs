@@ -12,14 +12,19 @@ namespace Bun3.Unity.Audio.Editor
     {
         /// <summary>The row is fine.</summary>
         None,
+
         /// <summary>The key is empty or whitespace.</summary>
         BlankKey,
+
         /// <summary>Another row uses the same key.</summary>
         DuplicateKey,
+
         /// <summary>The row has no definition.</summary>
         MissingDefinition,
+
         /// <summary>The definition is not stored in the catalog's own file.</summary>
         ExternalDefinition,
+
         /// <summary>Another row uses the same definition.</summary>
         SharedDefinition,
     }
@@ -48,7 +53,11 @@ namespace Bun3.Unity.Audio.Editor
             RequireSaved(catalog);
             var rows = new List<SoundCatalogEntry>(catalog.Entries);
             var source = rows[IndexOf(rows, sourceKey)].Definition;
-            if (source == null) throw new ArgumentException("The source entry has no definition.", nameof(sourceKey));
+            if (source == null)
+            {
+                throw new ArgumentException("The source entry has no definition.", nameof(sourceKey));
+            }
+
             newKey = RequireFreeKey(rows, newKey);
             var copy = Object.Instantiate(source);
             rows.Add(new SoundCatalogEntry(newKey, copy));
@@ -65,7 +74,11 @@ namespace Bun3.Unity.Audio.Editor
             newKey = RequireFreeKey(rows, newKey);
             var def = rows[index].Definition;
             rows[index] = new SoundCatalogEntry(newKey, def);
-            if (def != null && IsOwnedBy(catalog, def)) def.name = newKey;
+            if (def != null && IsOwnedBy(catalog, def))
+            {
+                def.name = newKey;
+            }
+
             Commit(catalog, rows, def);
         }
 
@@ -79,7 +92,11 @@ namespace Bun3.Unity.Audio.Editor
             bool destroy = DeletesDefinition(catalog, key);
             rows.RemoveAt(index);
             Commit(catalog, rows, def);
-            if (!destroy) return;
+            if (!destroy)
+            {
+                return;
+            }
+
             AssetDatabase.RemoveObjectFromAsset(def);
             Object.DestroyImmediate(def, true);
             EditorUtility.SetDirty(catalog);
@@ -97,7 +114,11 @@ namespace Bun3.Unity.Audio.Editor
         /// <summary>True when the definition lives in the catalog's file and is not that file's main asset.</summary>
         public static bool IsOwnedBy(SoundCatalog catalog, SoundDef def)
         {
-            if (catalog == null || def == null) return false;
+            if (catalog == null || def == null)
+            {
+                return false;
+            }
+
             var path = AssetDatabase.GetAssetPath(catalog);
             return path.Length > 0 && AssetDatabase.GetAssetPath(def) == path && !AssetDatabase.IsMainAsset(def);
         }
@@ -112,36 +133,55 @@ namespace Bun3.Unity.Audio.Editor
                 var key = rows[i].Key;
                 var def = rows[i].Definition;
                 result[i] =
-                    string.IsNullOrWhiteSpace(key) ? SoundCatalogIssue.BlankKey :
-                    rows.Count(r => r.Key == key) > 1 ? SoundCatalogIssue.DuplicateKey :
-                    def == null ? SoundCatalogIssue.MissingDefinition :
-                    !IsOwnedBy(catalog, def) ? SoundCatalogIssue.ExternalDefinition :
-                    rows.Count(r => r.Definition == def) > 1 ? SoundCatalogIssue.SharedDefinition :
-                    SoundCatalogIssue.None;
+                    string.IsNullOrWhiteSpace(key) ? SoundCatalogIssue.BlankKey
+                    : rows.Count(r => r.Key == key) > 1 ? SoundCatalogIssue.DuplicateKey
+                    : def == null ? SoundCatalogIssue.MissingDefinition
+                    : !IsOwnedBy(catalog, def) ? SoundCatalogIssue.ExternalDefinition
+                    : rows.Count(r => r.Definition == def) > 1 ? SoundCatalogIssue.SharedDefinition
+                    : SoundCatalogIssue.None;
             }
+
             return result;
         }
 
         private static void RequireSaved(SoundCatalog catalog)
         {
-            if (catalog == null) throw new ArgumentNullException(nameof(catalog));
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
             if (AssetDatabase.GetAssetPath(catalog).Length == 0)
+            {
                 throw new InvalidOperationException("The sound catalog must be a saved asset.");
+            }
         }
 
         // Returns the trimmed key, or throws when it is blank or already used.
         private static string RequireFreeKey(List<SoundCatalogEntry> rows, string key)
         {
-            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Keys must not be blank.", nameof(key));
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException("Keys must not be blank.", nameof(key));
+            }
+
             key = key.Trim();
-            if (rows.Any(r => r.Key == key)) throw new ArgumentException($"Key '{key}' already exists.", nameof(key));
+            if (rows.Any(r => r.Key == key))
+            {
+                throw new ArgumentException($"Key '{key}' already exists.", nameof(key));
+            }
+
             return key;
         }
 
         private static int IndexOf(List<SoundCatalogEntry> rows, string key)
         {
             int index = rows.FindIndex(r => r.Key == key);
-            if (index < 0) throw new ArgumentException($"Key '{key}' does not exist.", nameof(key));
+            if (index < 0)
+            {
+                throw new ArgumentException($"Key '{key}' does not exist.", nameof(key));
+            }
+
             return index;
         }
 
@@ -151,7 +191,10 @@ namespace Bun3.Unity.Audio.Editor
             def.name = key;
             def.hideFlags = HideFlags.HideInHierarchy;
             AssetDatabase.AddObjectToAsset(def, catalog);
-            try { Commit(catalog, rows, def); }
+            try
+            {
+                Commit(catalog, rows, def);
+            }
             catch
             {
                 AssetDatabase.RemoveObjectFromAsset(def);
@@ -172,12 +215,20 @@ namespace Bun3.Unity.Audio.Editor
                 row.FindPropertyRelative("key").stringValue = rows[i].Key;
                 row.FindPropertyRelative("definition").objectReferenceValue = rows[i].Definition;
             }
+
             so.ApplyModifiedPropertiesWithoutUndo(); // also drops the catalog's cached lookup
             EditorUtility.SetDirty(catalog);
-            if (def != null) EditorUtility.SetDirty(def);
+            if (def != null)
+            {
+                EditorUtility.SetDirty(def);
+            }
+
             AssetDatabase.SaveAssetIfDirty(catalog);
             Undo.ClearUndo(catalog);
-            if (def != null) Undo.ClearUndo(def);
+            if (def != null)
+            {
+                Undo.ClearUndo(def);
+            }
         }
     }
 }

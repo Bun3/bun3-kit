@@ -7,7 +7,10 @@ namespace Bun3.Server.Rpc
     public sealed class RpcValidationException : Exception
     {
         /// <summary>Full list of validation violations.</summary>
-        public IReadOnlyList<string> Errors { get; }
+        public IReadOnlyList<string> Errors
+        {
+            get;
+        }
 
         /// <summary>Creates the exception from the violation list.</summary>
         public RpcValidationException(IReadOnlyList<string> errors)

@@ -12,12 +12,12 @@ namespace Bun3.Unity.Telemetry.Sentry
     /// <summary>Turns records into Sentry breadcrumbs and keeps tags and the user in step with the common properties. Main thread only.</summary>
     public sealed class SentrySink : ITelemetrySink
     {
-        readonly ISentryApi api;
-        readonly string[] tagKeys;
-        readonly string[] tagValues;
-        readonly SentryRecordHook hook;
-        bool staticTags;
-        string distinctId;
+        readonly ISentryApi _api;
+        readonly string[] _tagKeys;
+        readonly string[] _tagValues;
+        readonly SentryRecordHook _hook;
+        bool _staticTags;
+        string _distinctId;
 
         /// <summary>Creates the sink.</summary>
         /// <param name="api">The Sentry API.</param>
@@ -25,10 +25,10 @@ namespace Bun3.Unity.Telemetry.Sentry
         /// <param name="hook">Optional per-record handler, or null.</param>
         public SentrySink(ISentryApi api, IReadOnlyList<string> tagKeys, SentryRecordHook hook)
         {
-            this.api = api;
-            this.hook = hook;
-            this.tagKeys = tagKeys?.ToArray() ?? Array.Empty<string>();
-            tagValues = new string[this.tagKeys.Length];
+            _api = api;
+            _hook = hook;
+            _tagKeys = tagKeys?.ToArray() ?? Array.Empty<string>();
+            _tagValues = new string[_tagKeys.Length];
         }
 
         /// <inheritdoc />
@@ -38,47 +38,74 @@ namespace Bun3.Unity.Telemetry.Sentry
         public void Write(TelemetryRecord record)
         {
             var c = record.Context;
-            if (!staticTags)
+            if (!_staticTags)
             {
-                staticTags = true;
-                api.SetTag("run_id", c.RunId);
-                api.SetTag("build", c.Build);
-                api.SetTag("environment", c.Environment);
+                _staticTags = true;
+                _api.SetTag("run_id", c.RunId);
+                _api.SetTag("build", c.Build);
+                _api.SetTag("environment", c.Environment);
             }
-            for (var i = 0; i < tagKeys.Length; i++)
-            {
-                var value = Text(c.Get(tagKeys[i]));
-                if (value != tagValues[i]) api.SetTag(tagKeys[i], tagValues[i] = value);
-            }
-            if (c.DistinctId != distinctId) api.SetUser(distinctId = c.DistinctId);
 
-            if (hook != null && hook(record, api)) return;
-            api.AddBreadcrumb(record.Name, TelemetryCategories.Name(record.Category), Data(record.Props),
-                record.Category == TelemetryCategory.Analytics);
+            for (var i = 0; i < _tagKeys.Length; i++)
+            {
+                var value = Text(c.Get(_tagKeys[i]));
+                if (value != _tagValues[i])
+                {
+                    _api.SetTag(_tagKeys[i], _tagValues[i] = value);
+                }
+            }
+
+            if (c.DistinctId != _distinctId)
+            {
+                _api.SetUser(_distinctId = c.DistinctId);
+            }
+
+            if (_hook != null && _hook(record, _api))
+            {
+                return;
+            }
+
+            _api.AddBreadcrumb(
+                record.Name,
+                TelemetryCategories.Name(record.Category),
+                Data(record.Props),
+                record.Category == TelemetryCategory.Analytics
+            );
         }
 
-        static string Text(object value) => value switch
-        {
-            null => null,
-            bool b => b ? "true" : "false",
-            IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-            _ => value.ToString(),
-        };
+        static string Text(object value) =>
+            value switch
+            {
+                null => null,
+                bool b => b ? "true" : "false",
+                IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+                _ => value.ToString(),
+            };
 
         static Dictionary<string, string> Data((string Key, object Value)[] props)
         {
-            if (props == null || props.Length == 0) return null;
+            if (props == null || props.Length == 0)
+            {
+                return null;
+            }
+
             var data = new Dictionary<string, string>(props.Length);
             foreach (var (key, value) in props)
             {
                 var text = Text(value);
-                if (text != null) data[key] = text;
+                if (text != null)
+                {
+                    data[key] = text;
+                }
             }
+
             return data;
         }
 
         /// <inheritdoc />
-        public void Tick(double now) { }
+        public void Tick(double now)
+        {
+        }
 
         /// <inheritdoc />
         public UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;

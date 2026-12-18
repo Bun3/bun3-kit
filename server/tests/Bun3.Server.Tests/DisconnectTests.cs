@@ -15,7 +15,10 @@ public class DisconnectTests
 
     private sealed class KickSession : RpcSession
     {
-        public KickSession(IConnection connection) : base(connection) { }
+        public KickSession(IConnection connection)
+            : base(connection)
+        {
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
@@ -24,39 +27,68 @@ public class DisconnectTests
         public TcpTransportListener Listener = null!;
         public TaskCompletionSource<bool> BlockHandlers = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public static async Task<Harness> StartAsync(
-            TimeSpan? idleKick = null, int maxQueued = 256)
+        public static async Task<Harness> StartAsync(TimeSpan? idleKick = null, int maxQueued = 256)
         {
             var h = new Harness();
             var config = new RpcConfig<KickSession>();
             // satisfies startup exhaustive validation — GetGold triggers a game kick, the rest are stubs
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((s, req) =>
-            {
-                s.Kick(GameBanCode);
-                s.Kick(-99);   // double kick — reason sent only once (idempotent); client must receive GameBanCode
-                return new ValueTask<Reply<GetGoldResponse>>(Reply.Fail(GameBanCode));
-            });
-            config.OnRequest<LoginRequest, LoginResponse>((s, req) =>
-                new ValueTask<Reply<LoginResponse>>(new LoginResponse { Gold = 0 }));
-            config.OnRequest<AddGoldRequest, AddGoldResponse>(async (s, req) =>
-            {
-                await h.BlockHandlers.Task;   // blocker for the queue-overflow test
-                return new AddGoldResponse { Gold = 0 };
-            });
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (s, req) =>
+                {
+                    s.Kick(GameBanCode);
+                    s.Kick(-99); // double kick — reason sent only once (idempotent); client must receive GameBanCode
+                    return new ValueTask<Reply<GetGoldResponse>>(Reply.Fail(GameBanCode));
+                }
+            );
+            config.OnRequest<LoginRequest, LoginResponse>(
+                (s, req) => new ValueTask<Reply<LoginResponse>>(new LoginResponse
+                {
+                    Gold = 0
+                })
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                async (s, req) =>
+                {
+                    await h.BlockHandlers.Task; // blocker for the queue-overflow test
+                    return new AddGoldResponse
+                    {
+                        Gold = 0
+                    };
+                }
+            );
 
-            h.Listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+            h.Listener = new TcpTransportListener(new TcpTransportOptions
+            {
+                Port = 0
+            });
             h.Server = new RpcServer<KickSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
-                h.Listener, conn => new KickSession(conn), config,
-                new RpcServerOptions { IdleKickTimeout = idleKick, MaxQueuedPackets = maxQueued });
+                h.Listener,
+                conn => new KickSession(conn),
+                config,
+                new RpcServerOptions
+                {
+                    IdleKickTimeout = idleKick,
+                    MaxQueuedPackets = maxQueued
+                }
+            );
             await h.Server.StartAsync();
             return h;
         }
 
         public ValueTask<RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>> ConnectAsync(
-            TimeSpan? pingInterval = null) =>
+            TimeSpan? pingInterval = null
+        ) =>
             RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(
-                new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = Listener.BoundPort!.Value }),
-                new RpcClientOptions { PingInterval = pingInterval });
+                new TcpConnector(new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = Listener.BoundPort!.Value
+                }),
+                new RpcClientOptions
+                {
+                    PingInterval = pingInterval
+                }
+            );
 
         public async ValueTask DisposeAsync()
         {
@@ -66,7 +98,8 @@ public class DisconnectTests
     }
 
     private static TaskCompletionSource<DisconnectInfo> Watch(
-        RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> client)
+        RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> client
+    )
     {
         var closed = new TaskCompletionSource<DisconnectInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.Closed += info => closed.TrySetResult(info);
@@ -112,7 +145,7 @@ public class DisconnectTests
     public async Task Idle_kick_delivers_reason()
     {
         await using var h = await Harness.StartAsync(idleKick: TimeSpan.FromMilliseconds(150));
-        using var client = await h.ConnectAsync(pingInterval: null);   // ping off — induce idle
+        using var client = await h.ConnectAsync(pingInterval: null); // ping off — induce idle
         var closed = Watch(client);
 
         var info = await closed.Task.WaitAsync(Timeout);
@@ -126,6 +159,8 @@ public class DisconnectTests
         using var client = await h.ConnectAsync();
         var closed = Watch(client);
 
+        // A TCP connect can finish before the server registers the session.
+        await client.RequestAsync<LoginResponse>(new LoginRequest()).AsTask().WaitAsync(Timeout);
         await h.Server.StopAsync();
 
         var info = await closed.Task.WaitAsync(Timeout);
@@ -143,7 +178,10 @@ public class DisconnectTests
         var floods = new List<Task>();
         for (var i = 0; i < 10; i++)
         {
-            floods.Add(client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 1 }).AsTask());
+            floods.Add(client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+            {
+                Amount = 1
+            }).AsTask());
         }
 
         var info = await closed.Task.WaitAsync(Timeout);
@@ -152,7 +190,14 @@ public class DisconnectTests
         h.BlockHandlers.TrySetResult(true);
         foreach (var flood in floods)
         {
-            try { await flood; } catch { /* ConnectionClosed/Timeout — observation only */ }
+            try
+            {
+                await flood;
+            }
+            catch
+            {
+                // ConnectionClosed/Timeout — observation only
+            }
         }
     }
 
@@ -164,7 +209,7 @@ public class DisconnectTests
         var closed = Watch(client);
 
         client.Dispose();
-        client.Dispose();   // idempotent
+        client.Dispose(); // idempotent
 
         var info = await closed.Task.WaitAsync(Timeout);
         Assert.That(info.Code, Is.EqualTo(DisconnectCode.None));

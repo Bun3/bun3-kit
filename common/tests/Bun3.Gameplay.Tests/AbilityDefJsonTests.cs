@@ -49,8 +49,14 @@ public sealed class AbilityDefJsonTests
 
         var ability = abilities[0];
         Assert.That(ability.Target, Is.EqualTo(AbilityTargetMode.Required));
-        Assert.That(ability.TargetRequiredTags, Is.EqualTo(new[] { "state.armed" }));
-        Assert.That(ability.TargetBlockedTags, Is.EqualTo(new[] { "state.silenced" }));
+        Assert.That(ability.TargetRequiredTags, Is.EqualTo(new[]
+        {
+            "state.armed"
+        }));
+        Assert.That(ability.TargetBlockedTags, Is.EqualTo(new[]
+        {
+            "state.silenced"
+        }));
         Assert.That(ability.TargetConditions.Count, Is.EqualTo(1));
         Assert.That(ability.TargetConditions[0].Op, Is.EqualTo(ComparisonOp.Less));
         Assert.That(ability.Effects[0].Origin, Is.EqualTo(AbilityEffectOrigin.Target));
@@ -88,9 +94,18 @@ public sealed class AbilityDefJsonTests
         var ability = abilities[0];
         Assert.That(ability.Name, Is.EqualTo("fireball"));
         Assert.That(ability.MaxLevel, Is.EqualTo(3));
-        Assert.That(ability.AssetTags, Is.EqualTo(new[] { "effect.fire.bolt" }));
-        Assert.That(ability.RequiredTags, Is.EqualTo(new[] { "state.armed" }));
-        Assert.That(ability.BlockedTags, Is.EqualTo(new[] { "cooldown.fireball" }));
+        Assert.That(ability.AssetTags, Is.EqualTo(new[]
+        {
+            "effect.fire.bolt"
+        }));
+        Assert.That(ability.RequiredTags, Is.EqualTo(new[]
+        {
+            "state.armed"
+        }));
+        Assert.That(ability.BlockedTags, Is.EqualTo(new[]
+        {
+            "cooldown.fireball"
+        }));
         Assert.That(ability.ActivationConditions.Count, Is.EqualTo(1));
         Assert.That(ability.ActivationConditions[0].Op, Is.EqualTo(ComparisonOp.GreaterOrEqual));
         Assert.That(ability.Costs.Count, Is.EqualTo(1));
@@ -100,7 +115,10 @@ public sealed class AbilityDefJsonTests
         Assert.That(ability.Effects.Count, Is.EqualTo(1));
         Assert.That(ability.Effects[0].EffectName, Is.EqualTo("FireBolt"));
         Assert.That(ability.Effects[0].SelectorTag, Is.EqualTo("selector.event.source"));
-        Assert.That(ability.Effects[0].SelectorParams, Is.EqualTo(new[] { (BigNum)2 }));
+        Assert.That(ability.Effects[0].SelectorParams, Is.EqualTo(new[]
+        {
+            (BigNum)2
+        }));
         Assert.That(ability.Effects[0].LevelRule, Is.EqualTo(ChainLevelRule.Fixed));
         Assert.That(ability.Effects[0].FixedLevel, Is.EqualTo(2));
     }
@@ -189,7 +207,11 @@ public sealed class AbilityDefJsonTests
         kit.AddEffect(EffectTestKit.MinimalInstant("FireBolt"));
 
         var builder = new AbilityCatalogBuilder();
-        foreach (var ability in abilities) builder.Add(ability);
+        foreach (var ability in abilities)
+        {
+            builder.Add(ability);
+        }
+
         var catalog = builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
 
         Assert.That(catalog.Count, Is.EqualTo(1));

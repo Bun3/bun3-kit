@@ -11,14 +11,20 @@ namespace Bun3.Unity.Audio.Editor
         {
             serializedObject.Update();
             using (new EditorGUI.DisabledScope(true))
+            {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+            }
+
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(SoundSpatialProfile.Spatial)));
             EditorGUILayout.PropertyField(
                 serializedObject.FindProperty("_acoustics"),
                 new GUIContent("Acoustics"),
-                true);
+                true
+            );
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(SoundSpatialProfile.Occlusion)));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(SoundSpatialProfile.OcclusionVolumeAtFull)));
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty(nameof(SoundSpatialProfile.OcclusionVolumeAtFull))
+            );
             serializedObject.ApplyModifiedProperties();
         }
     }

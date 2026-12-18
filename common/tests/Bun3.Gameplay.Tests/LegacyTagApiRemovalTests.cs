@@ -18,7 +18,11 @@ public sealed class LegacyTagApiRemovalTests
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         Assert.That(typeof(GameplayTag).GetField("Handle", members), Is.Null);
         Assert.That(typeof(GameplayTag).GetProperty("Handle", members), Is.Null);
-        Assert.That(typeof(GameplayTag).GetConstructors(members).Any(c =>
-            c.GetParameters().Length == 1 && c.GetParameters()[0].ParameterType == typeof(int)), Is.False);
+        Assert.That(
+            typeof(GameplayTag)
+                .GetConstructors(members)
+                .Any(c => c.GetParameters().Length == 1 && c.GetParameters()[0].ParameterType == typeof(int)),
+            Is.False
+        );
     }
 }

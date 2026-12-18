@@ -41,7 +41,13 @@ namespace Bun3.Gameplay
             var abilities = _abilities = database.Abilities;
             _rng = rng ?? throw new ArgumentNullException(nameof(rng));
             if (applyBudgetPerUnit <= 0)
-                throw new ArgumentOutOfRangeException(nameof(applyBudgetPerUnit), "Apply budget per unit must be at least 1.");
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(applyBudgetPerUnit),
+                    "Apply budget per unit must be at least 1."
+                );
+            }
+
             _applyBudgetPerUnit = applyBudgetPerUnit;
             Pipeline = new EffectPipeline(effects, this, rng, applyBudgetPerUnit);
 
@@ -66,8 +72,15 @@ namespace Bun3.Gameplay
         private void OnEffectAbilityGrant(EffectTarget target, EffectInstance instance, bool granting)
         {
             var ids = _grantedAbilityIds[instance.EffectId];
-            if (ids.Length == 0) return;
-            if (!TryGetUnit(target.Id, out var unit) || unit is null) return;
+            if (ids.Length == 0)
+            {
+                return;
+            }
+
+            if (!TryGetUnit(target.Id, out var unit) || unit is null)
+            {
+                return;
+            }
 
             var source = GrantSource.Effect(instance.Id);
             if (!granting)
@@ -83,14 +96,20 @@ namespace Bun3.Gameplay
         }
 
         /// <summary>Compiled catalogs and registries this world runs on.</summary>
-        public GameplayDatabase Database { get; }
+        public GameplayDatabase Database
+        {
+            get;
+        }
 
         /// <summary>Effect pipeline this world drives. Read from it freely, but do not call its mutating
         /// members (<c>EnqueueApply</c>, <c>RemoveByTags</c>, <c>RemoveById</c>, <c>Tick</c>) on a world:
         /// they bypass the command queue and its call order, the events they raise between ticks are cleared
         /// when the next <see cref="Tick"/> starts, and the pipeline's own tick skips structural changes and
         /// commands. Use the world's <c>Enqueue*</c> commands and <see cref="Tick"/> instead.</summary>
-        public EffectPipeline Pipeline { get; }
+        public EffectPipeline Pipeline
+        {
+            get;
+        }
 
         /// <summary>Gameplay events raised by the last <see cref="Tick"/>, in raise order.</summary>
         public ReadOnlySpan<GameplayEvent> PendingGameplayEvents => Pipeline.PendingGameplayEvents;
@@ -156,7 +175,13 @@ namespace Bun3.Gameplay
         public Unit CreateUnit(TargetId id, int archetypeId, ulong ownerId = 0)
         {
             if ((uint)archetypeId >= (uint)Database.Archetypes.Count)
-                throw new ArgumentOutOfRangeException(nameof(archetypeId), archetypeId, "Archetype id is outside the catalog.");
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(archetypeId),
+                    archetypeId,
+                    "Archetype id is outside the catalog."
+                );
+            }
 
             var archetype = Database.Archetypes.GetArchetype(archetypeId);
             var unit = new Unit(id, archetype.Layout, archetype.Grants, Database.Tags, ownerId);
@@ -177,9 +202,16 @@ namespace Bun3.Gameplay
         /// spawn. The rejected call leaves the queue untouched.</exception>
         public void Spawn(Unit unit)
         {
-            if (unit is null) throw new ArgumentNullException(nameof(unit));
+            if (unit is null)
+            {
+                throw new ArgumentNullException(nameof(unit));
+            }
+
             if (WillBeRegistered(unit.Id))
+            {
                 throw new InvalidOperationException($"Unit id {unit.Id.Value} is already registered.");
+            }
+
             _pendingOps.Add((unit, unit.Id));
         }
 
@@ -215,15 +247,28 @@ namespace Bun3.Gameplay
         public WorldSnapshot CreateSnapshot()
         {
             if (Pipeline.PendingApplyCount > 0)
+            {
                 throw new InvalidOperationException("Cannot snapshot a world with pending applications.");
+            }
+
             if (_pendingOps.Count > 0)
+            {
                 throw new InvalidOperationException("Cannot snapshot a world with pending structural changes.");
+            }
+
             if (_commands.Count > 0)
+            {
                 throw new InvalidOperationException("Cannot snapshot a world with pending commands.");
+            }
+
             var rng = RestorableRng();
 
             var units = new UnitSnapshot[_units.Count];
-            for (var i = 0; i < _units.Count; i++) units[i] = _units[i].CreateSnapshot();
+            for (var i = 0; i < _units.Count; i++)
+            {
+                units[i] = _units[i].CreateSnapshot();
+            }
+
             var rngState = new byte[rng.StateSize];
             rng.SaveState(rngState);
             return new WorldSnapshot(units, Pipeline.CurrentTick, Pipeline.NextInstanceId, rngState);
@@ -232,7 +277,8 @@ namespace Bun3.Gameplay
         private IRestorableRng RestorableRng() =>
             _rng as IRestorableRng
             ?? throw new InvalidOperationException(
-                "World snapshots need an IRestorableRng so a restored world replays the same rolls.");
+                "World snapshots need an IRestorableRng so a restored world replays the same rolls."
+            );
 
         /// <summary>Restores every unit, the world counters and the RNG from a snapshot. Pending work is discarded like the
         /// rest of the abandoned timeline: queued commands, applications left over from the apply budget,
@@ -247,11 +293,16 @@ namespace Bun3.Gameplay
         /// <see cref="IRestorableRng"/>.</exception>
         public void RestoreSnapshot(WorldSnapshot snapshot)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
 
             FlushStructuralChanges();
             if (snapshot.Units.Length != _units.Count)
+            {
                 throw new ArgumentException("Snapshot unit count does not match the registry.", nameof(snapshot));
+            }
 
             for (var i = 0; i < _units.Count; i++)
             {
@@ -259,14 +310,17 @@ namespace Bun3.Gameplay
                 {
                     throw new ArgumentException(
                         $"Snapshot unit at index {i} has id {snapshot.Units[i].UnitId.Value}, "
-                        + $"but the registry has id {_units[i].Id.Value} at that index.",
-                        nameof(snapshot));
+                            + $"but the registry has id {_units[i].Id.Value} at that index.",
+                        nameof(snapshot)
+                    );
                 }
             }
 
             var rng = RestorableRng();
             if (snapshot.RngState.Length != rng.StateSize)
+            {
                 throw new ArgumentException("Snapshot RNG state does not fit this world's RNG.", nameof(snapshot));
+            }
 
             rng.RestoreState(snapshot.RngState);
             for (var i = 0; i < _units.Count; i++)
@@ -285,7 +339,10 @@ namespace Bun3.Gameplay
         /// duplicate, so replaying the queue cannot fail.</summary>
         private void FlushStructuralChanges()
         {
-            if (_pendingOps.Count == 0) return;
+            if (_pendingOps.Count == 0)
+            {
+                return;
+            }
 
             for (var i = 0; i < _pendingOps.Count; i++)
             {
@@ -293,7 +350,11 @@ namespace Bun3.Gameplay
                 if (op.Unit is null)
                 {
                     var index = IndexOf(op.Id);
-                    if (index < 0) continue;
+                    if (index < 0)
+                    {
+                        continue;
+                    }
+
                     Pipeline.Untrack(_units[index].Effects);
                     _units.RemoveAt(index);
                     _unitIds.RemoveAt(index);
@@ -308,7 +369,8 @@ namespace Bun3.Gameplay
             }
 
             _pendingOps.Clear();
-            Pipeline.ApplyBudgetPerTick = (int)Math.Min(int.MaxValue, (long)_applyBudgetPerUnit * Math.Max(1, _units.Count));
+            Pipeline.ApplyBudgetPerTick = (int)
+                Math.Min(int.MaxValue, (long)_applyBudgetPerUnit * Math.Max(1, _units.Count));
         }
 
         // ponytail: linear scan of the pending queue, O(M^2) for M spawns in one frame; add a pending-id
@@ -317,7 +379,10 @@ namespace Bun3.Gameplay
         {
             for (var i = _pendingOps.Count - 1; i >= 0; i--)
             {
-                if (_pendingOps[i].Id == id) return _pendingOps[i].Unit is not null;
+                if (_pendingOps[i].Id == id)
+                {
+                    return _pendingOps[i].Unit is not null;
+                }
             }
 
             return IndexOf(id) >= 0;
@@ -331,9 +396,19 @@ namespace Bun3.Gameplay
             {
                 var mid = low + ((high - low) >> 1);
                 var order = _unitIds[mid].CompareTo(id);
-                if (order == 0) return mid;
-                if (order < 0) low = mid + 1;
-                else high = mid - 1;
+                if (order == 0)
+                {
+                    return mid;
+                }
+
+                if (order < 0)
+                {
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
             }
 
             return -1;
@@ -346,8 +421,14 @@ namespace Bun3.Gameplay
             while (low < high)
             {
                 var mid = low + ((high - low) >> 1);
-                if (_unitIds[mid].CompareTo(id) < 0) low = mid + 1;
-                else high = mid;
+                if (_unitIds[mid].CompareTo(id) < 0)
+                {
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid;
+                }
             }
 
             return low;

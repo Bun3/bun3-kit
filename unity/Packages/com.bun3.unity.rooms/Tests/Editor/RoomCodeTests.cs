@@ -14,7 +14,10 @@ namespace Bun3.Unity.Rooms.Tests
                 string text = code.ToString();
                 Assert.That(text, Has.Length.EqualTo(RoomCode.Length));
                 foreach (char c in text)
+                {
                     Assert.That(RoomCode.Alphabet.IndexOf(c), Is.GreaterThanOrEqualTo(0), text);
+                }
+
                 Assert.That(RoomCode.TryNormalize(text, out var parsed), Is.True);
                 Assert.That(parsed, Is.EqualTo(code));
             }

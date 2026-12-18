@@ -37,8 +37,16 @@ namespace Bun3.Unity.Audio
         /// pre-overwrite generation, awaiter, and completion callback so the caller can signal it.
         /// </summary>
         public bool TryAllocate(
-            SoundDef def, float clipLength, out int slotIndex, out int stolenSlot,
-            out (uint Generation, AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback) stolenSignal)
+            SoundDef def,
+            float clipLength,
+            out int slotIndex,
+            out int stolenSlot,
+            out (
+                uint Generation,
+                AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            ) stolenSignal
+        )
         {
             stolenSlot = -1;
             slotIndex = -1;
@@ -47,9 +55,12 @@ namespace Bun3.Unity.Audio
             {
                 return false;
             }
-            if (def.EffectiveCooldown > 0f
+
+            if (
+                def.EffectiveCooldown > 0f
                 && _lastPlayTime.TryGetValue(def, out var last)
-                && _time - last < def.EffectiveCooldown)
+                && _time - last < def.EffectiveCooldown
+            )
             {
                 return false;
             }
@@ -59,11 +70,13 @@ namespace Bun3.Unity.Audio
             {
                 return false;
             }
+
             if (stolenSlot >= 0)
             {
                 ref var stolenRef = ref Slots[stolenSlot];
                 stolenSignal = (stolenRef.Generation, stolenRef.Completion, stolenRef.CompletionCallback);
             }
+
             ref var slot = ref Slots[slotIndex];
             slot.Generation++;
             slot.State = VoiceState.Playing;
@@ -89,17 +102,21 @@ namespace Bun3.Unity.Audio
             {
                 _lastPlayTime[def] = _time;
             }
+
             return true;
         }
 
         internal void Prepare(SoundDef def)
         {
-            if (!_lastPlayTime.ContainsKey(def)) _lastPlayTime.Add(def, float.NegativeInfinity);
+            if (!_lastPlayTime.ContainsKey(def))
+            {
+                _lastPlayTime.Add(def, float.NegativeInfinity);
+            }
         }
 
         /// <summary>True when the slot is active and its generation matches.</summary>
-        public bool IsValid(int slot, uint generation)
-            => Slots[slot].State != VoiceState.Idle && Slots[slot].Generation == generation;
+        public bool IsValid(int slot, uint generation) =>
+            Slots[slot].State != VoiceState.Idle && Slots[slot].Generation == generation;
 
         /// <summary>Frees the slot and invalidates all outstanding handles to it.</summary>
         public void Release(int slot)
@@ -132,6 +149,7 @@ namespace Bun3.Unity.Audio
                 voice.State = VoiceState.Playing;
                 return;
             }
+
             voice.Fade.Begin(0f, 1f, duration);
             voice.State = VoiceState.FadingIn;
         }
@@ -158,7 +176,13 @@ namespace Bun3.Unity.Audio
         /// </summary>
         public void Tick(
             float dt,
-            List<(int Slot, uint Generation, AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> completed)
+            List<(
+                int Slot,
+                uint Generation,
+                AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            )> completed
+        )
         {
             _time += dt;
             for (var i = 0; i < Slots.Length; i++)
@@ -189,7 +213,10 @@ namespace Bun3.Unity.Audio
             if (voice.OcclusionCurrent != voice.OcclusionTarget)
             {
                 voice.OcclusionCurrent = Mathf.MoveTowards(
-                    voice.OcclusionCurrent, voice.OcclusionTarget, deltaTime / _occlusionSmoothing);
+                    voice.OcclusionCurrent,
+                    voice.OcclusionTarget,
+                    deltaTime / _occlusionSmoothing
+                );
             }
 
             if (voice.Fade.Advance(deltaTime))
@@ -198,8 +225,10 @@ namespace Bun3.Unity.Audio
                 {
                     return true;
                 }
+
                 voice.State = VoiceState.Playing;
             }
+
             return HasPlaybackCompleted(in voice);
         }
 
@@ -209,6 +238,7 @@ namespace Bun3.Unity.Audio
             {
                 return voice.OutputComplete;
             }
+
             return !voice.Loop && voice.Elapsed >= voice.ClipLength;
         }
 
@@ -226,6 +256,7 @@ namespace Bun3.Unity.Audio
                     {
                         continue;
                     }
+
                     count++;
                     if (voice.StartTime < oldestTime)
                     {
@@ -233,6 +264,7 @@ namespace Bun3.Unity.Audio
                         oldestOfDef = i;
                     }
                 }
+
                 if (count >= def.EffectiveMaxInstances)
                 {
                     stolenSlot = oldestOfDef;
@@ -250,18 +282,23 @@ namespace Bun3.Unity.Audio
                 {
                     return i;
                 }
-                if (voice.Priority > victimPriority
-                    || (voice.Priority == victimPriority && voice.StartTime < victimTime))
+
+                if (
+                    voice.Priority > victimPriority
+                    || (voice.Priority == victimPriority && voice.StartTime < victimTime)
+                )
                 {
                     victimPriority = voice.Priority;
                     victimTime = voice.StartTime;
                     victim = i;
                 }
             }
+
             if (victimPriority < def.EffectivePriority)
             {
                 return -1;
             }
+
             stolenSlot = victim;
             return victim;
         }

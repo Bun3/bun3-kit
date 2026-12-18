@@ -13,6 +13,7 @@ public class RewardTableTests
     private sealed class ScriptedRng(params long[] values) : IRandomSource
     {
         private int _cursor;
+
         public int Calls => _cursor;
 
         public long Next(long maxExclusive)
@@ -45,13 +46,18 @@ public class RewardTableTests
     [Test]
     public void Sample_rolls_guaranteed_group_without_probability_rng()
     {
-        var table = new RewardTable(new[]
-        {
-            new RewardGroup(10000, grantAll: true,
-                new RewardEntry(_gold, 1, 100, 200),     // one roll
-                new RewardEntry(_gem, 1, 3, 3)),         // fixed — no roll
-        });
-        var rng = new ScriptedRng(50);                    // 100 + 50 = 150
+        var table = new RewardTable(
+            new[]
+            {
+                new RewardGroup(
+                    10000,
+                    grantAll: true,
+                    new RewardEntry(_gold, 1, 100, 200), // one roll
+                    new RewardEntry(_gem, 1, 3, 3)
+                ), // fixed — no roll
+            }
+        );
+        var rng = new ScriptedRng(50); // 100 + 50 = 150
         var buffer = new List<ItemDelta>();
 
         table.Sample(rng, buffer);
@@ -66,12 +72,17 @@ public class RewardTableTests
     [Test]
     public void Sample_weighted_group_triggers_by_permyriad_and_picks_by_weight()
     {
-        var table = new RewardTable(new[]
-        {
-            new RewardGroup(2500, grantAll: false,
-                new RewardEntry(_sword, 1, 1, 1),
-                new RewardEntry(_gem, 9, 5, 5)),
-        });
+        var table = new RewardTable(
+            new[]
+            {
+                new RewardGroup(
+                    2500,
+                    grantAll: false,
+                    new RewardEntry(_sword, 1, 1, 1),
+                    new RewardEntry(_gem, 9, 5, 5)
+                ),
+            }
+        );
         var buffer = new List<ItemDelta>();
 
         // No trigger (roll 2500 >= 2500)
@@ -87,7 +98,10 @@ public class RewardTableTests
         Assert.That(buffer[^1].Item, Is.EqualTo(_gem));
 
         // Permyriad-0 group is skipped without drawing randomness
-        var zero = new RewardTable(new[] { new RewardGroup(0, true, new RewardEntry(_gold, 1, 1, 1)) });
+        var zero = new RewardTable(new[]
+        {
+            new RewardGroup(0, true, new RewardEntry(_gold, 1, 1, 1))
+        });
         var zeroRng = new ScriptedRng();
         zero.Sample(zeroRng, buffer);
         Assert.That(zeroRng.Calls, Is.EqualTo(0));
@@ -100,8 +114,11 @@ public class RewardTableTests
         Assert.That(() => new RewardEntry(_gold, -1, 1, 1), Throws.TypeOf<ArgumentOutOfRangeException>());
         Assert.That(() => new RewardEntry(_gold, 1, 5, 4), Throws.TypeOf<ArgumentOutOfRangeException>());
         Assert.That(() => new RewardGroup(10001, true), Throws.TypeOf<ArgumentOutOfRangeException>());
-        Assert.That(() => new RewardGroup(100, grantAll: false, new RewardEntry(_gold, 0, 1, 1)),
-            Throws.ArgumentException, "weighted draw requires positive total weight");
+        Assert.That(
+            () => new RewardGroup(100, grantAll: false, new RewardEntry(_gold, 0, 1, 1)),
+            Throws.ArgumentException,
+            "weighted draw requires positive total weight"
+        );
     }
 
     [Test]
@@ -109,12 +126,17 @@ public class RewardTableTests
     {
         long nextId = 0;
         var inventory = new ItemInventory<ItemState>(_catalog, () => ++nextId, _ => new ItemState());
-        var table = new RewardTable(new[]
-        {
-            new RewardGroup(10000, grantAll: true,
-                new RewardEntry(_gold, 1, 100, 100),
-                new RewardEntry(_sword, 1, 1, 1)),
-        });
+        var table = new RewardTable(
+            new[]
+            {
+                new RewardGroup(
+                    10000,
+                    grantAll: true,
+                    new RewardEntry(_gold, 1, 100, 100),
+                    new RewardEntry(_sword, 1, 1, 1)
+                ),
+            }
+        );
         var created = new List<ItemInstance<ItemState>>();
 
         Assert.That(inventory.TryGrant(table, new ScriptedRng(), out _, created), Is.EqualTo(InventoryError.None));

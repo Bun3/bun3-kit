@@ -18,7 +18,8 @@ namespace Bun3.Server.Items
             Recipe recipe,
             out int failedIndex,
             List<ItemInstance<TState>>? created = null,
-            int count = 1)
+            int count = 1
+        )
         {
             failedIndex = -1;
             if (recipe == null)
@@ -36,15 +37,15 @@ namespace Bun3.Server.Items
             var ingredients = recipe.Ingredients;
             for (var i = 0; i < ingredients.Length; i++)
             {
-                _applyOps.Add(new TxOp(
-                    TxOpKind.RemoveByItem, ingredients[i].Item, 0, ingredients[i].Amount * multiplier));
+                _applyOps.Add(
+                    new TxOp(TxOpKind.RemoveByItem, ingredients[i].Item, 0, ingredients[i].Amount * multiplier)
+                );
             }
 
             var results = recipe.Results;
             for (var i = 0; i < results.Length; i++)
             {
-                _applyOps.Add(new TxOp(
-                    TxOpKind.Add, results[i].Item, 0, results[i].Amount * multiplier));
+                _applyOps.Add(new TxOp(TxOpKind.Add, results[i].Item, 0, results[i].Amount * multiplier));
             }
 
             return CommitOps(_applyOps, out failedIndex, created);

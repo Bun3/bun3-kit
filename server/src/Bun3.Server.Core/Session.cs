@@ -34,7 +34,10 @@ namespace Bun3.Server.Core
         public long Id => Connection.Id;
 
         /// <summary>Connection this session is bound to.</summary>
-        public IConnection Connection { get; }
+        public IConnection Connection
+        {
+            get;
+        }
 
         /// <summary>Called once when the connection is established and the consume loop starts.</summary>
         protected virtual ValueTask OnConnectedAsync() => default;
@@ -78,7 +81,11 @@ namespace Bun3.Server.Core
         /// </summary>
         public bool Post(Func<ValueTask> work)
         {
-            if (work == null) throw new ArgumentNullException(nameof(work));
+            if (work == null)
+            {
+                throw new ArgumentNullException(nameof(work));
+            }
+
             if (_closed)
             {
                 return false;
@@ -87,7 +94,7 @@ namespace Bun3.Server.Core
             if (Interlocked.Increment(ref _queuedCount) > _maxQueuedPackets)
             {
                 Interlocked.Decrement(ref _queuedCount);
-                return false;   // Unlike packet overflow this does not kick — the caller decides how to handle the skip.
+                return false; // Unlike packet overflow this does not kick — the caller decides how to handle the skip.
             }
 
             _inbox.Enqueue(work);
@@ -113,7 +120,10 @@ namespace Bun3.Server.Core
             {
                 Interlocked.Decrement(ref _queuedCount);
                 _logger.LogWarning(
-                    "Session {SessionId}: inbox overflow (>{MaxQueuedPackets}); kicking.", Id, _maxQueuedPackets);
+                    "Session {SessionId}: inbox overflow (>{MaxQueuedPackets}); kicking.",
+                    Id,
+                    _maxQueuedPackets
+                );
                 Kick(DisconnectCode.QueueOverflow);
                 return;
             }
@@ -198,7 +208,7 @@ namespace Bun3.Server.Core
         {
             if (pending.IsCompleted || _slowWorkWarning <= TimeSpan.Zero)
             {
-                await pending.ConfigureAwait(false);   // Completed synchronously or watching disabled — skip the watch machinery.
+                await pending.ConfigureAwait(false); // Completed synchronously or watching disabled — skip the watch machinery.
                 return;
             }
 
@@ -209,10 +219,13 @@ namespace Bun3.Server.Core
             {
                 _logger.LogWarning(
                     "Session {SessionId}: {Kind} running longer than {Threshold} — queue is blocked.",
-                    Id, kind, _slowWorkWarning);
+                    Id,
+                    kind,
+                    _slowWorkWarning
+                );
             }
 
-            delayCts.Cancel();   // Dispose the timer promptly (avoids timer buildup under load).
+            delayCts.Cancel(); // Dispose the timer promptly (avoids timer buildup under load).
             await task.ConfigureAwait(false);
         }
 

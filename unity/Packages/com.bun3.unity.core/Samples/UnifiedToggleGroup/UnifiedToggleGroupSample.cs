@@ -10,15 +10,19 @@ namespace Bun3.Unity.Core.Samples
     /// </summary>
     public class UnifiedToggleGroupSample : MonoBehaviour
     {
-        [SerializeField] private UnifiedToggleGroup _group;
+        [SerializeField]
+        private UnifiedToggleGroup _group;
 
         [Tooltip("Preset name to apply when this component starts.")]
-        [SerializeField] private string _initialPreset = "On";
+        [SerializeField]
+        private string _initialPreset = "On";
 
         private void Start()
         {
             if (_group == null)
+            {
                 return;
+            }
 
             _group.SetValue(_initialPreset);
         }
@@ -26,7 +30,9 @@ namespace Bun3.Unity.Core.Samples
         public void Toggle()
         {
             if (_group == null)
+            {
                 return;
+            }
 
             _group.SetOn(!_group.isOn);
         }
@@ -34,7 +40,9 @@ namespace Bun3.Unity.Core.Samples
         public void Apply(string preset)
         {
             if (_group == null)
+            {
                 return;
+            }
 
             _group.SetValue(preset);
         }

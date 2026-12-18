@@ -15,10 +15,15 @@ public class TcpTransportTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     private static async Task<(TcpTransportListener listener, RecordingHandler handler)> StartListenerAsync(
-        int maxPacketSize = 1024 * 1024)
+        int maxPacketSize = 1024 * 1024
+    )
     {
         var handler = new RecordingHandler();
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0, MaxPacketSize = maxPacketSize });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0,
+            MaxPacketSize = maxPacketSize
+        });
         await listener.StartAsync(handler);
         return (listener, handler);
     }
@@ -68,7 +73,11 @@ public class TcpTransportTests
     public async Task Connections_over_MaxConnections_are_rejected_until_capacity_frees()
     {
         var handler = new RecordingHandler();
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0, MaxConnections = 1 });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0,
+            MaxConnections = 1
+        });
         await listener.StartAsync(handler);
         try
         {
@@ -86,6 +95,7 @@ public class TcpTransportTests
             {
                 got = 0;
             }
+
             Assert.That(got, Is.Zero);
 
             // accepted again once a slot frees up
@@ -134,8 +144,10 @@ public class TcpTransportTests
 
             await connection.SendAsync(payload);
 
-            var received = await PacketFormat.ReadPacketAsync(client.GetStream(), 1024 * 1024)
-                .AsTask().WaitAsync(Timeout);
+            var received = await PacketFormat
+                .ReadPacketAsync(client.GetStream(), 1024 * 1024)
+                .AsTask()
+                .WaitAsync(Timeout);
             Assert.That(received, Is.EqualTo(payload));
         }
         finally
@@ -198,14 +210,20 @@ public class TcpTransportTests
             var connection = await handler.Connected.Task.WaitAsync(Timeout);
 
             var canceled = new CancellationToken(canceled: true);
-            Assert.CatchAsync<OperationCanceledException>(
-                async () => await connection.SendAsync(new byte[] { 1 }, canceled));
+            Assert.CatchAsync<OperationCanceledException>(async () =>
+                await connection.SendAsync(new byte[]
+                {
+                    1
+                }, canceled)
+            );
             Assert.That(connection.IsOpen, Is.True); // cancellation does not close the connection
 
             var payload = Encoding.UTF8.GetBytes("still alive");
             await connection.SendAsync(payload); // subsequent sends still work
-            var received = await PacketFormat.ReadPacketAsync(client.GetStream(), 1024 * 1024)
-                .AsTask().WaitAsync(Timeout);
+            var received = await PacketFormat
+                .ReadPacketAsync(client.GetStream(), 1024 * 1024)
+                .AsTask()
+                .WaitAsync(Timeout);
             Assert.That(received, Is.EqualTo(payload));
         }
         finally
@@ -246,7 +264,10 @@ public class TcpTransportTests
             connection.Close();
             await handler.Closed.Task.WaitAsync(Timeout);
 
-            Assert.DoesNotThrowAsync(async () => await connection.SendAsync(new byte[] { 1 }));
+            Assert.DoesNotThrowAsync(async () => await connection.SendAsync(new byte[]
+            {
+                1
+            }));
         }
         finally
         {
@@ -258,7 +279,10 @@ public class TcpTransportTests
     public async Task Two_connections_get_distinct_ids()
     {
         var handler = new RecordingHandler();
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0
+        });
         await listener.StartAsync(handler);
         try
         {
@@ -283,7 +307,10 @@ public class TcpTransportTests
     public async Task Throwing_OnConnected_does_not_kill_the_accept_loop()
     {
         var handler = new ThrowOnFirstConnectHandler();
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0
+        });
         await listener.StartAsync(handler);
         try
         {
@@ -305,16 +332,26 @@ public class TcpTransportTests
     private sealed class ThrowOnFirstConnectHandler : IConnectionHandler
     {
         private int _count;
-        public readonly TaskCompletionSource<IConnection> SecondConnected =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<IConnection> SecondConnected = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
         public void OnConnected(IConnection connection)
         {
-            if (Interlocked.Increment(ref _count) == 1) throw new InvalidOperationException("reject");
+            if (Interlocked.Increment(ref _count) == 1)
+            {
+                throw new InvalidOperationException("reject");
+            }
+
             SecondConnected.TrySetResult(connection);
         }
 
-        public void OnPacket(IConnection connection, byte[] packet) { }
-        public void OnClosed(IConnection connection, Exception? error) { }
+        public void OnPacket(IConnection connection, byte[] packet)
+        {
+        }
+
+        public void OnClosed(IConnection connection, Exception? error)
+        {
+        }
     }
 }

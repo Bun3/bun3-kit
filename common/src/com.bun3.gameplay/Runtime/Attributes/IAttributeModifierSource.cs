@@ -5,12 +5,21 @@ namespace Bun3.Gameplay.Attributes
     internal interface IAttributeModifierSource
     {
         /// <summary>Monotonically increasing id issued by the World — the basis of canonical aggregation order.</summary>
-        ulong Id { get; }
+        ulong Id
+        {
+            get;
+        }
 
         /// <summary>Current stack count.</summary>
-        int Stack { get; }
+        int Stack
+        {
+            get;
+        }
 
         /// <summary>Ongoing condition toggle state. When false the source is skipped during aggregation.</summary>
-        bool Enabled { get; }
+        bool Enabled
+        {
+            get;
+        }
     }
 }

@@ -10,9 +10,19 @@ namespace Bun3.State
         /// <param name="root">The proposed root, or null to detach.</param>
         public void ValidateRoot(ITrackedState? root)
         {
-            if (ReferenceEquals(Root, root)) return;
-            try { _validation.Validate(root, null, this); }
-            finally { _validation.Clear(); }
+            if (ReferenceEquals(Root, root))
+            {
+                return;
+            }
+
+            try
+            {
+                _validation.Validate(root, null, this);
+            }
+            finally
+            {
+                _validation.Clear();
+            }
         }
 
         /// <summary>Validates, records, and replaces the root without invoking owner callbacks.</summary>
@@ -20,7 +30,11 @@ namespace Bun3.State
         /// <param name="journal">The active transaction journal, or null.</param>
         public void ReplaceRoot(ITrackedState? root, StateJournal? journal)
         {
-            if (ReferenceEquals(Root, root)) return;
+            if (ReferenceEquals(Root, root))
+            {
+                return;
+            }
+
             try
             {
                 _validation.Validate(root, null, this);
@@ -29,7 +43,10 @@ namespace Bun3.State
                 _validation.Apply(this, true);
                 Root = root;
             }
-            finally { _validation.Clear(); }
+            finally
+            {
+                _validation.Clear();
+            }
         }
 
         /// <summary>Detaches the current root, retaining its transaction ownership when a journal is supplied.</summary>
@@ -56,11 +73,21 @@ namespace Bun3.State
                 _binding = binding;
                 _parent = parent;
                 for (var ancestor = parent; ancestor != null; ancestor = ancestor.Parent)
+                {
                     _visited.Add(ancestor);
-                if (root == null) return;
+                }
+
+                if (root == null)
+                {
+                    return;
+                }
+
                 var node = root.Tracking;
                 if (node.Parent != null || node.IsConnected)
+                {
                     throw new InvalidOperationException("The node already occupies a position in a state tree.");
+                }
+
                 Visit(root);
             }
 
@@ -68,13 +95,25 @@ namespace Bun3.State
             {
                 var node = child.Tracking;
                 if (node.IsConnected)
+                {
                     throw new InvalidOperationException("The node already occupies a position in a state tree.");
+                }
+
                 if (!_visited.Add(node))
+                {
                     throw new InvalidOperationException("State trees cannot contain shared nodes or cycles.");
+                }
+
                 if (node.Binding != null && !ReferenceEquals(node.Binding, _binding))
+                {
                     throw new InvalidOperationException("The node belongs to another state owner.");
+                }
+
                 if (node.Parent != null && !ReferenceEquals(node.Parent, _parent))
+                {
                     throw new InvalidOperationException("The node already belongs to another parent.");
+                }
+
                 _nodes.Add(new NodeLink(node, _parent));
                 var previous = _parent;
                 _parent = node;
@@ -103,9 +142,21 @@ namespace Bun3.State
 
             private readonly struct NodeLink
             {
-                internal NodeLink(StateNode node, StateNode? parent) { Node = node; Parent = parent; }
-                internal StateNode Node { get; }
-                internal StateNode? Parent { get; }
+                internal NodeLink(StateNode node, StateNode? parent)
+                {
+                    Node = node;
+                    Parent = parent;
+                }
+
+                internal StateNode Node
+                {
+                    get;
+                }
+
+                internal StateNode? Parent
+                {
+                    get;
+                }
             }
         }
     }

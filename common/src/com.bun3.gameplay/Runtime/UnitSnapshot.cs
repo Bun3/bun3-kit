@@ -12,7 +12,12 @@ namespace Bun3.Gameplay
     /// </summary>
     public sealed class UnitSnapshot
     {
-        internal UnitSnapshot(TargetId unitId, EffectTargetSnapshot effects, AbilitySetSnapshot abilities, ulong ownerId)
+        internal UnitSnapshot(
+            TargetId unitId,
+            EffectTargetSnapshot effects,
+            AbilitySetSnapshot abilities,
+            ulong ownerId
+        )
         {
             UnitId = unitId;
             Effects = effects;
@@ -21,16 +26,28 @@ namespace Bun3.Gameplay
         }
 
         /// <summary>Unit this snapshot belongs to. Used to reject restoring onto another unit.</summary>
-        internal TargetId UnitId { get; }
+        internal TargetId UnitId
+        {
+            get;
+        }
 
         /// <summary>Attribute and active-effect state.</summary>
-        internal EffectTargetSnapshot Effects { get; }
+        internal EffectTargetSnapshot Effects
+        {
+            get;
+        }
 
         /// <summary>Ability grants.</summary>
-        internal AbilitySetSnapshot Abilities { get; }
+        internal AbilitySetSnapshot Abilities
+        {
+            get;
+        }
 
         /// <summary>Owner identity, 0 when unowned.</summary>
-        internal ulong OwnerId { get; }
+        internal ulong OwnerId
+        {
+            get;
+        }
     }
 
     /// <summary>
@@ -49,12 +66,24 @@ namespace Bun3.Gameplay
             RngState = rngState;
         }
 
-        internal UnitSnapshot[] Units { get; }
+        internal UnitSnapshot[] Units
+        {
+            get;
+        }
 
-        internal long CurrentTick { get; }
+        internal long CurrentTick
+        {
+            get;
+        }
 
-        internal ulong NextInstanceId { get; }
+        internal ulong NextInstanceId
+        {
+            get;
+        }
 
-        internal byte[] RngState { get; }
+        internal byte[] RngState
+        {
+            get;
+        }
     }
 }

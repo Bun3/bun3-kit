@@ -97,9 +97,9 @@ namespace Bun3.Unity.Diagnostics
                 totalEvents = events.Count,
                 callsByShader = CountBy(events, e => e.shader),
                 callsByBreakCause = CountBy(events, e => e.batchBreakCause),
-                callsByShaderAndBreakCause = CountBy(
-                    events,
-                    e => string.IsNullOrEmpty(e.shader) ? "" : $"{e.shader} | {e.batchBreakCause}"),
+                callsByShaderAndBreakCause = CountBy(events, e =>
+                    string.IsNullOrEmpty(e.shader) ? "" : $"{e.shader} | {e.batchBreakCause}"
+                ),
                 interleaves = DetectInterleaves(events),
                 longestRuns = LongestRuns(events),
                 singleQuadDrawCount = events.Count(e => e.vertexCount == 4),
@@ -114,12 +114,19 @@ namespace Bun3.Unity.Diagnostics
             {
                 var key = keyOf(e);
                 if (string.IsNullOrEmpty(key))
+                {
                     continue;
+                }
+
                 counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
             }
 
             return counts
-                .Select(p => new CountEntry { key = p.Key, count = p.Value })
+                .Select(p => new CountEntry
+                {
+                    key = p.Key,
+                    count = p.Value
+                })
                 .OrderByDescending(x => x.count)
                 .ThenBy(x => x.key, StringComparer.Ordinal)
                 .ToList();
@@ -145,23 +152,28 @@ namespace Bun3.Unity.Diagnostics
                 {
                     string expected = events[j].shader == a ? b : a;
                     if (events[j + 1].shader != expected)
+                    {
                         break;
+                    }
+
                     j++;
                     switches++;
                 }
 
                 if (switches >= InterleaveMinSwitches)
                 {
-                    spans.Add(new InterleaveSpan
-                    {
-                        startIndex = events[i].index,
-                        endIndex = events[j].index,
-                        shaderA = a,
-                        shaderB = b,
-                        switchCount = switches,
-                        // A span of N alternating events could collapse to two batches.
-                        wastedCalls = j - i - 1,
-                    });
+                    spans.Add(
+                        new InterleaveSpan
+                        {
+                            startIndex = events[i].index,
+                            endIndex = events[j].index,
+                            shaderA = a,
+                            shaderB = b,
+                            switchCount = switches,
+                            // A span of N alternating events could collapse to two batches.
+                            wastedCalls = j - i - 1,
+                        }
+                    );
                 }
 
                 i = j;
@@ -178,25 +190,39 @@ namespace Bun3.Unity.Diagnostics
                 string shader = events[i].shader;
                 int start = i;
                 while (i < events.Count && events[i].shader == shader)
+                {
                     i++;
+                }
+
                 if (!string.IsNullOrEmpty(shader))
-                    runs.Add(new ShaderRun { startIndex = events[start].index, length = i - start, shader = shader });
+                {
+                    runs.Add(
+                        new ShaderRun
+                        {
+                            startIndex = events[start].index,
+                            length = i - start,
+                            shader = shader,
+                        }
+                    );
+                }
             }
 
-            return runs
-                .OrderByDescending(r => r.length)
-                .ThenBy(r => r.startIndex)
-                .Take(TopRunCount)
-                .ToList();
+            return runs.OrderByDescending(r => r.length).ThenBy(r => r.startIndex).Take(TopRunCount).ToList();
         }
 
         static string PathPrefix(string path)
         {
             if (string.IsNullOrEmpty(path))
+            {
                 return "";
+            }
+
             int first = path.IndexOf('/');
             if (first < 0)
+            {
                 return path;
+            }
+
             int second = path.IndexOf('/', first + 1);
             return second < 0 ? path : path.Substring(0, second);
         }

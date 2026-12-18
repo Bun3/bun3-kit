@@ -20,7 +20,8 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             _temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
-                "bun3-tag-development-catalog-tests-" + Guid.NewGuid().ToString("N"));
+                "bun3-tag-development-catalog-tests-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(_temporaryDirectory);
         }
 
@@ -28,7 +29,10 @@ namespace Bun3.Gameplay.Unity.Tests
         [TearDown]
         public void TearDown()
         {
-            if (Directory.Exists(_temporaryDirectory)) Directory.Delete(_temporaryDirectory, true);
+            if (Directory.Exists(_temporaryDirectory))
+            {
+                Directory.Delete(_temporaryDirectory, true);
+            }
         }
 
         /// <summary>Verifies the development catalog is written to the exact cache path and reloaded from binary.</summary>
@@ -36,11 +40,9 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Build_writes_the_exact_development_path_and_returns_the_binary_reloaded_catalog()
         {
             var workspace = CreateValidWorkspace("round-trip-game", "ability.jump");
-            var expectedPath = TagCatalogDevelopmentPath.Get(
-                "round-trip-game", _temporaryDirectory);
+            var expectedPath = TagCatalogDevelopmentPath.Get("round-trip-game", _temporaryDirectory);
 
-            var catalog = GameplayTagDevelopmentCatalogBuilder.Build(
-                workspace, _temporaryDirectory);
+            var catalog = GameplayTagDevelopmentCatalogBuilder.Build(workspace, _temporaryDirectory);
 
             Assert.That(File.Exists(expectedPath), Is.True);
             Assert.That(catalog, Is.Not.SameAs(workspace.Snapshot!.Catalog));
@@ -49,9 +51,10 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(catalog.TryGet("ability.jump", out _), Is.True);
             using var input = File.OpenRead(expectedPath);
             var independentlyReloaded = TagCatalogBinary.Load(
-                input, TagCatalogExpectations.ForDevelopment("round-trip-game"));
-            Assert.That(independentlyReloaded.Fingerprint.ToArray(),
-                Is.EqualTo(catalog.Fingerprint.ToArray()));
+                input,
+                TagCatalogExpectations.ForDevelopment("round-trip-game")
+            );
+            Assert.That(independentlyReloaded.Fingerprint.ToArray(), Is.EqualTo(catalog.Fingerprint.ToArray()));
         }
 
         /// <summary>Verifies an invalid workspace build failure preserves the existing cache bytes.</summary>
@@ -60,17 +63,28 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var destination = TagCatalogDevelopmentPath.Get("invalid-game", _temporaryDirectory);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            var previous = new byte[] { 11, 22, 33, 44 };
+            var previous = new byte[]
+            {
+                11,
+                22,
+                33,
+                44
+            };
             File.WriteAllBytes(destination, previous);
             var source = CreateGameSource("ability.jump");
             var invalidResolution = new GameplayTagBuildContextResolution(
                 null,
-                new[] { "B3TAG3001: provider missing" },
-                permitsGameOnlyValidation: true);
+                new[]
+                {
+                    "B3TAG3001: provider missing"
+                },
+                permitsGameOnlyValidation: true
+            );
             var workspace = GameplayTagEditorWorkspace.Open(invalidResolution, source);
 
             var error = Assert.Throws<InvalidOperationException>(() =>
-                GameplayTagDevelopmentCatalogBuilder.Build(workspace, _temporaryDirectory));
+                GameplayTagDevelopmentCatalogBuilder.Build(workspace, _temporaryDirectory)
+            );
 
             Assert.That(error!.Message, Does.Contain("B3TAG3001"));
             Assert.That(File.ReadAllBytes(destination), Is.EqualTo(previous));
@@ -83,43 +97,55 @@ namespace Bun3.Gameplay.Unity.Tests
             var workspace = CreateValidWorkspace("readback-game", "ability.jump");
             var destination = TagCatalogDevelopmentPath.Get("readback-game", _temporaryDirectory);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            var previous = new byte[] { 5, 4, 3, 2, 1 };
+            var previous = new byte[]
+            {
+                5,
+                4,
+                3,
+                2,
+                1
+            };
             File.WriteAllBytes(destination, previous);
 
             Assert.Throws<TagCatalogFormatException>(() =>
-                GameplayTagDevelopmentCatalogBuilder.Build(
-                    workspace,
-                    _temporaryDirectory,
-                    (_, _) => throw new TagCatalogFormatException("forced readback failure")));
+                GameplayTagDevelopmentCatalogBuilder.Build(workspace, _temporaryDirectory, (_, _) =>
+                    throw new TagCatalogFormatException("forced readback failure")
+                )
+            );
 
             Assert.That(File.ReadAllBytes(destination), Is.EqualTo(previous));
             Assert.That(
-                Directory.GetFiles(
-                    Path.GetDirectoryName(destination)!,
-                    ".GameplayTags.catalog.*.tmp"),
-                Is.Empty);
+                Directory.GetFiles(Path.GetDirectoryName(destination)!, ".GameplayTags.catalog.*.tmp"),
+                Is.Empty
+            );
         }
 
-        internal static GameplayTagEditorWorkspace CreateValidWorkspace(
-            string catalogId,
-            string tag)
+        internal static GameplayTagEditorWorkspace CreateValidWorkspace(string catalogId, string tag)
         {
             var source = CreateGameSource(tag);
             var context = new GameCatalogBuildContext(
                 new TagCatalogIdentity(catalogId, "0.0.0-dev"),
                 CatalogBuildMode.Development,
-                new[] { source });
+                new[]
+                {
+                    source
+                }
+            );
             return GameplayTagEditorWorkspace.Open(
-                new GameplayTagBuildContextResolution(
-                    context, Array.Empty<string>(), permitsGameOnlyValidation: false),
-                source);
+                new GameplayTagBuildContextResolution(context, Array.Empty<string>(), permitsGameOnlyValidation: false),
+                source
+            );
         }
 
         private static TagSourceDocument CreateGameSource(string tag) =>
             new TagSourceDocument(
                 new TagSourceDescriptor("game", "Game", TagSourceKind.GameJson, false),
                 "ProjectSettings/GameplayTags.json",
-                new[] { new TagSourceTag(tag, "test") },
-                Array.Empty<TagSourceRedirect>());
+                new[]
+                {
+                    new TagSourceTag(tag, "test")
+                },
+                Array.Empty<TagSourceRedirect>()
+            );
     }
 }

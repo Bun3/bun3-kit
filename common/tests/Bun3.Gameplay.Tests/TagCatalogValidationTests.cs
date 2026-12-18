@@ -22,16 +22,21 @@ public sealed class TagCatalogValidationTests
     {
         var json = $$"""{ "schemaVersion": 1, "tags": [{ "name": "{{name}}" }] }""";
         if (valid)
+        {
             Assert.DoesNotThrow(() => TagCatalogTestData.Load(json));
+        }
         else
+        {
             Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
+        }
     }
 
     [Test]
     public void Numeric_text_is_not_normalized()
     {
         var catalog = TagCatalogTestData.Load(
-            """{ "schemaVersion": 1, "tags": [{"name":"State.01"},{"name":"State.1"}] }""");
+            """{ "schemaVersion": 1, "tags": [{"name":"State.01"},{"name":"State.1"}] }"""
+        );
         Assert.That(catalog.GetRequired("State.01"), Is.Not.EqualTo(catalog.GetRequired("State.1")));
     }
 
@@ -39,16 +44,19 @@ public sealed class TagCatalogValidationTests
     public void Display_name_is_canonical_lowercase_and_order_independent()
     {
         var first = TagCatalogTestData.Load(
-            """{"schemaVersion":1,"tags":[{"name":"state.Dead.Ghost"},{"name":"State.Alive"}]}""");
+            """{"schemaVersion":1,"tags":[{"name":"state.Dead.Ghost"},{"name":"State.Alive"}]}"""
+        );
         var reversed = TagCatalogTestData.Load(
-            """{"schemaVersion":1,"tags":[{"name":"State.Alive"},{"name":"state.Dead.Ghost"}]}""");
+            """{"schemaVersion":1,"tags":[{"name":"State.Alive"},{"name":"state.Dead.Ghost"}]}"""
+        );
 
-        Assert.That(first.GetDisplayName(first.GetRequired("state.dead.ghost")),
-            Is.EqualTo("state.dead.ghost"));
+        Assert.That(first.GetDisplayName(first.GetRequired("state.dead.ghost")), Is.EqualTo("state.dead.ghost"));
         Assert.That(first.GetDisplayName(first.GetRequired("state")), Is.EqualTo("state"));
         Assert.That(first.GetDisplayName(first.GetRequired("state.dead")), Is.EqualTo("state.dead"));
-        Assert.That(first.GetDisplayName(first.GetRequired("state")),
-            Is.EqualTo(reversed.GetDisplayName(reversed.GetRequired("STATE"))));
+        Assert.That(
+            first.GetDisplayName(first.GetRequired("state")),
+            Is.EqualTo(reversed.GetDisplayName(reversed.GetRequired("STATE")))
+        );
     }
 
     [TestCase("{ \"schemaVersion\": 2, \"tags\": [] }")]
@@ -86,8 +94,12 @@ public sealed class TagCatalogValidationTests
     [TestCase("{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old\"}] }")]
     [TestCase("{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":1,\"to\":\"A\"}] }")]
     [TestCase("{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old\",\"to\":1}] }")]
-    [TestCase("{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old\",\"to\":\"A\",\"extra\":1}] }")]
-    [TestCase("{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old_Tag\",\"to\":\"A\"}] }")]
+    [TestCase(
+        "{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old\",\"to\":\"A\",\"extra\":1}] }"
+    )]
+    [TestCase(
+        "{ \"schemaVersion\": 1, \"tags\": [{\"name\":\"A\"}], \"redirects\": [{\"from\":\"Old_Tag\",\"to\":\"A\"}] }"
+    )]
     public void Schema_is_strict(string json)
     {
         var error = Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
@@ -97,8 +109,7 @@ public sealed class TagCatalogValidationTests
     [Test]
     public void Semantic_name_error_preserves_json_path_and_source_location()
     {
-        const string json = "{\n  \"schemaVersion\": 1,\n  \"tags\": [\n" +
-            "    { \"name\": \"State_Dead\" }\n  ]\n}";
+        const string json = "{\n  \"schemaVersion\": 1,\n  \"tags\": [\n" + "    { \"name\": \"State_Dead\" }\n  ]\n}";
         var error = Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
         Assert.That(error!.JsonPath, Is.EqualTo("tags[0].name"));
         Assert.That(error.LineNumber, Is.EqualTo(4));
@@ -108,8 +119,7 @@ public sealed class TagCatalogValidationTests
     [Test]
     public void Case_only_duplicate_is_rejected_instead_of_merged()
     {
-        const string json =
-            """{ "schemaVersion": 1, "tags": [{"name":"State.Dead"},{"name":"state.dead"}] }""";
+        const string json = """{ "schemaVersion": 1, "tags": [{"name":"State.Dead"},{"name":"state.dead"}] }""";
         Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
     }
 
@@ -127,8 +137,7 @@ public sealed class TagCatalogValidationTests
     [Test]
     public void Strict_scanner_rejects_nesting_beyond_eight_before_json_reader()
     {
-        var json = "{\"schemaVersion\":1,\"tags\":"
-            + new string('[', 8) + new string(']', 8) + "}";
+        var json = "{\"schemaVersion\":1,\"tags\":" + new string('[', 8) + new string(']', 8) + "}";
 
         var error = Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
 
@@ -141,8 +150,7 @@ public sealed class TagCatalogValidationTests
     [TestCase("\r\n")]
     public void Strict_scanner_counts_each_newline_style_once(string newline)
     {
-        var json = "{" + newline + "\"schemaVersion\":1," + newline
-            + "\"tags\":[]" + newline + "!}";
+        var json = "{" + newline + "\"schemaVersion\":1," + newline + "\"tags\":[]" + newline + "!}";
 
         var error = Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(json));
 
@@ -204,30 +212,41 @@ public sealed class TagCatalogValidationTests
     [Test]
     public void Path_length_limit_is_inclusive_at_255_characters()
     {
-        Assert.DoesNotThrow(() => TagCatalogTestData.Load(
-            $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildPath(255)}}"}]}"""));
-        Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(
-            $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildPath(256)}}"}]}"""));
+        Assert.DoesNotThrow(() =>
+            TagCatalogTestData.Load(
+                $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildPath(255)}}"}]}"""
+            )
+        );
+        Assert.Throws<TagCatalogException>(() =>
+            TagCatalogTestData.Load(
+                $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildPath(256)}}"}]}"""
+            )
+        );
     }
 
     [Test]
     public void Depth_limit_is_inclusive_at_16_segments()
     {
-        Assert.DoesNotThrow(() => TagCatalogTestData.Load(
-            $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildDepth(16)}}"}]}"""));
-        Assert.Throws<TagCatalogException>(() => TagCatalogTestData.Load(
-            $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildDepth(17)}}"}]}"""));
+        Assert.DoesNotThrow(() =>
+            TagCatalogTestData.Load(
+                $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildDepth(16)}}"}]}"""
+            )
+        );
+        Assert.Throws<TagCatalogException>(() =>
+            TagCatalogTestData.Load(
+                $$"""{"schemaVersion":1,"tags":[{"name":"{{TagCatalogTestData.BuildDepth(17)}}"}]}"""
+            )
+        );
     }
 
     [Test]
     public void Active_node_limit_includes_implicit_parents()
     {
-        var maximum = TagCatalogTestData.Load(
-            TagCatalogTestData.BuildTwoLevelCatalog(32_767, includeExtraRoot: true));
+        var maximum = TagCatalogTestData.Load(TagCatalogTestData.BuildTwoLevelCatalog(32_767, includeExtraRoot: true));
         Assert.That(maximum.Count, Is.EqualTo(65_535));
         Assert.That(maximum.GetRequiredByIndex(65_535).Index, Is.EqualTo(65_535));
-        Assert.Throws<TagCatalogException>(
-            () => TagCatalogTestData.Load(
-                TagCatalogTestData.BuildTwoLevelCatalog(32_768, includeExtraRoot: false)));
+        Assert.Throws<TagCatalogException>(() =>
+            TagCatalogTestData.Load(TagCatalogTestData.BuildTwoLevelCatalog(32_768, includeExtraRoot: false))
+        );
     }
 }

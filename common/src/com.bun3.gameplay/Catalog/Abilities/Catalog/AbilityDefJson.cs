@@ -9,7 +9,6 @@ using Bun3.Gameplay.Numerics;
 using Bun3.Gameplay.Tags;
 using Bun3.Gameplay.Tags.Catalog;
 using Newtonsoft.Json.Linq;
-
 using static Bun3.Gameplay.Effects.Catalog.JsonFields;
 
 namespace Bun3.Gameplay.Abilities.Catalog
@@ -37,39 +36,61 @@ namespace Bun3.Gameplay.Abilities.Catalog
         /// <exception cref="TagCatalogException">The JSON syntax or ability shape is invalid.</exception>
         public static List<AbilityDef> Load(Stream utf8Json, AttributeRegistry attributes) =>
             LoadDocument(
-                utf8Json, (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId, "abilities", ReadAbility);
+                utf8Json,
+                (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId,
+                "abilities",
+                ReadAbility
+            );
 
         private static AbilityDef ReadAbility(JObject ability, IReadOnlyDictionary<string, ushort> attributeNames)
         {
             RequireAllowedProperties(
-                ability, "name", "maxLevel", "assetTags", "requiredTags", "blockedTags",
-                "activationConditions", "target", "targetRequiredTags", "targetBlockedTags", "targetConditions",
-                "costs", "cooldownEffect", "effects");
+                ability,
+                "name",
+                "maxLevel",
+                "assetTags",
+                "requiredTags",
+                "blockedTags",
+                "activationConditions",
+                "target",
+                "targetRequiredTags",
+                "targetBlockedTags",
+                "targetConditions",
+                "costs",
+                "cooldownEffect",
+                "effects"
+            );
 
             var name = RequireString(ability, "name");
             var maxLevel = ReadOptionalInt(ability, "maxLevel", 0);
 
-            var assetTags = ability.Property("assetTags", StringComparison.Ordinal) != null
-                ? EffectDefJson.ReadStringArray(RequireArray(ability, "assetTags"))
-                : new List<string>();
-            var requiredTags = ability.Property("requiredTags", StringComparison.Ordinal) != null
-                ? EffectDefJson.ReadStringArray(RequireArray(ability, "requiredTags"))
-                : new List<string>();
-            var blockedTags = ability.Property("blockedTags", StringComparison.Ordinal) != null
-                ? EffectDefJson.ReadStringArray(RequireArray(ability, "blockedTags"))
-                : new List<string>();
+            var assetTags =
+                ability.Property("assetTags", StringComparison.Ordinal) != null
+                    ? EffectDefJson.ReadStringArray(RequireArray(ability, "assetTags"))
+                    : new List<string>();
+            var requiredTags =
+                ability.Property("requiredTags", StringComparison.Ordinal) != null
+                    ? EffectDefJson.ReadStringArray(RequireArray(ability, "requiredTags"))
+                    : new List<string>();
+            var blockedTags =
+                ability.Property("blockedTags", StringComparison.Ordinal) != null
+                    ? EffectDefJson.ReadStringArray(RequireArray(ability, "blockedTags"))
+                    : new List<string>();
 
             var activationConditions = ReadConditions(ability, "activationConditions", attributeNames);
 
-            var target = ability.Property("target", StringComparison.Ordinal) != null
-                ? RequireEnum<AbilityTargetMode>(ability, "target")
-                : AbilityTargetMode.None;
-            var targetRequiredTags = ability.Property("targetRequiredTags", StringComparison.Ordinal) != null
-                ? EffectDefJson.ReadStringArray(RequireArray(ability, "targetRequiredTags"))
-                : new List<string>();
-            var targetBlockedTags = ability.Property("targetBlockedTags", StringComparison.Ordinal) != null
-                ? EffectDefJson.ReadStringArray(RequireArray(ability, "targetBlockedTags"))
-                : new List<string>();
+            var target =
+                ability.Property("target", StringComparison.Ordinal) != null
+                    ? RequireEnum<AbilityTargetMode>(ability, "target")
+                    : AbilityTargetMode.None;
+            var targetRequiredTags =
+                ability.Property("targetRequiredTags", StringComparison.Ordinal) != null
+                    ? EffectDefJson.ReadStringArray(RequireArray(ability, "targetRequiredTags"))
+                    : new List<string>();
+            var targetBlockedTags =
+                ability.Property("targetBlockedTags", StringComparison.Ordinal) != null
+                    ? EffectDefJson.ReadStringArray(RequireArray(ability, "targetBlockedTags"))
+                    : new List<string>();
             var targetConditions = ReadConditions(ability, "targetConditions", attributeNames);
 
             var costs = new List<CostDef>();
@@ -81,9 +102,10 @@ namespace Bun3.Gameplay.Abilities.Catalog
                 }
             }
 
-            var cooldownEffect = ability.Property("cooldownEffect", StringComparison.Ordinal) != null
-                ? RequireString(ability, "cooldownEffect")
-                : null;
+            var cooldownEffect =
+                ability.Property("cooldownEffect", StringComparison.Ordinal) != null
+                    ? RequireString(ability, "cooldownEffect")
+                    : null;
 
             var effects = new List<AbilityEffectDef>();
             if (ability.Property("effects", StringComparison.Ordinal) != null)
@@ -113,15 +135,25 @@ namespace Bun3.Gameplay.Abilities.Catalog
         }
 
         private static List<ConditionDef> ReadConditions(
-            JObject ability, string propertyName, IReadOnlyDictionary<string, ushort> attributeNames)
+            JObject ability,
+            string propertyName,
+            IReadOnlyDictionary<string, ushort> attributeNames
+        )
         {
             var conditions = new List<ConditionDef>();
-            if (ability.Property(propertyName, StringComparison.Ordinal) == null) return conditions;
+            if (ability.Property(propertyName, StringComparison.Ordinal) == null)
+            {
+                return conditions;
+            }
 
             foreach (var item in RequireArray(ability, propertyName))
             {
-                conditions.Add(EffectDefJson.ReadCondition(
-                    AsObject(item, $"{propertyName} items must be objects."), attributeNames));
+                conditions.Add(
+                    EffectDefJson.ReadCondition(
+                        AsObject(item, $"{propertyName} items must be objects."),
+                        attributeNames
+                    )
+                );
             }
 
             return conditions;
@@ -132,7 +164,11 @@ namespace Bun3.Gameplay.Abilities.Catalog
             RequireAllowedProperties(cost, "attribute", "magnitude");
             var attributeId = EffectDefJson.ResolveAttributeId(cost, "attribute", attributeNames);
             var magnitude = EffectDefJson.ReadMagnitude(RequireObject(cost, "magnitude"), attributeNames);
-            return new CostDef { AttributeId = attributeId, Magnitude = magnitude };
+            return new CostDef
+            {
+                AttributeId = attributeId,
+                Magnitude = magnitude
+            };
         }
 
         private static AbilityEffectDef ReadAbilityEffect(JObject entry)
@@ -140,9 +176,10 @@ namespace Bun3.Gameplay.Abilities.Catalog
             RequireAllowedProperties(entry, "effect", "origin", "selector", "selectorParams", "level");
 
             var effectName = RequireString(entry, "effect");
-            var origin = entry.Property("origin", StringComparison.Ordinal) != null
-                ? RequireEnum<AbilityEffectOrigin>(entry, "origin")
-                : AbilityEffectOrigin.Caster;
+            var origin =
+                entry.Property("origin", StringComparison.Ordinal) != null
+                    ? RequireEnum<AbilityEffectOrigin>(entry, "origin")
+                    : AbilityEffectOrigin.Caster;
 
             string? selectorTag = null;
             if (entry.Property("selector", StringComparison.Ordinal) != null)
@@ -150,8 +187,11 @@ namespace Bun3.Gameplay.Abilities.Catalog
                 selectorTag = RequireString(entry, "selector");
             }
 
-            var selectorParams = entry.Property("selectorParams", StringComparison.Ordinal) is { } selectorParamsProperty
-                ? EffectDefJson.ReadBigNumArray(AsArray(selectorParamsProperty.Value, "selectorParams must be an array."))
+            var selectorParams = entry.Property("selectorParams", StringComparison.Ordinal)
+                is { } selectorParamsProperty
+                ? EffectDefJson.ReadBigNumArray(
+                    AsArray(selectorParamsProperty.Value, "selectorParams must be an array.")
+                )
                 : new List<BigNum>();
 
             var levelRule = ChainLevelRule.Inherit;

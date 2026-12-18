@@ -5,7 +5,11 @@ namespace Bun3.Unity.Audio
     {
         private void RetireVoiceOutput(int slot)
         {
-            if (!_outputActive[slot]) return;
+            if (!_outputActive[slot])
+            {
+                return;
+            }
+
             _outputs[slot].Retire();
             _outputActive[slot] = false;
         }
@@ -17,7 +21,11 @@ namespace Bun3.Unity.Audio
                 var output = _outputs[i];
                 output?.Retire();
                 _outputActive[i] = false;
-                if (_sources[i] != null) _sources[i].Stop();
+                if (_sources[i] != null)
+                {
+                    _sources[i].Stop();
+                }
+
                 output?.Dispose();
                 _outputs[i] = null;
             }

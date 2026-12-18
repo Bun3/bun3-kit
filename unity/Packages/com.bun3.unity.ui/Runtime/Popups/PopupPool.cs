@@ -31,28 +31,31 @@ namespace Bun3.Unity.UI.Popups
         private bool _disposed;
 
         /// <param name="loader">Key to new instance. Loading strategy (Resources/Addressables) is the game's choice.</param>
-        public PopupPool(PopupFactory loader)
-            => _loader = loader ?? throw new ArgumentNullException(nameof(loader));
+        public PopupPool(PopupFactory loader) => _loader = loader ?? throw new ArgumentNullException(nameof(loader));
 
         /// <summary>Registers a key for pooling (without preloading instances). Unregistered keys are destroyed on return.</summary>
         public void MarkPooled(PopupKey key)
         {
             if (!_pooled.ContainsKey(key))
+            {
                 _pooled[key] = new Queue<Popup>();
+            }
         }
 
         /// <summary>Registers a type key for pooling.</summary>
-        public void MarkPooled<TPopup>(string popupName = null) where TPopup : Popup
-            => MarkPooled(PopupKey.Of<TPopup>(popupName));
+        public void MarkPooled<TPopup>(string popupName = null)
+            where TPopup : Popup => MarkPooled(PopupKey.Of<TPopup>(popupName));
 
         /// <summary>Preloads by type key.</summary>
-        public UniTask PreloadAsync<TPopup>(int count = 1, string popupName = null,
-            CancellationToken cancellationToken = default) where TPopup : Popup
-            => PreloadAsync(PopupKey.Of<TPopup>(popupName), count, cancellationToken);
+        public UniTask PreloadAsync<TPopup>(
+            int count = 1,
+            string popupName = null,
+            CancellationToken cancellationToken = default
+        )
+            where TPopup : Popup => PreloadAsync(PopupKey.Of<TPopup>(popupName), count, cancellationToken);
 
         /// <summary>Registers the key for pooling and pre-creates instances, stored deactivated.</summary>
-        public async UniTask PreloadAsync(PopupKey key, int count = 1,
-            CancellationToken cancellationToken = default)
+        public async UniTask PreloadAsync(PopupKey key, int count = 1, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             MarkPooled(key);
@@ -61,7 +64,9 @@ namespace Bun3.Unity.UI.Popups
             {
                 var popup = await _loader(key, cancellationToken);
                 if (popup == null)
+                {
                     return;
+                }
 
                 popup.gameObject.SetActive(false);
                 _pooled[key].Enqueue(popup);
@@ -82,7 +87,9 @@ namespace Bun3.Unity.UI.Popups
                 {
                     var pooled = queue.Dequeue();
                     if (!pooled)
+                    {
                         continue; // Skip and drop entries destroyed externally.
+                    }
 
                     pooled.gameObject.SetActive(true);
                     _rented[pooled] = key;
@@ -92,7 +99,9 @@ namespace Bun3.Unity.UI.Popups
 
             var popup = await _loader(key, cancellationToken);
             if (popup != null)
+            {
                 _rented[popup] = key;
+            }
 
             return popup;
         }
@@ -104,12 +113,16 @@ namespace Bun3.Unity.UI.Popups
         public void Return(Popup popup)
         {
             if (popup == null)
+            {
                 return;
+            }
 
             bool wasRented = _rented.Remove(popup, out var key);
 
             if (!popup)
+            {
                 return; // Already destroyed on the Unity side.
+            }
 
             if (!_disposed && wasRented && _pooled.TryGetValue(key, out var queue))
             {
@@ -127,7 +140,9 @@ namespace Bun3.Unity.UI.Popups
             foreach (var queue in _pooled.Values)
             {
                 while (queue.Count > 0)
+                {
                     Destroy(queue.Dequeue());
+                }
             }
         }
 
@@ -135,7 +150,9 @@ namespace Bun3.Unity.UI.Popups
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             Clear();
             _disposed = true;
@@ -144,13 +161,17 @@ namespace Bun3.Unity.UI.Popups
         private void ThrowIfDisposed()
         {
             if (_disposed)
+            {
                 throw new ObjectDisposedException(nameof(PopupPool));
+            }
         }
 
         private static void Destroy(Popup popup)
         {
             if (popup)
+            {
                 popup.gameObject.SafeDestroy();
+            }
         }
     }
 }

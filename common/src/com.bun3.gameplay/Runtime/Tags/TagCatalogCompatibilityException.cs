@@ -8,7 +8,8 @@ namespace Bun3.Gameplay.Tags
     {
         /// <summary>Creates the exception with a compatibility error description.</summary>
         /// <param name="message">Compatibility error description.</param>
-        public TagCatalogCompatibilityException(string message) : base(message)
+        public TagCatalogCompatibilityException(string message)
+            : base(message)
         {
         }
     }

@@ -27,18 +27,32 @@ namespace Bun3.Unity.Audio.Editor
         internal static void ProfileField(Rect rect, SerializedProperty reference, bool editable, Action useLocal)
         {
             var current = Event.current;
-            var browsed = (reference.serializedObject.targetObject, reference.propertyPath, EditorGUIUtility.GetObjectPickerControlID());
-            if (current.type == EventType.ExecuteCommand && current.commandName is "ObjectSelectorClosed" or "ObjectSelectorCanceled"
-                && _browsedNone == browsed)
+            var browsed = (
+                reference.serializedObject.targetObject,
+                reference.propertyPath,
+                EditorGUIUtility.GetObjectPickerControlID()
+            );
+            if (
+                current.type == EventType.ExecuteCommand
+                && current.commandName is "ObjectSelectorClosed" or "ObjectSelectorCanceled"
+                && _browsedNone == browsed
+            )
             {
                 _browsedNone = default;
-                if (current.commandName == "ObjectSelectorClosed") useLocal();
+                if (current.commandName == "ObjectSelectorClosed")
+                {
+                    useLocal();
+                }
             }
 
             var profile = reference.objectReferenceValue;
             var buttons = editable && profile != null;
             var field = rect;
-            if (buttons) field.xMax -= UseLocalWidth + EditProfileWidth + 4f;
+            if (buttons)
+            {
+                field.xMax -= UseLocalWidth + EditProfileWidth + 4f;
+            }
+
             EditorGUI.BeginChangeCheck();
             EditorGUI.PropertyField(field, reference);
             if (EditorGUI.EndChangeCheck())
@@ -49,13 +63,24 @@ namespace Bun3.Unity.Audio.Editor
                 if (cleared)
                 {
                     reference.serializedObject.Update();
-                    if (!browsing) useLocal();
+                    if (!browsing)
+                    {
+                        useLocal();
+                    }
                 }
             }
-            if (!buttons) return;
+
+            if (!buttons)
+            {
+                return;
+            }
 
             var button = new Rect(field.xMax + 2f, rect.y, UseLocalWidth, rect.height);
-            if (GUI.Button(button, "Use local", EditorStyles.miniButton)) useLocal();
+            if (GUI.Button(button, "Use local", EditorStyles.miniButton))
+            {
+                useLocal();
+            }
+
             button.x = button.xMax + 2f;
             button.width = EditProfileWidth;
             if (GUI.Button(button, "Edit profile", EditorStyles.miniButton))
@@ -66,13 +91,29 @@ namespace Bun3.Unity.Audio.Editor
         }
 
         /// <summary>Shows an Override or Revert menu when <paramref name="rect"/> is right-clicked.</summary>
-        internal static void ContextMenu(Rect rect, bool inherited, GenericMenu.MenuFunction overrideField, GenericMenu.MenuFunction revert)
+        internal static void ContextMenu(
+            Rect rect,
+            bool inherited,
+            GenericMenu.MenuFunction overrideField,
+            GenericMenu.MenuFunction revert
+        )
         {
             var current = Event.current;
-            if (current.type != EventType.ContextClick || !rect.Contains(current.mousePosition)) return;
+            if (current.type != EventType.ContextClick || !rect.Contains(current.mousePosition))
+            {
+                return;
+            }
+
             var menu = new GenericMenu();
-            if (inherited) menu.AddItem(new GUIContent("Override with local value"), false, overrideField);
-            else menu.AddItem(new GUIContent("Revert to profile"), false, revert);
+            if (inherited)
+            {
+                menu.AddItem(new GUIContent("Override with local value"), false, overrideField);
+            }
+            else
+            {
+                menu.AddItem(new GUIContent("Revert to profile"), false, revert);
+            }
+
             menu.ShowAsContext();
             current.Use();
         }
@@ -81,7 +122,9 @@ namespace Bun3.Unity.Audio.Editor
         internal static void OverrideBar(Rect rect)
         {
             if (Event.current.type == EventType.Repaint)
+            {
                 EditorGUI.DrawRect(new Rect(rect.x, rect.y, 2f, rect.height), BarColor);
+            }
         }
 
         /// <summary>Draws <paramref name="shown"/>; with neither flag set it is a plain local field.</summary>
@@ -92,8 +135,12 @@ namespace Bun3.Unity.Audio.Editor
                 EditorGUI.PropertyField(rect, shown, true);
                 return;
             }
+
             // The bar sits at the view's left edge, where prefab overrides mark their rows.
-            if (overridden) OverrideBar(new Rect(0f, rect.y, rect.width, rect.height));
+            if (overridden)
+            {
+                OverrideBar(new Rect(0f, rect.y, rect.width, rect.height));
+            }
 
             // EditorGUIUtility.SetBoldDefaultFont is internal, so the default label styles are switched for this field.
             var label = EditorStyles.label.fontStyle;
@@ -104,7 +151,9 @@ namespace Bun3.Unity.Audio.Editor
             try
             {
                 using (new EditorGUI.DisabledScope(inherited))
+                {
                     EditorGUI.PropertyField(rect, shown, true);
+                }
             }
             finally
             {

@@ -16,8 +16,8 @@ public sealed class TagCatalogBinaryCorruptionTests
     private byte[] _valid = null!;
 
     [SetUp]
-    public void SetUp() => _valid = TagCatalogBinaryTests.WriteBinary(
-        TagCatalogBinaryTests.Compile("game-a", "1.4.0", false).Catalog!);
+    public void SetUp() =>
+        _valid = TagCatalogBinaryTests.WriteBinary(TagCatalogBinaryTests.Compile("game-a", "1.4.0", false).Catalog!);
 
     [TestCase(0, TestName = "Magic_is_rejected")]
     [TestCase(4, TestName = "Unsupported_schema_is_rejected")]
@@ -133,8 +133,11 @@ public sealed class TagCatalogBinaryCorruptionTests
         Assert.Multiple(() =>
         {
             Assert.That(error, Is.Not.Null);
-            Assert.That(allocated, Is.LessThan(300_000),
-                "Allocated a large tag array or dictionary before the file-length guard.");
+            Assert.That(
+                allocated,
+                Is.LessThan(300_000),
+                "Allocated a large tag array or dictionary before the file-length guard."
+            );
         });
     }
 
@@ -303,17 +306,21 @@ public sealed class TagCatalogBinaryCorruptionTests
     public void Payload_fingerprint_mismatch_is_rejected_even_in_development_mode()
     {
         var development = TagCatalogBinaryTests.WriteBinary(
-            TagCatalogBinaryTests.Compile("game-a", "0.0.0-dev", false).Catalog!);
+            TagCatalogBinaryTests.Compile("game-a", "0.0.0-dev", false).Catalog!
+        );
         development[14] ^= 0x01;
         Rechecksum(development);
 
         using var input = new MemoryStream(development);
         Assert.Throws<TagCatalogFormatException>(() =>
-            TagCatalogBinary.Load(input, TagCatalogExpectations.ForDevelopment("game-a")));
+            TagCatalogBinary.Load(input, TagCatalogExpectations.ForDevelopment("game-a"))
+        );
     }
 
     private byte[] Fingerprint => _valid.AsSpan(14, 32).ToArray();
+
     private int PayloadOffset => HeaderSize + ReadUInt16(_valid, 6) + ReadUInt16(_valid, 8);
+
     private int FirstTagOffset => PayloadOffset + 4;
 
     private int RedirectCountOffset
@@ -322,7 +329,11 @@ public sealed class TagCatalogBinaryCorruptionTests
         {
             var offset = FirstTagOffset;
             var count = ReadUInt32(_valid, PayloadOffset);
-            for (var i = 0; i < count; i++) offset = NextTagOffset(_valid, offset);
+            for (var i = 0; i < count; i++)
+            {
+                offset = NextTagOffset(_valid, offset);
+            }
+
             return offset;
         }
     }
@@ -332,12 +343,18 @@ public sealed class TagCatalogBinaryCorruptionTests
     private int TagOffset(int ordinal)
     {
         var offset = FirstTagOffset;
-        for (var i = 0; i < ordinal; i++) offset = NextTagOffset(_valid, offset);
+        for (var i = 0; i < ordinal; i++)
+        {
+            offset = NextTagOffset(_valid, offset);
+        }
+
         return offset;
     }
 
     private int TagNameOffset(int ordinal) => TagOffset(ordinal) + 4;
+
     private int TagParentOffset(int ordinal) => TagNameOffset(ordinal) + ReadUInt16(_valid, TagOffset(ordinal) + 2);
+
     private int TagSubtreeEndOffset(int ordinal) => TagParentOffset(ordinal) + 2;
 
     private int RedirectOffset(int ordinal)
@@ -352,6 +369,7 @@ public sealed class TagCatalogBinaryCorruptionTests
     }
 
     private int RedirectNameOffset(int ordinal) => RedirectOffset(ordinal) + 2;
+
     private int RedirectTargetOffset(int ordinal) =>
         RedirectNameOffset(ordinal) + ReadUInt16(_valid, RedirectOffset(ordinal));
 
@@ -371,7 +389,10 @@ public sealed class TagCatalogBinaryCorruptionTests
 
     private static void ReplaceAscii(byte[] bytes, int offset, string value)
     {
-        for (var i = 0; i < value.Length; i++) bytes[offset + i] = checked((byte)value[i]);
+        for (var i = 0; i < value.Length; i++)
+        {
+            bytes[offset + i] = checked((byte)value[i]);
+        }
     }
 
     private static void Rechecksum(byte[] bytes)
@@ -385,9 +406,9 @@ public sealed class TagCatalogBinaryCorruptionTests
     private static void AssertFormat(byte[] bytes)
     {
         using var input = new MemoryStream(bytes);
-        Assert.Throws<TagCatalogFormatException>(() => TagCatalogBinary.Load(
-            input,
-            TagCatalogExpectations.ForPublished("game-a", "1.4.0", bytes.AsSpan(14, 32))));
+        Assert.Throws<TagCatalogFormatException>(() =>
+            TagCatalogBinary.Load(input, TagCatalogExpectations.ForPublished("game-a", "1.4.0", bytes.AsSpan(14, 32)))
+        );
     }
 
     private static void AssertCompatibility(byte[] bytes, TagCatalogExpectations expectations)

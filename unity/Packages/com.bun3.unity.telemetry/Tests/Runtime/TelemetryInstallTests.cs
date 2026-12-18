@@ -15,16 +15,23 @@ namespace Bun3.Unity.Telemetry.Tests
         {
             public readonly List<TelemetryRecord> Written = new();
             public int Ticks;
+
             public bool Remote => false;
+
             public void Write(TelemetryRecord record) => Written.Add(record);
+
             public void Tick(double now) => Ticks++;
+
             public UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;
         }
 
         sealed class FakeCapture : ITelemetryCapture
         {
-            public int Installed, Uninstalled;
+            public int Installed,
+                Uninstalled;
+
             public void Install() => Installed++;
+
             public void Uninstall() => Uninstalled++;
         }
 
@@ -59,8 +66,13 @@ namespace Bun3.Unity.Telemetry.Tests
             Telemetry.Install(new TelemetryBuilder(null).Add(sink, TelemetryTier.All));
             Debug.LogWarning("reinstall-probe");
             yield return null;
-            Assert.That(sink.Written.FindAll(r => r.Name == "engine_log" && Equals(Array.Find(r.Props, p => p.Key == "message").Value, "reinstall-probe")),
-                Has.Count.EqualTo(1));
+            Assert.That(
+                sink.Written.FindAll(r =>
+                    r.Name == "engine_log"
+                    && Equals(Array.Find(r.Props, p => p.Key == "message").Value, "reinstall-probe")
+                ),
+                Has.Count.EqualTo(1)
+            );
             Assert.That(Object.FindObjectsByType<TelemetryRunner>(), Has.Length.EqualTo(1));
         }
 

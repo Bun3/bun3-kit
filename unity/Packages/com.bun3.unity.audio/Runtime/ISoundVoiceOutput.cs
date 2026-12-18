@@ -8,24 +8,34 @@ namespace Bun3.Unity.Audio
     {
         /// <summary>This request is not handled and prior processing is quiescent; ordinary playback may start.</summary>
         Unsupported,
+
         /// <summary>The owner prepared its output source and now controls processing and completion.</summary>
         Started,
+
         /// <summary>The request is handled but cannot start; ordinary dry playback must not start.</summary>
-        Unavailable
+        Unavailable,
     }
 
     /// <summary>An optional output extension that accepts request-local spatial overrides.</summary>
     public interface ISpatialSoundVoiceOutput : ISoundVoiceOutput
     {
         /// <summary>Starts with the effective request mode, leaving the shared definition unchanged.</summary>
-        VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch, SpatialMode spatial);
+        VoiceOutputStartResult TryStart(
+            SoundDef definition,
+            AudioClip selectedClip,
+            float logicalPitch,
+            SpatialMode spatial
+        );
     }
 
     /// <summary>An optional output extension whose gain the sound system multiplies into source volume while it owns the voice.</summary>
     public interface IAttenuatingSoundVoiceOutput : ISoundVoiceOutput
     {
         /// <summary>Volume multiplier in [0, 1] for the started voice. Read on the sound system's thread every tick.</summary>
-        float OutputGain { get; }
+        float OutputGain
+        {
+            get;
+        }
     }
 
     /// <summary>
@@ -43,7 +53,10 @@ namespace Bun3.Unity.Audio
         VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch);
 
         /// <summary>True only after owned input and output tails are drained, or the owner has safely failed closed.</summary>
-        bool IsComplete { get; }
+        bool IsComplete
+        {
+            get;
+        }
 
         /// <summary>Updates logical playback speed without changing native output sample rate. Zero pauses progress.</summary>
         void SetPitch(float logicalPitch);

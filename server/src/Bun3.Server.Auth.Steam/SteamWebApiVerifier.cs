@@ -29,11 +29,20 @@ namespace Bun3.Server.Auth.Steam
         public SteamWebApiVerifier(HttpClient http, SteamWebApiOptions options)
         {
             _http = http ?? throw new ArgumentNullException(nameof(http));
-            if (options is null) throw new ArgumentNullException(nameof(options));
+            if (options is null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
             if (options.AppId == 0)
+            {
                 throw new ArgumentException("AppId is required.", nameof(options));
+            }
+
             if (string.IsNullOrWhiteSpace(options.WebApiKey))
+            {
                 throw new ArgumentException("WebApiKey is required.", nameof(options));
+            }
 
             _appId = options.AppId;
             _webApiKey = options.WebApiKey;
@@ -47,14 +56,22 @@ namespace Bun3.Server.Auth.Steam
         {
             var ticket = credential?.Trim() ?? string.Empty;
             if (ticket.Length == 0 || !ticket.All(Uri.IsHexDigit))
+            {
                 return SteamAuthResult.Fail(AuthFailure.InvalidCredential, "ticket must be a hex string", 0);
+            }
 
-            var url = Endpoint +
-                      "?key=" + Uri.EscapeDataString(_webApiKey) +
-                      "&appid=" + _appId.ToString(CultureInfo.InvariantCulture) +
-                      "&ticket=" + ticket;
+            var url =
+                Endpoint
+                + "?key="
+                + Uri.EscapeDataString(_webApiKey)
+                + "&appid="
+                + _appId.ToString(CultureInfo.InvariantCulture)
+                + "&ticket="
+                + ticket;
             if (_identity != null)
+            {
                 url += "&identity=" + Uri.EscapeDataString(_identity);
+            }
 
             using var response = await _http.GetAsync(url, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
@@ -73,19 +90,43 @@ namespace Bun3.Server.Auth.Steam
             var p = root.GetProperty("params");
             var result = p.GetProperty("result").GetString();
             if (result != "OK")
+            {
                 return SteamAuthResult.Fail(AuthFailure.Rejected, "result=" + result, 0);
+            }
 
             var steamId = ulong.Parse(p.GetProperty("steamid").GetString()!, CultureInfo.InvariantCulture);
-            var ownerSteamId = p.TryGetProperty("ownersteamid", out var os) && os.GetString() is { } ownerRaw
-                ? ulong.Parse(ownerRaw, CultureInfo.InvariantCulture)
-                : steamId;
+            var ownerSteamId =
+                p.TryGetProperty("ownersteamid", out var os) && os.GetString() is { } ownerRaw
+                    ? ulong.Parse(ownerRaw, CultureInfo.InvariantCulture)
+                    : steamId;
             var vacBanned = p.TryGetProperty("vacbanned", out var vb) && vb.GetBoolean();
             var publisherBanned = p.TryGetProperty("publisherbanned", out var pb) && pb.GetBoolean();
 
             if (vacBanned && _rejectVacBanned)
-                return SteamAuthResult.Fail(AuthFailure.Banned, "VAC banned", 0, steamId, ownerSteamId, vacBanned, publisherBanned);
+            {
+                return SteamAuthResult.Fail(
+                    AuthFailure.Banned,
+                    "VAC banned",
+                    0,
+                    steamId,
+                    ownerSteamId,
+                    vacBanned,
+                    publisherBanned
+                );
+            }
+
             if (publisherBanned && _rejectPublisherBanned)
-                return SteamAuthResult.Fail(AuthFailure.Banned, "publisher banned", 0, steamId, ownerSteamId, vacBanned, publisherBanned);
+            {
+                return SteamAuthResult.Fail(
+                    AuthFailure.Banned,
+                    "publisher banned",
+                    0,
+                    steamId,
+                    ownerSteamId,
+                    vacBanned,
+                    publisherBanned
+                );
+            }
 
             return SteamAuthResult.Success(steamId, ownerSteamId, vacBanned, publisherBanned);
         }

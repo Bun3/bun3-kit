@@ -38,6 +38,7 @@ namespace Bun3.Unity.Audio
             {
                 return false;
             }
+
             Elapsed += dt;
             var t = Mathf.Clamp01(Elapsed / Duration);
             Factor = Mathf.Lerp(From, To, t);
@@ -45,6 +46,7 @@ namespace Bun3.Unity.Audio
             {
                 return false;
             }
+
             Duration = 0f;
             return true;
         }

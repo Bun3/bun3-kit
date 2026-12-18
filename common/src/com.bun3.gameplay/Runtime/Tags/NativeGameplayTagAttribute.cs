@@ -23,6 +23,9 @@ namespace Bun3.Gameplay.Tags
         /// <summary>
         /// Gets the per-source description shown in authoring tools.
         /// </summary>
-        public string Comment { get; }
+        public string Comment
+        {
+            get;
+        }
     }
 }

@@ -25,10 +25,13 @@ namespace Bun3.Gameplay.Tests
                   ],
                   "redirects": [{"from":"State.Killed","to":"State.Dead"}]
                 }
-                """);
+                """
+            );
 
-            Assert.That(ToHex(catalog.Fingerprint),
-                Is.EqualTo("f41c48acaf18fc8d239fd042554f07a67a46e8a4170b792bbc5aeee0fd344ce5"));
+            Assert.That(
+                ToHex(catalog.Fingerprint),
+                Is.EqualTo("f41c48acaf18fc8d239fd042554f07a67a46e8a4170b792bbc5aeee0fd344ce5")
+            );
         }
 
         /// <summary>Verifies representational differences do not change catalog identity.</summary>
@@ -36,12 +39,14 @@ namespace Bun3.Gameplay.Tests
         public void Formatting_order_comments_and_display_case_do_not_change_identity()
         {
             var left = TagCatalogTestData.Load(
-                """{"schemaVersion":1,"tags":[{"name":"State.Dead","comment":"left"},{"name":"Ability.Jump"}]}""");
+                """{"schemaVersion":1,"tags":[{"name":"State.Dead","comment":"left"},{"name":"Ability.Jump"}]}"""
+            );
             var right = TagCatalogTestData.Load(
                 """
                 { "tags": [{"name":"ability.jump"},{"comment":"right","name":"state.dead"}],
                   "schemaVersion": 1, "redirects": [] }
-                """);
+                """
+            );
 
             Assert.That(right.Fingerprint.ToArray(), Is.EqualTo(left.Fingerprint.ToArray()));
             Assert.That(right.GetRequired("STATE.DEAD").Index, Is.EqualTo(left.GetRequired("state.dead").Index));
@@ -54,7 +59,8 @@ namespace Bun3.Gameplay.Tests
             var baseline = TagCatalogTestData.Load("""{"schemaVersion":1,"tags":[{"name":"State.Dead"}]}""");
             var renamed = TagCatalogTestData.Load("""{"schemaVersion":1,"tags":[{"name":"State.Gone"}]}""");
             var redirected = TagCatalogTestData.Load(
-                """{"schemaVersion":1,"tags":[{"name":"State.Dead"}],"redirects":[{"from":"State.Killed","to":"State.Dead"}]}""");
+                """{"schemaVersion":1,"tags":[{"name":"State.Dead"}],"redirects":[{"from":"State.Killed","to":"State.Dead"}]}"""
+            );
 
             Assert.That(renamed.Fingerprint.ToArray(), Is.Not.EqualTo(baseline.Fingerprint.ToArray()));
             Assert.That(redirected.Fingerprint.ToArray(), Is.Not.EqualTo(baseline.Fingerprint.ToArray()));
@@ -67,9 +73,11 @@ namespace Bun3.Gameplay.Tests
         public void Implicit_parent_and_redirect_row_order_do_not_change_fingerprint()
         {
             var implicitParent = TagCatalogTestData.Load(
-                """{"schemaVersion":1,"tags":[{"name":"State.Dead"}],"redirects":[{"from":"Old2","to":"State.Dead"},{"from":"Old1","to":"State"}]}""");
+                """{"schemaVersion":1,"tags":[{"name":"State.Dead"}],"redirects":[{"from":"Old2","to":"State.Dead"},{"from":"Old1","to":"State"}]}"""
+            );
             var explicitParent = TagCatalogTestData.Load(
-                """{"schemaVersion":1,"tags":[{"name":"State"},{"name":"State.Dead"}],"redirects":[{"from":"Old1","to":"State"},{"from":"Old2","to":"State.Dead"}]}""");
+                """{"schemaVersion":1,"tags":[{"name":"State"},{"name":"State.Dead"}],"redirects":[{"from":"Old1","to":"State"},{"from":"Old2","to":"State.Dead"}]}"""
+            );
 
             Assert.That(explicitParent.Fingerprint.ToArray(), Is.EqualTo(implicitParent.Fingerprint.ToArray()));
         }

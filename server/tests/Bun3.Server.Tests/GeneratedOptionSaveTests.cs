@@ -20,7 +20,11 @@ public class GeneratedOptionSaveTests
     public async Task Retry_acknowledges_only_captured_payload()
     {
         var state = new EquipmentOptionState();
-        state.Entries.Add(new EquipmentOptionEntry { Id = 11, Level = 1 });
+        state.Entries.Add(new EquipmentOptionEntry
+        {
+            Id = 11,
+            Level = 1
+        });
         var inventory = CreateInventory(state);
         var io = new ControlledOptionIo();
         var pending = new PendingOptionSave(inventory, new GeneratedOptionMapping(), io.WriteAsync);
@@ -66,13 +70,21 @@ public class GeneratedOptionSaveTests
     {
         var tx = new Transaction();
         var state = new EquipmentOptionState();
-        state.Entries.Add(new EquipmentOptionEntry { Id = 11, Level = 1 });
+        state.Entries.Add(new EquipmentOptionEntry
+        {
+            Id = 11,
+            Level = 1
+        });
         var inventory = CreateInventory(state, transaction: tx);
         var pending = new PendingOptionSave(inventory, new GeneratedOptionMapping(), _ => Task.CompletedTask);
         state.Entries[0].Level = 10;
         pending.Capture();
         var captured = pending.Payload;
-        using (tx.Begin()) state.Entries[0].Level = 99;
+        using (tx.Begin())
+        {
+            state.Entries[0].Level = 99;
+        }
+
         Assert.That(state.Entries[0].Level, Is.EqualTo(10));
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(pending.Payload, Is.SameAs(captured));
@@ -81,6 +93,7 @@ public class GeneratedOptionSaveTests
             state.Entries[0].Level = 20;
             scope.Commit();
         }
+
         Assert.That(inventory.HasChanges, Is.True);
         Assert.That(pending.Payload, Is.SameAs(captured));
         Assert.That(Level(captured!), Is.EqualTo(10));
@@ -100,8 +113,15 @@ public class GeneratedOptionSaveTests
         // The save hook runs this mutation in its own actor flow while the I/O is pending.
         first.Mutation.SetResult(player => player.State.Entries[0].Level = 20);
         await first.Mutated.Task.WaitAsync(Timeout);
-        if (failFirst) firstIo.Completion.SetException(new IOException("write failed"));
-        else firstIo.Completion.SetResult();
+        if (failFirst)
+        {
+            firstIo.Completion.SetException(new IOException("write failed"));
+        }
+        else
+        {
+            firstIo.Completion.SetResult();
+        }
+
         await firstConnection.Session.Closed.Task.WaitAsync(Timeout);
         Assert.That(harness.Player.IsDirty, Is.True);
 
@@ -112,7 +132,11 @@ public class GeneratedOptionSaveTests
             Assert.That(discarded.Attempts.Reader.TryRead(out _), Is.False, "Failed memory must not be retried.");
             var reloaded = await harness.LoginAsync();
             Assert.That(harness.Player, Is.Not.SameAs(discarded));
-            Assert.That(harness.Player.State.Entries[0].Level, Is.EqualTo(1), "Fresh load restores authoritative state.");
+            Assert.That(
+                harness.Player.State.Entries[0].Level,
+                Is.EqualTo(1),
+                "Fresh load restores authoritative state."
+            );
             reloaded.Client.Close();
             await reloaded.Session.Closed.Task.WaitAsync(Timeout);
             Assert.That(harness.Player.Attempts.Reader.TryRead(out _), Is.False);
@@ -124,7 +148,9 @@ public class GeneratedOptionSaveTests
         var final = await harness.Player.Attempts.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
         var finalIo = await harness.Player.Io.NextAsync();
         Assert.That(Level(finalIo.Payload), Is.EqualTo(20));
-        final.Mutation.SetResult(_ => { });
+        final.Mutation.SetResult(_ =>
+        {
+        });
         finalIo.Completion.SetResult();
         await finalConnection.Session.Closed.Task.WaitAsync(Timeout);
         Assert.That(harness.Player.IsDirty, Is.False);
@@ -133,30 +159,55 @@ public class GeneratedOptionSaveTests
     private static int Level(IReadOnlyList<OptionSaveRow> payload) =>
         JObject.Parse(payload[0].Json!)["RerollOptions"]![0]!["Level"]!.Value<int>();
 
-    private static ItemInventory<EquipmentOptionState> CreateInventory(EquipmentOptionState state,
-        Action? onDirty = null, Transaction? transaction = null)
+    private static ItemInventory<EquipmentOptionState> CreateInventory(
+        EquipmentOptionState state,
+        Action? onDirty = null,
+        Transaction? transaction = null
+    )
     {
         var catalog = new ItemCatalogBuilder<string>().Register("sword", "Sword", unstackable: true).Build();
-        var inventory = new ItemInventory<EquipmentOptionState>(catalog, () => 2, _ => new(), onDirty: onDirty, transaction: transaction);
-        Assert.That(inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, state), Is.EqualTo(InventoryError.None));
+        var inventory = new ItemInventory<EquipmentOptionState>(
+            catalog,
+            () => 2,
+            _ => new(),
+            onDirty: onDirty,
+            transaction: transaction
+        );
+        Assert.That(
+            inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, state),
+            Is.EqualTo(InventoryError.None)
+        );
         return inventory;
     }
 
     private static async Task OnActor(SaveSession session, Action work)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Assert.That(session.Post(() =>
-        {
-            try { work(); done.SetResult(); }
-            catch (Exception error) { done.SetException(error); }
-            return default;
-        }), Is.True);
+        Assert.That(
+            session.Post(() =>
+            {
+                try
+                {
+                    work();
+                    done.SetResult();
+                }
+                catch (Exception error)
+                {
+                    done.SetException(error);
+                }
+
+                return default;
+            }),
+            Is.True
+        );
         await done.Task.WaitAsync(Timeout);
     }
 
     private sealed class SaveAttempt
     {
-        public readonly TaskCompletionSource<Action<SavePlayer>> Mutation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Action<SavePlayer>> Mutation = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         public readonly TaskCompletionSource Mutated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
@@ -172,7 +223,11 @@ public class GeneratedOptionSaveTests
 
         public SavePlayer()
         {
-            State.Entries.Add(new EquipmentOptionEntry { Id = 11, Level = 1 });
+            State.Entries.Add(new EquipmentOptionEntry
+            {
+                Id = 11,
+                Level = 1
+            });
             _inventory = CreateInventory(State, MarkDirty);
             _pending = new PendingOptionSave(_inventory, new GeneratedOptionMapping(), Io.WriteAsync);
         }
@@ -185,14 +240,23 @@ public class GeneratedOptionSaveTests
             lock (_allAttempts)
             {
                 _allAttempts.Add(attempt);
-                if (_releaseControls) attempt.Mutation.TrySetResult(_ => { });
+                if (_releaseControls)
+                {
+                    attempt.Mutation.TrySetResult(_ =>
+                    {
+                    });
+                }
             }
+
             Attempts.Writer.TryWrite(attempt);
             var mutation = await attempt.Mutation.Task;
             mutation(this);
             attempt.Mutated.SetResult();
             await saving;
-            if (_inventory.HasChanges) MarkDirty();
+            if (_inventory.HasChanges)
+            {
+                MarkDirty();
+            }
         }
 
         public void ReleaseControls()
@@ -200,8 +264,14 @@ public class GeneratedOptionSaveTests
             lock (_allAttempts)
             {
                 _releaseControls = true;
-                foreach (var attempt in _allAttempts) attempt.Mutation.TrySetResult(_ => { });
+                foreach (var attempt in _allAttempts)
+                {
+                    attempt.Mutation.TrySetResult(_ =>
+                    {
+                    });
+                }
             }
+
             Io.ReleaseAll();
         }
     }
@@ -209,6 +279,7 @@ public class GeneratedOptionSaveTests
     private sealed class SaveSession(IConnection connection) : PlayerSession<SavePlayer>(connection)
     {
         public readonly TaskCompletionSource Closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         protected override ValueTask OnPlayerSessionClosedAsync(Exception? error)
         {
             Closed.TrySetResult();
@@ -220,7 +291,9 @@ public class GeneratedOptionSaveTests
     {
         public SavePlayer Player = new();
         private int _loads;
+
         public SavePlayer? CachedPlayer => _registry.TryGet("save-fixture");
+
         private PlayerRegistry<SavePlayer> _registry = null!;
         private TcpTransportListener _listener = null!;
         private RpcServer<SaveSession, PlayersRequest, PlayersResponse, PlayersUpdate> _server = null!;
@@ -230,28 +303,55 @@ public class GeneratedOptionSaveTests
             var h = new SaveHarness();
             h._registry = new PlayerRegistry<SavePlayer>(_ =>
             {
-                if (h._loads++ > 0) h.Player = new SavePlayer();
+                if (h._loads++ > 0)
+                {
+                    h.Player = new SavePlayer();
+                }
+
                 return new ValueTask<SavePlayer>(h.Player);
             });
             var config = new PlayersConfig<SaveSession>();
-            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(async (session, request) =>
+            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(
+                async (session, request) =>
+                {
+                    var result = await session.SignInAsync("save-fixture");
+                    return new LoginResponse
+                    {
+                        IsReconnect = result.IsReconnect
+                    };
+                }
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                (_, _) => new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse())
+            );
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (_, _) => new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse())
+            );
+            h._listener = new TcpTransportListener(new TcpTransportOptions
             {
-                var result = await session.SignInAsync("save-fixture");
-                return new LoginResponse { IsReconnect = result.IsReconnect };
+                Port = 0
             });
-            config.OnRequest<AddGoldRequest, AddGoldResponse>((_, _) => new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse()));
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((_, _) => new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse()));
-            h._listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
-            h._server = new RpcServer<SaveSession, PlayersRequest, PlayersResponse, PlayersUpdate>(h._listener,
-                h._registry.Wrap(config, connection => new SaveSession(connection)), config.Rpc);
+            h._server = new RpcServer<SaveSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
+                h._listener,
+                h._registry.Wrap(config, connection => new SaveSession(connection)),
+                config.Rpc
+            );
             await h._server.StartAsync();
             return h;
         }
 
-        public async Task<(RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> Client, SaveSession Session)> LoginAsync()
+        public async Task<(
+            RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> Client,
+            SaveSession Session
+        )> LoginAsync()
         {
             var client = await RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(
-                new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = _listener.BoundPort!.Value }));
+                new TcpConnector(new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = _listener.BoundPort!.Value
+                })
+            );
             var reply = await client.RequestAsync<LoginResponse>(new LoginRequest()).AsTask().WaitAsync(Timeout);
             Assert.That(reply.IsOk, Is.True);
             return (client, (SaveSession)Player.CurrentSession!);
@@ -276,38 +376,71 @@ internal sealed class PendingOptionSave
     private readonly Func<IReadOnlyList<OptionSaveRow>, Task> _write;
     private bool _saving;
 
-    public PendingOptionSave(ItemInventory<EquipmentOptionState> inventory, GeneratedOptionMapping mapping,
-        Func<IReadOnlyList<OptionSaveRow>, Task> write)
+    public PendingOptionSave(
+        ItemInventory<EquipmentOptionState> inventory,
+        GeneratedOptionMapping mapping,
+        Func<IReadOnlyList<OptionSaveRow>, Task> write
+    )
     {
         _inventory = inventory;
         _mapping = mapping;
         _write = write;
     }
 
-    public IReadOnlyList<OptionSaveRow>? Payload { get; private set; }
+    public IReadOnlyList<OptionSaveRow>? Payload
+    {
+        get;
+        private set;
+    }
 
     public void Capture()
     {
-        if (Payload != null) return;
+        if (Payload != null)
+        {
+            return;
+        }
+
         var changes = new List<ItemChange<EquipmentOptionState>>();
         _inventory.DrainChanges(changes);
-        if (changes.Count == 0) return;
-        Payload = Array.AsReadOnly(changes.Select(change => new OptionSaveRow(change.InstanceId, change.Kind,
-            change.Instance == null ? null : _mapping.SaveJson(change.Instance.State))).ToArray());
+        if (changes.Count == 0)
+        {
+            return;
+        }
+
+        Payload = Array.AsReadOnly(
+            changes
+                .Select(change => new OptionSaveRow(
+                    change.InstanceId,
+                    change.Kind,
+                    change.Instance == null ? null : _mapping.SaveJson(change.Instance.State)
+                ))
+                .ToArray()
+        );
     }
 
     public async Task SaveAsync()
     {
-        if (_saving) throw new InvalidOperationException("Only one save may run at a time.");
+        if (_saving)
+        {
+            throw new InvalidOperationException("Only one save may run at a time.");
+        }
+
         var payload = Payload;
-        if (payload == null) return;
+        if (payload == null)
+        {
+            return;
+        }
+
         _saving = true;
         try
         {
             await _write(payload);
             Payload = null;
         }
-        finally { _saving = false; }
+        finally
+        {
+            _saving = false;
+        }
     }
 }
 
@@ -315,30 +448,43 @@ internal sealed class ControlledOptionIo
 {
     internal sealed record Write(IReadOnlyList<OptionSaveRow> Payload)
     {
-        public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Completion
+        {
+            get;
+        } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private readonly Channel<Write> _writes = Channel.CreateUnbounded<Write>();
     private readonly List<Write> _all = new();
     private bool _released;
+
     public Task WriteAsync(IReadOnlyList<OptionSaveRow> payload)
     {
         var write = new Write(payload);
         lock (_all)
         {
             _all.Add(write);
-            if (_released) write.Completion.TrySetResult();
+            if (_released)
+            {
+                write.Completion.TrySetResult();
+            }
         }
+
         _writes.Writer.TryWrite(write);
         return write.Completion.Task;
     }
+
     public Task<Write> NextAsync() => _writes.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
     public void ReleaseAll()
     {
         lock (_all)
         {
             _released = true;
-            foreach (var write in _all) write.Completion.TrySetResult();
+            foreach (var write in _all)
+            {
+                write.Completion.TrySetResult();
+            }
         }
     }
 }

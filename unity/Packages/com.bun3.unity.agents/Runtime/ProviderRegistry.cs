@@ -13,12 +13,12 @@ namespace Bun3.Unity.Agents
     [Serializable]
     public sealed class ProviderDef
     {
-        public string provider;      // worker id prefix ("grok" → grok-… workers)
+        public string provider; // worker id prefix ("grok" → grok-… workers)
         public string displayName;
-        public string icon;          // optional, relative to the manifest file
-        public ProcessRule process;  // optional — presence turns on desktop watching
+        public string icon; // optional, relative to the manifest file
+        public ProcessRule process; // optional — presence turns on desktop watching
 
-        public HookRule hooks;         // optional — auto-installs hook calls into the CLI's settings
+        public HookRule hooks; // optional — auto-installs hook calls into the CLI's settings
 
         [Serializable]
         public sealed class ProcessRule
@@ -30,28 +30,33 @@ namespace Bun3.Unity.Agents
         [Serializable]
         public sealed class HookRule
         {
-            public string settingsPath;  // "~/.gemini/settings.json" — ~ expands to the user profile
-            public string schema;        // settings shape: "" = Claude/Gemini nested hooks, "cursor" = flat {command} entries
-            public string script;        // optional custom hook script (parses the CLI's payload itself);
-                                         // empty = the generic beat writer called with -Provider/-State
-            public string scriptArgs;    // optional extra arguments appended to a custom script's command
+            public string settingsPath; // "~/.gemini/settings.json" — ~ expands to the user profile
+            public string schema; // settings shape: "" = Claude/Gemini nested hooks, "cursor" = flat {command} entries
+            public string script; // optional custom hook script (parses the CLI's payload itself);
+
+            // empty = the generic beat writer called with -Provider/-State
+            public string scriptArgs; // optional extra arguments appended to a custom script's command
             public EventRule[] events;
 
             [Serializable]
             public sealed class EventRule
             {
-                public string @event;    // hook event name in the target CLI
-                public int state;        // AgentState written when it fires (ignored with a custom script)
-                public string matcher;   // optional event filter
+                public string @event; // hook event name in the target CLI
+                public int state; // AgentState written when it fires (ignored with a custom script)
+                public string matcher; // optional event filter
             }
         }
 
-        [NonSerialized] public string SourceDir;
+        [NonSerialized]
+        public string SourceDir;
 
         public bool WatchesProcess => process != null && !string.IsNullOrEmpty(process.processName);
 
         public bool InstallsHooks =>
-            hooks != null && !string.IsNullOrEmpty(hooks.settingsPath) && hooks.events != null && hooks.events.Length > 0;
+            hooks != null
+            && !string.IsNullOrEmpty(hooks.settingsPath)
+            && hooks.events != null
+            && hooks.events.Length > 0;
     }
 
     /// <summary>Loads and indexes provider manifests; user add-ons override built-ins.</summary>
@@ -62,7 +67,11 @@ namespace Bun3.Unity.Agents
         public static string BuiltinDirectory => Path.Combine(Application.streamingAssetsPath, "providers");
 
         public static string UserDirectory =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bun3-agents", "providers");
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "bun3-agents",
+                "providers"
+            );
 
         public static IReadOnlyList<ProviderDef> All
         {
@@ -92,18 +101,25 @@ namespace Bun3.Unity.Agents
             {
                 var path = Path.Combine(directory, asset.name); // "claude.json" (.txt stripped by the importer)
                 if (!File.Exists(path))
+                {
                     File.WriteAllText(path, asset.text);
+                }
             }
         }
 
         public static ProviderDef Find(string provider)
         {
             if (string.IsNullOrEmpty(provider))
+            {
                 return null;
+            }
+
             foreach (var def in All)
             {
                 if (def.provider == provider)
+                {
                     return def;
+                }
             }
 
             return null;
@@ -116,14 +132,20 @@ namespace Bun3.Unity.Agents
             foreach (var dir in directories)
             {
                 if (!Directory.Exists(dir))
+                {
                     continue;
+                }
+
                 foreach (var file in Directory.GetFiles(dir, "*.json"))
                 {
                     try
                     {
                         var def = JsonUtility.FromJson<ProviderDef>(File.ReadAllText(file));
                         if (def == null || string.IsNullOrEmpty(def.provider))
+                        {
                             continue;
+                        }
+
                         def.SourceDir = dir;
                         byProvider[def.provider] = def;
                     }

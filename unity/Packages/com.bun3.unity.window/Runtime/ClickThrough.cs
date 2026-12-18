@@ -39,22 +39,42 @@ namespace Bun3.Unity.Window
 #endif
 
         /// <summary>The requested state. Tracked on every platform, applied only where supported.</summary>
-        public static bool IsEnabled { get; private set; }
+        public static bool IsEnabled
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Raised once per state transition, after the new state has been applied.</summary>
         public static event Action<bool> EnabledChanged;
 
         /// <summary>Unconditional click-through regardless of pointer position ("gaming mode").</summary>
-        public static bool ForceClickThrough { get; set; }
+        public static bool ForceClickThrough
+        {
+            get;
+            set;
+        }
 
         /// <summary>Per-frame pointer polling on/off. Both this and force off = manual control.</summary>
-        public static bool AutoByPointer { get; set; }
+        public static bool AutoByPointer
+        {
+            get;
+            set;
+        }
 
         /// <summary>The hit test consulted in auto mode. Null is treated as "nothing is hit".</summary>
-        public static IPointerHitTest HitTest { get; set; } = new EventSystemHitTest();
+        public static IPointerHitTest HitTest
+        {
+            get;
+            set;
+        } = new EventSystemHitTest();
 
         // Test seam; defaults to the real pointer.
-        internal static Func<Vector2> PointerPositionSource { get; set; } = ReadPointerPosition;
+        internal static Func<Vector2> PointerPositionSource
+        {
+            get;
+            set;
+        } = ReadPointerPosition;
 
         /// <summary>
         /// Turns click-through on or off. Calling with the current state is a no-op —
@@ -66,6 +86,7 @@ namespace Bun3.Unity.Window
             {
                 return;
             }
+
             IsEnabled = enabled;
             Apply(enabled);
             EnabledChanged?.Invoke(enabled);
@@ -82,6 +103,7 @@ namespace Bun3.Unity.Window
             {
                 return;
             }
+
             SetEnabled(ComputePolicy());
         }
 
@@ -91,10 +113,12 @@ namespace Bun3.Unity.Window
             {
                 return true;
             }
+
             if (!AutoByPointer)
             {
                 return false;
             }
+
             var overInteractive = HitTest != null && HitTest.IsHit(PointerPositionSource());
             return !overInteractive;
         }
@@ -131,6 +155,7 @@ namespace Bun3.Unity.Window
             {
                 return;
             }
+
             var exStyle = (long)Win32Native.GetWindowLongPtr(hwnd, Win32Native.GWL_EXSTYLE);
             if (enabled)
             {
@@ -145,6 +170,7 @@ namespace Bun3.Unity.Window
                     exStyle &= ~Win32Native.WS_EX_LAYERED;
                 }
             }
+
             Win32Native.SetWindowLongPtr(hwnd, Win32Native.GWL_EXSTYLE, new IntPtr(exStyle));
 #endif
         }

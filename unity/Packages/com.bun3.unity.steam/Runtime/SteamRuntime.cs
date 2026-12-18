@@ -41,7 +41,11 @@ namespace Bun3.Unity.Steam
         }
 
         /// <summary>Whether Steamworks is initialized.</summary>
-        public static bool IsInitialized { get; private set; }
+        public static bool IsInitialized
+        {
+            get;
+            private set;
+        }
 
         /// <summary>The signed-in user's Steam profile name; empty before initialization.</summary>
         public static string PersonaName => IsInitialized ? SteamFriends.GetPersonaName() : string.Empty;
@@ -55,27 +59,48 @@ namespace Bun3.Unity.Steam
         public static SteamInitResult Initialize(SteamRuntimeOptions options, out string error)
         {
             error = string.Empty;
-            if (IsInitialized) return SteamInitResult.Ready;
+            if (IsInitialized)
+            {
+                return SteamInitResult.Ready;
+            }
+
             try
             {
-                if (options.RestartThroughSteam && !Application.isEditor && SteamAPI.RestartAppIfNecessary(new AppId_t(options.AppId)))
+                if (
+                    options.RestartThroughSteam
+                    && !Application.isEditor
+                    && SteamAPI.RestartAppIfNecessary(new AppId_t(options.AppId))
+                )
+                {
                     return SteamInitResult.RestartingThroughSteam;
+                }
+
                 // Set after the relaunch check so the variables cannot mask a launch outside Steam.
                 string appId = options.AppId.ToString(CultureInfo.InvariantCulture);
                 Environment.SetEnvironmentVariable("SteamAppId", appId);
                 Environment.SetEnvironmentVariable("SteamGameId", appId);
                 if (SteamAPI.InitEx(out error) != ESteamAPIInitResult.k_ESteamAPIInitResult_OK)
+                {
                     return SteamInitResult.Unavailable;
+                }
             }
-            catch (Exception broken) when (broken is DllNotFoundException || broken is EntryPointNotFoundException || broken is BadImageFormatException)
+            catch (Exception broken)
+                when (broken is DllNotFoundException
+                    || broken is EntryPointNotFoundException
+                    || broken is BadImageFormatException
+                )
             {
                 error = broken.Message;
                 return SteamInitResult.Unavailable;
             }
+
             error = string.Empty;
             IsInitialized = true;
-            PlayerLoopSystemHelper.InsertSystemBefore(typeof(CallbackSystem), SteamAPI.RunCallbacks,
-                typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate));
+            PlayerLoopSystemHelper.InsertSystemBefore(
+                typeof(CallbackSystem),
+                SteamAPI.RunCallbacks,
+                typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate)
+            );
             Application.quitting -= Shutdown;
             Application.quitting += Shutdown;
             return SteamInitResult.Ready;
@@ -93,11 +118,18 @@ namespace Bun3.Unity.Steam
         {
             Debug.LogError(message);
 #if UNITY_EDITOR
-            if (!Application.isBatchMode) UnityEditor.EditorUtility.DisplayDialog(title, message, "OK");
+            if (!Application.isBatchMode)
+            {
+                UnityEditor.EditorUtility.DisplayDialog(title, message, "OK");
+            }
+
             UnityEditor.EditorApplication.ExitPlaymode();
 #else
 #if UNITY_STANDALONE_WIN
-            if (!Application.isBatchMode) MessageBoxW(IntPtr.Zero, message, title, ErrorDialogFlags);
+            if (!Application.isBatchMode)
+            {
+                MessageBoxW(IntPtr.Zero, message, title, ErrorDialogFlags);
+            }
 #endif
             Application.Quit();
 #endif
@@ -107,7 +139,11 @@ namespace Bun3.Unity.Steam
         public static void Shutdown()
         {
             Application.quitting -= Shutdown;
-            if (!IsInitialized) return;
+            if (!IsInitialized)
+            {
+                return;
+            }
+
             PlayerLoopSystemHelper.TryRemoveSystem(typeof(CallbackSystem));
             SteamAPI.Shutdown();
             IsInitialized = false;

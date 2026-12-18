@@ -18,22 +18,46 @@ namespace Bun3.Unity.Audio.SteamAudio
         /// <summary>True when phonon loads and creates a context.</summary>
         public static bool IsAvailable
         {
-            get { if (_state == 0) Probe(); return _state == 1; }
+            get
+            {
+                if (_state == 0)
+                {
+                    Probe();
+                }
+
+                return _state == 1;
+            }
         }
 
         /// <summary>The probe failure, or null when available.</summary>
         public static Exception Error
         {
-            get { if (_state == 0) Probe(); return _error; }
+            get
+            {
+                if (_state == 0)
+                {
+                    Probe();
+                }
+
+                return _error;
+            }
         }
 
         private static void Probe()
         {
             try
             {
-                var settings = new SA.ContextSettings { version = SA.Constants.kVersion, simdLevel = SA.SIMDLevel.AVX2 };
+                var settings = new SA.ContextSettings
+                {
+                    version = SA.Constants.kVersion,
+                    simdLevel = SA.SIMDLevel.AVX2,
+                };
                 var status = SA.API.iplContextCreate(ref settings, out var context);
-                if (status != SA.Error.Success) throw new InvalidOperationException($"iplContextCreate returned {status}.");
+                if (status != SA.Error.Success)
+                {
+                    throw new InvalidOperationException($"iplContextCreate returned {status}.");
+                }
+
                 SA.API.iplContextRelease(ref context);
                 _state = 1;
             }
@@ -41,8 +65,10 @@ namespace Bun3.Unity.Audio.SteamAudio
             {
                 _error = error;
                 _state = 2;
-                Debug.LogError("Bun3.Unity.Audio.SteamAudio: Steam Audio is unavailable on this machine; positional sound plays without " +
-                    $"native spatial rendering. {error.GetType().Name}: {error.Message} {DescribeLibrary()}");
+                Debug.LogError(
+                    "Bun3.Unity.Audio.SteamAudio: Steam Audio is unavailable on this machine; positional sound plays without "
+                        + $"native spatial rendering. {error.GetType().Name}: {error.Message} {DescribeLibrary()}"
+                );
             }
         }
 
@@ -57,7 +83,11 @@ namespace Bun3.Unity.Audio.SteamAudio
             string library = file.Exists ? $"phonon.dll present ({file.Length} bytes)" : "phonon.dll missing";
             var module = LoadLibraryExW(path, IntPtr.Zero, 0);
             int win32 = module == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
-            if (module != IntPtr.Zero) FreeLibrary(module);
+            if (module != IntPtr.Zero)
+            {
+                FreeLibrary(module);
+            }
+
             return $"[{library}, LoadLibrary Win32 error {win32}, AVX {(IsProcessorFeaturePresent(ProcessorFeatureAvx) ? "yes" : "no")}]";
         }
 

@@ -8,7 +8,8 @@ namespace Bun3.Common.Pooling
     /// contract as <see cref="PooledList{T}"/>.
     /// </summary>
     public class PooledSortedDictionary<TKey, TValue>
-        : SortedDictionary<TKey, TValue>, IPooledObject<PooledSortedDictionary<TKey, TValue>>
+        : SortedDictionary<TKey, TValue>,
+            IPooledObject<PooledSortedDictionary<TKey, TValue>>
     {
         private static readonly ConcurrentObjectPool<PooledSortedDictionary<TKey, TValue>> SharedPool =
             new ConcurrentObjectPool<PooledSortedDictionary<TKey, TValue>>();
@@ -22,7 +23,8 @@ namespace Bun3.Common.Pooling
         }
 
         void IPooledObject<PooledSortedDictionary<TKey, TValue>>.SetPool(
-            IObjectPool<PooledSortedDictionary<TKey, TValue>> pool)
+            IObjectPool<PooledSortedDictionary<TKey, TValue>> pool
+        )
         {
             _pool = pool;
         }
@@ -31,9 +33,15 @@ namespace Bun3.Common.Pooling
         {
             var pool = Interlocked.Exchange(ref _pool, null);
             if (pool == null)
+            {
                 return;
+            }
+
             if (Count > pool.MaxRetainedCount)
+            {
                 return;
+            }
+
             Clear();
             pool.Release(this);
         }

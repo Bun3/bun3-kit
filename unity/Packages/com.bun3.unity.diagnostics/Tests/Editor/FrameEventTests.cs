@@ -18,7 +18,12 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
                 ["BatchBreakCause"] = "2",
                 ["RenderTargetName"] = "BackBuffer",
             };
-            var causes = new[] { "a", "b", "Different materials" };
+            var causes = new[]
+            {
+                "a",
+                "b",
+                "Different materials"
+            };
 
             var e = FrameEvent.FromFields(7, "Draw Mesh", fields, causes, "Root/Child");
 
@@ -48,9 +53,15 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         [Test]
         public void FromFields_OutOfRangeBreakCauseKeepsRawValue()
         {
-            var fields = new Dictionary<string, string> { ["BatchBreakCause"] = "9" };
+            var fields = new Dictionary<string, string>
+            {
+                ["BatchBreakCause"] = "9"
+            };
 
-            var e = FrameEvent.FromFields(0, "Draw", fields, new[] { "a" }, "");
+            var e = FrameEvent.FromFields(0, "Draw", fields, new[]
+            {
+                "a"
+            }, "");
 
             Assert.AreEqual("9", e.batchBreakCause);
         }

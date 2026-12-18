@@ -21,20 +21,23 @@ namespace Bun3.Gameplay.Editor.Tags
                 GameplayTagBuildContextResolver.ResolveDevelopment,
                 workspace => _ = GameplayTagDevelopmentCatalogBuilder.Build(workspace),
                 GameplayTagCatalogFileAdapter.Save,
-                GameplayTagProjectSettings.SaveCatalogId)
+                GameplayTagProjectSettings.SaveCatalogId
+            )
         {
         }
 
         internal GameplayTagCatalogWindowController(
             string gameSourcePath,
             Func<string, GameplayTagBuildContextResolution> resolveContext,
-            Action<GameplayTagEditorWorkspace> buildDevelopmentCatalog)
+            Action<GameplayTagEditorWorkspace> buildDevelopmentCatalog
+        )
             : this(
                 gameSourcePath,
                 resolveContext,
                 buildDevelopmentCatalog,
                 GameplayTagCatalogFileAdapter.Save,
-                GameplayTagProjectSettings.SaveCatalogId)
+                GameplayTagProjectSettings.SaveCatalogId
+            )
         {
         }
 
@@ -42,13 +45,15 @@ namespace Bun3.Gameplay.Editor.Tags
             string gameSourcePath,
             Func<string, GameplayTagBuildContextResolution> resolveContext,
             Action<GameplayTagEditorWorkspace> buildDevelopmentCatalog,
-            Action<string, GameplayTagCatalogEditSession> saveGameSource)
+            Action<string, GameplayTagCatalogEditSession> saveGameSource
+        )
             : this(
                 gameSourcePath,
                 resolveContext,
                 buildDevelopmentCatalog,
                 saveGameSource,
-                GameplayTagProjectSettings.SaveCatalogId)
+                GameplayTagProjectSettings.SaveCatalogId
+            )
         {
         }
 
@@ -57,9 +62,14 @@ namespace Bun3.Gameplay.Editor.Tags
             Func<string, GameplayTagBuildContextResolution> resolveContext,
             Action<GameplayTagEditorWorkspace> buildDevelopmentCatalog,
             Action<string, GameplayTagCatalogEditSession> saveGameSource,
-            Func<string, string> saveCatalogId)
+            Func<string, string> saveCatalogId
+        )
         {
-            if (gameSourcePath is null) throw new ArgumentNullException(nameof(gameSourcePath));
+            if (gameSourcePath is null)
+            {
+                throw new ArgumentNullException(nameof(gameSourcePath));
+            }
+
             _resolveContext = resolveContext ?? throw new ArgumentNullException(nameof(resolveContext));
             _buildDevelopmentCatalog = buildDevelopmentCatalog
                 ?? throw new ArgumentNullException(nameof(buildDevelopmentCatalog));
@@ -69,15 +79,43 @@ namespace Bun3.Gameplay.Editor.Tags
             _workspace = OpenWorkspace();
         }
 
-        internal string GameSourcePath { get; }
+        internal string GameSourcePath
+        {
+            get;
+        }
+
         internal GameplayTagEditorWorkspace Workspace => _workspace;
-        internal GameplayTagCatalogEditSession? Session { get; private set; }
-        internal string SelectedSourceId { get; private set; } = string.Empty;
-        internal string SelectedPath { get; private set; } = string.Empty;
-        internal bool IsDirty { get; private set; }
+
+        internal GameplayTagCatalogEditSession? Session
+        {
+            get;
+            private set;
+        }
+
+        internal string SelectedSourceId
+        {
+            get;
+            private set;
+        } = string.Empty;
+
+        internal string SelectedPath
+        {
+            get;
+            private set;
+        } = string.Empty;
+
+        internal bool IsDirty
+        {
+            get;
+            private set;
+        }
+
         internal bool CanCreateGameSource => _workspace.CanCreateGameSource;
+
         internal bool CanEditGameSource => _workspace.CanEditGameSource;
+
         internal bool CanBuildCatalog => _workspace.CanBuildCatalog;
+
         internal bool RequiresCatalogConfiguration => _workspace.RequiresCatalogConfiguration;
 
         internal void ConfigureCatalog(string catalogId)
@@ -99,18 +137,19 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void ImportExisting(string sourcePath)
         {
-            if (sourcePath is null) throw new ArgumentNullException(nameof(sourcePath));
-            var candidate = GameplayTagCatalogFileAdapter.PrepareImport(
-                sourcePath,
-                GameSourcePath);
-            var candidateWorkspace = GameplayTagEditorWorkspace.Open(
-                _resolveContext(sourcePath),
-                candidate);
+            if (sourcePath is null)
+            {
+                throw new ArgumentNullException(nameof(sourcePath));
+            }
+
+            var candidate = GameplayTagCatalogFileAdapter.PrepareImport(sourcePath, GameSourcePath);
+            var candidateWorkspace = GameplayTagEditorWorkspace.Open(_resolveContext(sourcePath), candidate);
             if (!candidateWorkspace.CanEditGameSource)
             {
                 throw new InvalidOperationException(
                     "The imported Game Source is invalid in the resolved Workspace: "
-                    + string.Join(Environment.NewLine, candidateWorkspace.Diagnostics));
+                        + string.Join(Environment.NewLine, candidateWorkspace.Diagnostics)
+                );
             }
 
             GameplayTagCatalogFileAdapter.ImportExisting(candidate, GameSourcePath);
@@ -119,7 +158,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal bool Reload(bool discardDirty)
         {
-            if (IsDirty && !discardDirty) return false;
+            if (IsDirty && !discardDirty)
+            {
+                return false;
+            }
+
             ReplaceWorkspace();
             return true;
         }
@@ -136,7 +179,11 @@ namespace Bun3.Gameplay.Editor.Tags
         internal bool RefreshWorkspace()
         {
             var candidate = CreateRefreshedWorkspace();
-            if (HasSameState(_workspace, candidate)) return false;
+            if (HasSameState(_workspace, candidate))
+            {
+                return false;
+            }
+
             InstallRefreshedWorkspace(candidate);
             return true;
         }
@@ -171,10 +218,7 @@ namespace Bun3.Gameplay.Editor.Tags
         internal GameplayTagRenameResult RenameSubtree(string path, string newSegment) =>
             RenameSubtree("game", path, newSegment);
 
-        internal GameplayTagRenameResult RenameSubtree(
-            string sourceId,
-            string path,
-            string newSegment)
+        internal GameplayTagRenameResult RenameSubtree(string sourceId, string path, string newSegment)
         {
             var session = RequireEditableSession(sourceId);
             var canonicalPath = GameplayTagCatalogEditSession.Canonicalize(path, nameof(path));
@@ -238,8 +282,16 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void Select(string sourceId, string path)
         {
-            if (sourceId is null) throw new ArgumentNullException(nameof(sourceId));
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (sourceId is null)
+            {
+                throw new ArgumentNullException(nameof(sourceId));
+            }
+
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
+
             RequireSession();
             SelectedSourceId = sourceId;
             SelectedPath = GameplayTagCatalogEditSession.Canonicalize(path, nameof(path));
@@ -247,7 +299,10 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal bool TryExecute(Action command, out Exception? error)
         {
-            if (command is null) throw new ArgumentNullException(nameof(command));
+            if (command is null)
+            {
+                throw new ArgumentNullException(nameof(command));
+            }
 
             var workspace = _workspace;
             var session = Session;
@@ -271,9 +326,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 }
 
                 _workspace = workspace;
-                Session = gameSource is null || session is null
-                    ? null
-                    : session.Restore(gameSource);
+                Session = gameSource is null || session is null ? null : session.Restore(gameSource);
                 if (Session is not null)
                 {
                     _workspace = workspace.WithGameSession(Session);
@@ -290,7 +343,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private GameplayTagCatalogEditSession RequireEditableSession(string sourceId)
         {
-            if (sourceId is null) throw new ArgumentNullException(nameof(sourceId));
+            if (sourceId is null)
+            {
+                throw new ArgumentNullException(nameof(sourceId));
+            }
+
             if (!CanEditGameSource)
             {
                 throw new InvalidOperationException("The Game Source is not editable while the Workspace is invalid.");
@@ -311,9 +368,7 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private GameplayTagEditorWorkspace OpenWorkspace()
         {
-            var workspace = GameplayTagEditorWorkspace.Open(
-                _resolveContext(GameSourcePath),
-                GameSourcePath);
+            var workspace = GameplayTagEditorWorkspace.Open(_resolveContext(GameSourcePath), GameSourcePath);
             Session = workspace.GameSession;
             return workspace;
         }
@@ -352,33 +407,41 @@ namespace Bun3.Gameplay.Editor.Tags
             Session = _workspace.GameSession;
         }
 
-        private static bool HasSameState(
-            GameplayTagEditorWorkspace left,
-            GameplayTagEditorWorkspace right)
+        private static bool HasSameState(GameplayTagEditorWorkspace left, GameplayTagEditorWorkspace right)
         {
-            if (left.CanCreateGameSource != right.CanCreateGameSource
+            if (
+                left.CanCreateGameSource != right.CanCreateGameSource
                 || left.CanEditGameSource != right.CanEditGameSource
                 || left.CanBuildCatalog != right.CanBuildCatalog
-                || !EqualDiagnostics(left.DiagnosticEntries, right.DiagnosticEntries))
+                || !EqualDiagnostics(left.DiagnosticEntries, right.DiagnosticEntries)
+            )
             {
                 return false;
             }
 
-            if (!string.Equals(
-                    left.GameSession?.Serialize(),
-                    right.GameSession?.Serialize(),
-                    StringComparison.Ordinal))
+            if (!string.Equals(left.GameSession?.Serialize(), right.GameSession?.Serialize(), StringComparison.Ordinal))
             {
                 return false;
             }
 
             var leftSources = left.Snapshot?.Sources;
             var rightSources = right.Snapshot?.Sources;
-            if (leftSources is null || rightSources is null) return leftSources is null && rightSources is null;
-            if (leftSources.Count != rightSources.Count) return false;
+            if (leftSources is null || rightSources is null)
+            {
+                return leftSources is null && rightSources is null;
+            }
+
+            if (leftSources.Count != rightSources.Count)
+            {
+                return false;
+            }
+
             for (var index = 0; index < leftSources.Count; index++)
             {
-                if (!EqualSource(leftSources[index], rightSources[index])) return false;
+                if (!EqualSource(leftSources[index], rightSources[index]))
+                {
+                    return false;
+                }
             }
 
             return true;
@@ -386,23 +449,28 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private static bool EqualSource(
             Bun3.Gameplay.Tags.Catalog.TagSourceDocument left,
-            Bun3.Gameplay.Tags.Catalog.TagSourceDocument right)
+            Bun3.Gameplay.Tags.Catalog.TagSourceDocument right
+        )
         {
-            if (!string.Equals(left.Descriptor.SourceId, right.Descriptor.SourceId, StringComparison.Ordinal)
+            if (
+                !string.Equals(left.Descriptor.SourceId, right.Descriptor.SourceId, StringComparison.Ordinal)
                 || !string.Equals(left.Descriptor.DisplayName, right.Descriptor.DisplayName, StringComparison.Ordinal)
                 || left.Descriptor.Kind != right.Descriptor.Kind
                 || left.Descriptor.IsReadOnly != right.Descriptor.IsReadOnly
                 || !string.Equals(left.Origin, right.Origin, StringComparison.Ordinal)
                 || left.Tags.Count != right.Tags.Count
-                || left.Redirects.Count != right.Redirects.Count)
+                || left.Redirects.Count != right.Redirects.Count
+            )
             {
                 return false;
             }
 
             for (var index = 0; index < left.Tags.Count; index++)
             {
-                if (!string.Equals(left.Tags[index].Name, right.Tags[index].Name, StringComparison.Ordinal)
-                    || !string.Equals(left.Tags[index].Comment, right.Tags[index].Comment, StringComparison.Ordinal))
+                if (
+                    !string.Equals(left.Tags[index].Name, right.Tags[index].Name, StringComparison.Ordinal)
+                    || !string.Equals(left.Tags[index].Comment, right.Tags[index].Comment, StringComparison.Ordinal)
+                )
                 {
                     return false;
                 }
@@ -410,8 +478,10 @@ namespace Bun3.Gameplay.Editor.Tags
 
             for (var index = 0; index < left.Redirects.Count; index++)
             {
-                if (!string.Equals(left.Redirects[index].From, right.Redirects[index].From, StringComparison.Ordinal)
-                    || !string.Equals(left.Redirects[index].To, right.Redirects[index].To, StringComparison.Ordinal))
+                if (
+                    !string.Equals(left.Redirects[index].From, right.Redirects[index].From, StringComparison.Ordinal)
+                    || !string.Equals(left.Redirects[index].To, right.Redirects[index].To, StringComparison.Ordinal)
+                )
                 {
                     return false;
                 }
@@ -422,22 +492,28 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private static bool EqualDiagnostics(
             IReadOnlyList<GameplayTagWorkspaceDiagnostic> left,
-            IReadOnlyList<GameplayTagWorkspaceDiagnostic> right)
+            IReadOnlyList<GameplayTagWorkspaceDiagnostic> right
+        )
         {
-            if (left.Count != right.Count) return false;
-            var pathComparison = Environment.OSVersion.Platform == PlatformID.Win32NT
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
+            if (left.Count != right.Count)
+            {
+                return false;
+            }
+
+            var pathComparison =
+                Environment.OSVersion.Platform == PlatformID.Win32NT
+                    ? StringComparison.OrdinalIgnoreCase
+                    : StringComparison.Ordinal;
             for (var index = 0; index < left.Count; index++)
             {
-                if (!string.Equals(
-                        left[index].Message,
-                        right[index].Message,
-                        StringComparison.Ordinal)
+                if (
+                    !string.Equals(left[index].Message, right[index].Message, StringComparison.Ordinal)
                     || !string.Equals(
                         NormalizeDiagnosticPath(left[index].LocalSourcePath),
                         NormalizeDiagnosticPath(right[index].LocalSourcePath),
-                        pathComparison))
+                        pathComparison
+                    )
+                )
                 {
                     return false;
                 }
@@ -448,14 +524,17 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private static string? NormalizeDiagnosticPath(string? path)
         {
-            if (string.IsNullOrWhiteSpace(path)) return null;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return null;
+            }
+
             try
             {
                 return Path.GetFullPath(path);
             }
-            catch (Exception exception) when (exception is ArgumentException
-                || exception is NotSupportedException
-                || exception is IOException)
+            catch (Exception exception)
+                when (exception is ArgumentException || exception is NotSupportedException || exception is IOException)
             {
                 return path;
             }

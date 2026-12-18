@@ -1,7 +1,7 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.Audio.Tests
 {
@@ -24,15 +24,27 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(first.Evaluate(5), Is.EqualTo(.5f).Within(.00001f));
                 Assert.That(second.Evaluate(5), Is.Zero);
                 Assert.That(profile.GetSnapshot(), Is.SameAs(second));
-                Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+                Assert.That(
+                    () => System.GC.KeepAlive(new byte[1024]),
                     UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                    "GC allocation recorder must detect a known allocation before measuring this path.");
-                Assert.That(() =>
-                {
-                    for (int i = 0; i < 100; i++) { profile.GetSnapshot(); second.Evaluate(2); }
-                }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                    "GC allocation recorder must detect a known allocation before measuring this path."
+                );
+                Assert.That(
+                    () =>
+                    {
+                        for (int i = 0; i < 100; i++)
+                        {
+                            profile.GetSnapshot();
+                            second.Evaluate(2);
+                        }
+                    },
+                    UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+                );
             }
-            finally { Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [TestCase(0)]
@@ -55,23 +67,49 @@ namespace Bun3.Unity.Audio.Tests
                 var key = curve[0];
                 switch (edit)
                 {
-                    case 0: key.time = 1; break;
-                    case 1: key.value = .5f; break;
-                    case 2: key.inTangent = .3f; break;
-                    case 3: key.outTangent = -.3f; break;
-                    case 4: key.inWeight = .2f; break;
-                    case 5: key.outWeight = .2f; break;
-                    case 6: key.weightedMode = WeightedMode.Both; break;
-                    case 7: curve.preWrapMode = WrapMode.PingPong; break;
-                    case 8: curve.postWrapMode = WrapMode.Loop; break;
+                    case 0:
+                        key.time = 1;
+                        break;
+                    case 1:
+                        key.value = .5f;
+                        break;
+                    case 2:
+                        key.inTangent = .3f;
+                        break;
+                    case 3:
+                        key.outTangent = -.3f;
+                        break;
+                    case 4:
+                        key.inWeight = .2f;
+                        break;
+                    case 5:
+                        key.outWeight = .2f;
+                        break;
+                    case 6:
+                        key.weightedMode = WeightedMode.Both;
+                        break;
+                    case 7:
+                        curve.preWrapMode = WrapMode.PingPong;
+                        break;
+                    case 8:
+                        curve.postWrapMode = WrapMode.Loop;
+                        break;
                 }
-                if (edit < 7) curve.MoveKey(0, key);
+
+                if (edit < 7)
+                {
+                    curve.MoveKey(0, key);
+                }
+
                 var second = profile.GetSnapshot();
                 Assert.That(second, Is.Not.SameAs(first));
                 Assert.That(profile.GetSnapshot(), Is.SameAs(second));
                 Assert.That(first.Evaluate(2), Is.EqualTo(.896f).Within(.00001f));
             }
-            finally { Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [Test]
@@ -86,19 +124,32 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(profile.GetSnapshot().Evaluate(0), Is.Zero);
                 Assert.That(profile.VolumeByDistance.length, Is.Zero);
             }
-            finally { Object.DestroyImmediate(profile); }
+            finally
+            {
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [Test]
         public void InverseDistanceCurveMatchesScalarEvaluation()
         {
-            foreach (float minimum in new[] { 1f, 3f, 8f })
+            foreach (float minimum in new[]
             {
-                var curve = new DistanceAttenuationCurve(DistanceAttenuationProfile.CreateInverseDistanceCurve(minimum, 15, .2f));
+                1f,
+                3f,
+                8f
+            })
+            {
+                var curve = new DistanceAttenuationCurve(
+                    DistanceAttenuationProfile.CreateInverseDistanceCurve(minimum, 15, .2f)
+                );
                 for (int i = 0; i <= 1500; i++)
                 {
                     float distance = i / 100f;
-                    Assert.That(curve.Evaluate(distance), Is.EqualTo(DistanceAttenuationProfile.Evaluate(distance, minimum, 15, .2f)).Within(.0005f));
+                    Assert.That(
+                        curve.Evaluate(distance),
+                        Is.EqualTo(DistanceAttenuationProfile.Evaluate(distance, minimum, 15, .2f)).Within(.0005f)
+                    );
                 }
             }
         }

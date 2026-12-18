@@ -42,48 +42,78 @@ namespace Bun3.Unity.Audio
         public bool IsOverridden(SoundDefField field) => (_overrides & field) != 0;
 
         /// <summary>Raw override flags; a flag only matters while the field's profile is assigned.</summary>
-        internal SoundDefField Overrides { get => _overrides; set => _overrides = value; }
+        internal SoundDefField Overrides
+        {
+            get => _overrides;
+            set => _overrides = value;
+        }
 
         /// <summary>Resolved Volume from the shared playback profile or local settings.</summary>
-        public FloatRange EffectiveVolume => PlaybackProfile != null && !IsOverridden(SoundDefField.Volume) ? PlaybackProfile.Volume : Volume;
+        public FloatRange EffectiveVolume =>
+            PlaybackProfile != null && !IsOverridden(SoundDefField.Volume) ? PlaybackProfile.Volume : Volume;
 
         /// <summary>Resolved Pitch from the shared playback profile or local settings.</summary>
-        public FloatRange EffectivePitch => PlaybackProfile != null && !IsOverridden(SoundDefField.Pitch) ? PlaybackProfile.Pitch : Pitch;
+        public FloatRange EffectivePitch =>
+            PlaybackProfile != null && !IsOverridden(SoundDefField.Pitch) ? PlaybackProfile.Pitch : Pitch;
 
         /// <summary>Resolved Loop from the shared playback profile or local settings.</summary>
-        public bool EffectiveLoop => PlaybackProfile != null && !IsOverridden(SoundDefField.Loop) ? PlaybackProfile.Loop : Loop;
+        public bool EffectiveLoop =>
+            PlaybackProfile != null && !IsOverridden(SoundDefField.Loop) ? PlaybackProfile.Loop : Loop;
 
         /// <summary>Resolved MixerGroup from the shared routing profile or local settings.</summary>
-        public AudioMixerGroup EffectiveMixerGroup => RoutingProfile != null && !IsOverridden(SoundDefField.MixerGroup) ? RoutingProfile.MixerGroup : MixerGroup;
+        public AudioMixerGroup EffectiveMixerGroup =>
+            RoutingProfile != null && !IsOverridden(SoundDefField.MixerGroup) ? RoutingProfile.MixerGroup : MixerGroup;
 
         /// <summary>Resolved VolumeGroup from the shared routing profile or local settings.</summary>
-        public string EffectiveVolumeGroup => RoutingProfile != null && !IsOverridden(SoundDefField.VolumeGroup) ? RoutingProfile.VolumeGroup : VolumeGroup;
+        public string EffectiveVolumeGroup =>
+            RoutingProfile != null && !IsOverridden(SoundDefField.VolumeGroup)
+                ? RoutingProfile.VolumeGroup
+                : VolumeGroup;
 
         /// <summary>Resolved MaxInstances from the shared concurrency profile or local settings.</summary>
-        public int EffectiveMaxInstances => ConcurrencyProfile != null && !IsOverridden(SoundDefField.MaxInstances) ? ConcurrencyProfile.MaxInstances : MaxInstances;
+        public int EffectiveMaxInstances =>
+            ConcurrencyProfile != null && !IsOverridden(SoundDefField.MaxInstances)
+                ? ConcurrencyProfile.MaxInstances
+                : MaxInstances;
 
         /// <summary>Resolved Cooldown from the shared concurrency profile or local settings.</summary>
-        public float EffectiveCooldown => ConcurrencyProfile != null && !IsOverridden(SoundDefField.Cooldown) ? ConcurrencyProfile.Cooldown : Cooldown;
+        public float EffectiveCooldown =>
+            ConcurrencyProfile != null && !IsOverridden(SoundDefField.Cooldown)
+                ? ConcurrencyProfile.Cooldown
+                : Cooldown;
 
         /// <summary>Resolved Priority from the shared concurrency profile or local settings, clamped to 0..255.</summary>
-        public int EffectivePriority => Mathf.Clamp(ConcurrencyProfile != null && !IsOverridden(SoundDefField.Priority) ? ConcurrencyProfile.Priority : Priority, 0, 255);
+        public int EffectivePriority =>
+            Mathf.Clamp(
+                ConcurrencyProfile != null && !IsOverridden(SoundDefField.Priority)
+                    ? ConcurrencyProfile.Priority
+                    : Priority,
+                0,
+                255
+            );
 
         /// <summary>Resolved Spatial from the shared spatial profile or local settings.</summary>
-        public SpatialMode EffectiveSpatial => SpatialProfile != null && !IsOverridden(SoundDefField.Spatial) ? SpatialProfile.Spatial : Spatial;
+        public SpatialMode EffectiveSpatial =>
+            SpatialProfile != null && !IsOverridden(SoundDefField.Spatial) ? SpatialProfile.Spatial : Spatial;
 
         /// <summary>Local or shared acoustic settings.</summary>
         public SoundAcousticSelection Acoustics => _acoustics;
 
         /// <summary>Resolved acoustic settings from the selected spatial owner.</summary>
-        public SoundAcousticSettings EffectiveAcoustics => SpatialProfile != null && !IsOverridden(SoundDefField.Acoustics)
-            ? SpatialProfile.Acoustics.Resolve()
-            : Acoustics.Resolve();
+        public SoundAcousticSettings EffectiveAcoustics =>
+            SpatialProfile != null && !IsOverridden(SoundDefField.Acoustics)
+                ? SpatialProfile.Acoustics.Resolve()
+                : Acoustics.Resolve();
 
         /// <summary>Resolved Occlusion from the shared spatial profile or local settings.</summary>
-        public bool EffectiveOcclusion => SpatialProfile != null && !IsOverridden(SoundDefField.Occlusion) ? SpatialProfile.Occlusion : Occlusion;
+        public bool EffectiveOcclusion =>
+            SpatialProfile != null && !IsOverridden(SoundDefField.Occlusion) ? SpatialProfile.Occlusion : Occlusion;
 
         /// <summary>Resolved OcclusionVolumeAtFull from the shared spatial profile or local settings.</summary>
-        public float EffectiveOcclusionVolumeAtFull => SpatialProfile != null && !IsOverridden(SoundDefField.OcclusionVolumeAtFull) ? SpatialProfile.OcclusionVolumeAtFull : OcclusionVolumeAtFull;
+        public float EffectiveOcclusionVolumeAtFull =>
+            SpatialProfile != null && !IsOverridden(SoundDefField.OcclusionVolumeAtFull)
+                ? SpatialProfile.OcclusionVolumeAtFull
+                : OcclusionVolumeAtFull;
 
         /// <summary>Candidate clips; one is chosen per play, avoiding the previous pick.</summary>
         public AudioClip[] Clips;
@@ -137,7 +167,8 @@ namespace Bun3.Unity.Audio
         private SoundAcousticSelection _acoustics = new();
 
         /// <summary>Round-robin memory: index of the clip chosen on the previous play.</summary>
-        [System.NonSerialized] internal int LastClipIndex = -1;
+        [System.NonSerialized]
+        internal int LastClipIndex = -1;
 
 #if BUN3_ADDRESSABLES
         /// <summary>
@@ -151,7 +182,8 @@ namespace Bun3.Unity.Audio
         /// Runtime clip cache; when set it takes precedence over <see cref="Clips"/>.
         /// Populated by preloading (or manually for runtime-created defs).
         /// </summary>
-        [System.NonSerialized] internal AudioClip[] RuntimeClips;
+        [System.NonSerialized]
+        internal AudioClip[] RuntimeClips;
 
         /// <summary>
         /// Gets the effective playback clips without copying: loaded runtime clips take precedence

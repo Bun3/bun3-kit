@@ -21,14 +21,20 @@ namespace Bun3.Unity.Rooms
         private RoomCode(uint value) => Value = value;
 
         /// <summary>The 30-bit value this code encodes.</summary>
-        public uint Value { get; }
+        public uint Value
+        {
+            get;
+        }
 
         /// <summary>Creates a uniformly random code from a cryptographic random source.</summary>
         public static RoomCode Generate()
         {
             var bytes = new byte[4];
             using (var random = RandomNumberGenerator.Create())
+            {
                 random.GetBytes(bytes);
+            }
+
             return new RoomCode(BitConverter.ToUInt32(bytes, 0) & MaxValue);
         }
 
@@ -36,7 +42,11 @@ namespace Bun3.Unity.Rooms
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> exceeds <see cref="MaxValue"/>.</exception>
         public static RoomCode FromValue(uint value)
         {
-            if (value > MaxValue) throw new ArgumentOutOfRangeException(nameof(value));
+            if (value > MaxValue)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
             return new RoomCode(value);
         }
 
@@ -48,14 +58,23 @@ namespace Bun3.Unity.Rooms
         {
             code = default;
             input = input.Trim();
-            if (input.Length != Length) return false;
+            if (input.Length != Length)
+            {
+                return false;
+            }
+
             uint value = 0;
             for (int i = 0; i < Length; i++)
             {
                 int digit = Alphabet.IndexOf(char.ToUpperInvariant(input[i]));
-                if (digit < 0) return false;
+                if (digit < 0)
+                {
+                    return false;
+                }
+
                 value = (value << 5) | (uint)digit;
             }
+
             code = new RoomCode(value);
             return true;
         }
@@ -64,9 +83,16 @@ namespace Bun3.Unity.Rooms
         public bool TryFormat(Span<char> destination, out int charsWritten)
         {
             charsWritten = 0;
-            if (destination.Length < Length) return false;
+            if (destination.Length < Length)
+            {
+                return false;
+            }
+
             for (int i = 0; i < Length; i++)
+            {
                 destination[i] = Alphabet[(int)((Value >> (5 * (Length - 1 - i))) & 31)];
+            }
+
             charsWritten = Length;
             return true;
         }

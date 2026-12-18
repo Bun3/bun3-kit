@@ -32,7 +32,8 @@ namespace Bun3.Server.Items
             long maxCount,
             long periodTicks,
             long nowTicksUtc,
-            ref long lastRegenTicksUtc)
+            ref long lastRegenTicksUtc
+        )
         {
             if (periodTicks <= 0)
             {
@@ -60,7 +61,7 @@ namespace Bun3.Server.Items
 
             if (currentCount + granted >= maxCount)
             {
-                lastRegenTicksUtc = nowTicksUtc;   // Cap reached — discard remaining accrual.
+                lastRegenTicksUtc = nowTicksUtc; // Cap reached — discard remaining accrual.
             }
             else
             {

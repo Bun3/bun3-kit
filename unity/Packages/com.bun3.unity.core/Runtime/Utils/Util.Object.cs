@@ -13,12 +13,18 @@ namespace Bun3.Unity.Core.Utils
         public static void SafeDestroy(this Object target)
         {
             if (!target)
+            {
                 return;
+            }
 
             if (Application.isPlaying)
+            {
                 Object.Destroy(target);
+            }
             else
+            {
                 Object.DestroyImmediate(target);
+            }
         }
     }
 }

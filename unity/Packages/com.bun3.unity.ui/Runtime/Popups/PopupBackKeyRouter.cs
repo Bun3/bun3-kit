@@ -17,7 +17,11 @@ namespace Bun3.Unity.UI.Popups
     public sealed class PopupBackKeyRouter : MonoBehaviour
     {
         /// <summary>Target stack, injected by the game. Null does nothing.</summary>
-        public PopupStack Stack { get; set; }
+        public PopupStack Stack
+        {
+            get;
+            set;
+        }
 
         /// <summary>Fired when the back key was pressed but the stack was empty and did not consume it.</summary>
         public event System.Action BackUnhandled;
@@ -25,10 +29,14 @@ namespace Bun3.Unity.UI.Popups
         private void Update()
         {
             if (Stack == null || !WasBackPressedThisFrame())
+            {
                 return;
+            }
 
             if (!Stack.HandleBack())
+            {
                 BackUnhandled?.Invoke();
+            }
         }
 
         private static bool WasBackPressedThisFrame()

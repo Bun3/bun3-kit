@@ -1,8 +1,9 @@
+using Bun3.Unity.Audio;
+using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
-using Bun3.Unity.Audio;
-using UnityEngine;
+
 
 namespace Bun3.Unity.Audio.Samples
 {
@@ -30,7 +31,10 @@ namespace Bun3.Unity.Audio.Samples
 
         private void Start()
         {
-            _sound = new SoundSystem(new SoundSystemConfig { SfxVoices = 8 });
+            _sound = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 8
+            });
 
             _introLoopDef = ScriptableObject.CreateInstance<MusicDef>();
             _introLoopDef.Intro = CreateToneClip("DemoIntro", 440f, 2f);
@@ -44,11 +48,16 @@ namespace Bun3.Unity.Audio.Samples
             _crossfadeDef.DefaultFade = 1.5f;
 
             _sfxDef = ScriptableObject.CreateInstance<SoundDef>();
-            _sfxDef.Clips = new[] { CreateToneClip("DemoBlip", 880f, 0.2f) };
+            _sfxDef.Clips = new[]
+            {
+                CreateToneClip("DemoBlip", 880f, 0.2f)
+            };
             _sfxDef.Volume = new FloatRange(0.8f, 1f);
             _sfxDef.Pitch = new FloatRange(0.85f, 1.3f);
 
-            Debug.Log("AudioDemo ready — [1] intro+loop music, [2] crossfade, [3] SFX blip, [P] pause/resume, [S] stop.");
+            Debug.Log(
+                "AudioDemo ready — [1] intro+loop music, [2] crossfade, [3] SFX blip, [P] pause/resume, [S] stop."
+            );
         }
 
         private void Update()
@@ -64,6 +73,7 @@ namespace Bun3.Unity.Audio.Samples
             {
                 return;
             }
+
             var playMusic = keyboard.digit1Key.wasPressedThisFrame;
             var crossfade = keyboard.digit2Key.wasPressedThisFrame;
             var playSfx = keyboard.digit3Key.wasPressedThisFrame;
@@ -81,14 +91,17 @@ namespace Bun3.Unity.Audio.Samples
             {
                 _sound.PlayMusic(_introLoopDef);
             }
+
             if (crossfade)
             {
                 _sound.PlayMusic(_crossfadeDef);
             }
+
             if (playSfx)
             {
                 _sound.Play(_sfxDef);
             }
+
             if (togglePause)
             {
                 if (_sound.IsMusicPaused)
@@ -100,6 +113,7 @@ namespace Bun3.Unity.Audio.Samples
                     _sound.PauseMusic();
                 }
             }
+
             if (stopMusic)
             {
                 _sound.StopMusic(1f);
@@ -125,6 +139,7 @@ namespace Bun3.Unity.Audio.Samples
             {
                 data[i] = Mathf.Sin(2f * Mathf.PI * frequency * i / SampleRate) * 0.5f;
             }
+
             var clip = AudioClip.Create(name, sampleCount, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;

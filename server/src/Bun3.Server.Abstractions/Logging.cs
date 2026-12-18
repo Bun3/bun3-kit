@@ -15,7 +15,8 @@ namespace Bun3.Server.Abstractions
         }
 
         /// <summary>Calls the inner logger's BeginScope. Returns null if it throws.</summary>
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
         {
             try
             {
@@ -46,7 +47,8 @@ namespace Bun3.Server.Abstractions
             EventId eventId,
             TState state,
             Exception? exception,
-            Func<TState, Exception?, string> formatter)
+            Func<TState, Exception?, string> formatter
+        )
         {
             try
             {

@@ -6,7 +6,10 @@ namespace Bun3.Unity.UI.Lists
     public interface IVirtualListSource
     {
         /// <summary>Current item count. Must change only together with a <see cref="VirtualList"/> notification or refresh.</summary>
-        int Count { get; }
+        int Count
+        {
+            get;
+        }
 
         /// <summary>Creates a new cell under <paramref name="parent"/>. Called only when the pool is empty.</summary>
         RectTransform CreateCell(RectTransform parent);

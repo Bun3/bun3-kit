@@ -25,8 +25,13 @@ namespace Bun3.Gameplay
         /// <param name="abilities">Ability catalog built against <paramref name="effects"/>.</param>
         /// <param name="archetypes">Archetype catalog built against <paramref name="abilities"/>.</param>
         public GameplayDatabase(
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes, EffectCatalog effects,
-            AbilityCatalog abilities, ArchetypeCatalog archetypes)
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes,
+            EffectCatalog effects,
+            AbilityCatalog abilities,
+            ArchetypeCatalog archetypes
+        )
         {
             Tags = tags ?? throw new ArgumentNullException(nameof(tags));
             Seams = seams ?? throw new ArgumentNullException(nameof(seams));
@@ -37,22 +42,40 @@ namespace Bun3.Gameplay
         }
 
         /// <summary>Tag catalog.</summary>
-        public TagCatalog Tags { get; }
+        public TagCatalog Tags
+        {
+            get;
+        }
 
         /// <summary>Seam registry the catalogs resolved their calcs and selectors from.</summary>
-        public SeamRegistry Seams { get; }
+        public SeamRegistry Seams
+        {
+            get;
+        }
 
         /// <summary>Attribute registry.</summary>
-        public AttributeRegistry Attributes { get; }
+        public AttributeRegistry Attributes
+        {
+            get;
+        }
 
         /// <summary>Compiled effects.</summary>
-        public EffectCatalog Effects { get; }
+        public EffectCatalog Effects
+        {
+            get;
+        }
 
         /// <summary>Compiled abilities.</summary>
-        public AbilityCatalog Abilities { get; }
+        public AbilityCatalog Abilities
+        {
+            get;
+        }
 
         /// <summary>Compiled unit archetypes.</summary>
-        public ArchetypeCatalog Archetypes { get; }
+        public ArchetypeCatalog Archetypes
+        {
+            get;
+        }
 
         /// <summary>Compiles effect, ability and archetype definitions, in that dependency order.</summary>
         /// <param name="tags">Tag catalog.</param>
@@ -64,23 +87,51 @@ namespace Bun3.Gameplay
         /// <returns>The compiled database.</returns>
         /// <exception cref="InvalidOperationException">A definition fails validation; the message names it.</exception>
         public static GameplayDatabase Build(
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes, IEnumerable<EffectDef> effects,
-            IEnumerable<AbilityDef> abilities, IEnumerable<ArchetypeDef> archetypes)
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes,
+            IEnumerable<EffectDef> effects,
+            IEnumerable<AbilityDef> abilities,
+            IEnumerable<ArchetypeDef> archetypes
+        )
         {
-            if (effects is null) throw new ArgumentNullException(nameof(effects));
-            if (abilities is null) throw new ArgumentNullException(nameof(abilities));
-            if (archetypes is null) throw new ArgumentNullException(nameof(archetypes));
+            if (effects is null)
+            {
+                throw new ArgumentNullException(nameof(effects));
+            }
+
+            if (abilities is null)
+            {
+                throw new ArgumentNullException(nameof(abilities));
+            }
+
+            if (archetypes is null)
+            {
+                throw new ArgumentNullException(nameof(archetypes));
+            }
 
             var effectBuilder = new EffectCatalogBuilder();
-            foreach (var def in effects) effectBuilder.Add(def);
+            foreach (var def in effects)
+            {
+                effectBuilder.Add(def);
+            }
+
             var effectCatalog = effectBuilder.Build(tags, seams, attributes);
 
             var abilityBuilder = new AbilityCatalogBuilder();
-            foreach (var def in abilities) abilityBuilder.Add(def);
+            foreach (var def in abilities)
+            {
+                abilityBuilder.Add(def);
+            }
+
             var abilityCatalog = abilityBuilder.Build(tags, seams, attributes, effectCatalog);
 
             var archetypeBuilder = new ArchetypeCatalogBuilder();
-            foreach (var def in archetypes) archetypeBuilder.Add(def);
+            foreach (var def in archetypes)
+            {
+                archetypeBuilder.Add(def);
+            }
+
             var archetypeCatalog = archetypeBuilder.Build(attributes, abilityCatalog);
 
             return new GameplayDatabase(tags, seams, attributes, effectCatalog, abilityCatalog, archetypeCatalog);

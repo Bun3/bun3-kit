@@ -31,7 +31,19 @@ public class GeneratedOptionPersistenceTests
         state.Entries.RemoveAt(0);
         state.Entries.Add(first);
         first.Level = 31;
-        AssertSaved(mapping, state, format, new[] { 22, 11 }, new[] { 4, 31 }, new[] { 102, 101 });
+        AssertSaved(mapping, state, format, new[]
+        {
+            22,
+            11
+        }, new[]
+        {
+            4,
+            31
+        }, new[]
+        {
+            102,
+            101
+        });
     }
 
     [TestCase("json")]
@@ -42,9 +54,28 @@ public class GeneratedOptionPersistenceTests
         var mapping = new GeneratedOptionMapping();
         var state = Load(mapping, format);
         state.Entries.RemoveAt(0);
-        state.Entries.Add(new EquipmentOptionEntry { Id = 44, PoolId = 10, Level = 6 });
+        state.Entries.Add(
+            new EquipmentOptionEntry
+            {
+                Id = 44,
+                PoolId = 10,
+                Level = 6,
+            }
+        );
         state.SpecialOption!.Level = 15;
-        AssertSaved(mapping, state, format, new[] { 22, 44 }, new[] { 4, 6 }, new[] { 102, 0 });
+        AssertSaved(mapping, state, format, new[]
+        {
+            22,
+            44
+        }, new[]
+        {
+            4,
+            6
+        }, new[]
+        {
+            102,
+            0
+        });
     }
 
     [Test]
@@ -110,7 +141,10 @@ public class GeneratedOptionPersistenceTests
         var catalog = new ItemCatalogBuilder<string>().Register("sword", "Sword", unstackable: true).Build();
         var dirty = 0;
         var inventory = new ItemInventory<EquipmentOptionState>(catalog, () => 2, _ => new(), onDirty: () => dirty++);
-        Assert.That(inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, state), Is.EqualTo(InventoryError.None));
+        Assert.That(
+            inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, state),
+            Is.EqualTo(InventoryError.None)
+        );
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(dirty, Is.Zero);
         state.Entries[0].Level = 8;
@@ -118,15 +152,22 @@ public class GeneratedOptionPersistenceTests
         Assert.That(dirty, Is.EqualTo(1));
     }
 
-    private static EquipmentOptionState Load(GeneratedOptionMapping mapping, string format) => format switch
-    {
-        "json" => mapping.LoadJson(Json),
-        "net" => mapping.LoadBlob(Convert.FromHexString(NetHex)),
-        _ => mapping.LoadGoogleBlob(Convert.FromHexString(GoogleHex))
-    };
+    private static EquipmentOptionState Load(GeneratedOptionMapping mapping, string format) =>
+        format switch
+        {
+            "json" => mapping.LoadJson(Json),
+            "net" => mapping.LoadBlob(Convert.FromHexString(NetHex)),
+            _ => mapping.LoadGoogleBlob(Convert.FromHexString(GoogleHex)),
+        };
 
-    private static void AssertSaved(GeneratedOptionMapping mapping, EquipmentOptionState state, string format,
-        int[] ids, int[] levels, int[] unknowns)
+    private static void AssertSaved(
+        GeneratedOptionMapping mapping,
+        EquipmentOptionState state,
+        string format,
+        int[] ids,
+        int[] levels,
+        int[] unknowns
+    )
     {
         EquipmentOptionState reloaded;
         if (format == "json")
@@ -135,8 +176,16 @@ public class GeneratedOptionPersistenceTests
             var root = JObject.Parse(json);
             Assert.That(root["FutureRoot"]!["version"]!.Value<int>(), Is.EqualTo(900));
             var entries = (JArray)root["RerollOptions"]!;
-            Assert.That(entries.Select(x => (string?)x["Future"]?["tag"]),
-                Is.EqualTo(unknowns.Select(x => x == 101 ? "A" : x == 102 ? "B" : null)));
+            Assert.That(
+                entries.Select(x => (string?)x["Future"]?["tag"]),
+                Is.EqualTo(
+                    unknowns.Select(x =>
+                        x == 101 ? "A"
+                        : x == 102 ? "B"
+                        : null
+                    )
+                )
+            );
             Assert.That((string?)root["ProductOption"]!["Future"], Is.EqualTo("special"));
             reloaded = mapping.LoadJson(json);
         }
@@ -159,10 +208,14 @@ public class GeneratedOptionPersistenceTests
             Assert.That(Unknown99(root.ProductOption.ToByteArray()), Is.EqualTo(103));
             reloaded = mapping.LoadGoogleBlob(bytes);
         }
+
         Assert.That(reloaded.Entries.Select(x => x.Id), Is.EqualTo(ids));
         Assert.That(reloaded.Entries.Select(x => x.Level), Is.EqualTo(levels));
         Assert.That(reloaded.SpecialOption!.Level, Is.EqualTo(state.SpecialOption!.Level));
-        if (format != "net") Assert.That(reloaded.Entries.Select(x => x.PoolId), Is.EqualTo(state.Entries.Select(x => x.PoolId)));
+        if (format != "net")
+        {
+            Assert.That(reloaded.Entries.Select(x => x.PoolId), Is.EqualTo(state.Entries.Select(x => x.PoolId)));
+        }
     }
 
     private static int Unknown99(byte[] data)
@@ -171,9 +224,14 @@ public class GeneratedOptionPersistenceTests
         uint tag;
         while ((tag = input.ReadTag()) != 0)
         {
-            if (tag == 792) return input.ReadInt32();
+            if (tag == 792)
+            {
+                return input.ReadInt32();
+            }
+
             input.SkipLastField();
         }
+
         return 0;
     }
 }

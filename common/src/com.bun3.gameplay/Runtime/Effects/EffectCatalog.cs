@@ -14,8 +14,7 @@ namespace Bun3.Gameplay.Effects
         private readonly CompiledEffect[] _effects;
         private readonly string[] _buildWarnings;
 
-        internal EffectCatalog(
-            Dictionary<string, int> nameToId, CompiledEffect[] effects, List<string> buildWarnings)
+        internal EffectCatalog(Dictionary<string, int> nameToId, CompiledEffect[] effects, List<string> buildWarnings)
         {
             _nameToId = nameToId;
             _effects = effects;
@@ -56,9 +55,17 @@ namespace Bun3.Gameplay.Effects
     internal sealed class CompiledModifier
     {
         internal CompiledModifier(
-            ushort attributeId, AttributeModifierOp op,
-            Operand? @base, Operand? perLevel, IMagnitudeCalc? calc, GameplayTag calcTag,
-            BigNum[]? byLevel, LevelTail tail, BigNum increment, bool scaleWithStack)
+            ushort attributeId,
+            AttributeModifierOp op,
+            Operand? @base,
+            Operand? perLevel,
+            IMagnitudeCalc? calc,
+            GameplayTag calcTag,
+            BigNum[]? byLevel,
+            LevelTail tail,
+            BigNum increment,
+            bool scaleWithStack
+        )
         {
             AttributeId = attributeId;
             Op = op;
@@ -73,35 +80,65 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Id of the attribute to modify.</summary>
-        internal ushort AttributeId { get; }
+        internal ushort AttributeId
+        {
+            get;
+        }
 
         /// <summary>Modifier operation kind.</summary>
-        internal AttributeModifierOp Op { get; }
+        internal AttributeModifierOp Op
+        {
+            get;
+        }
 
         /// <summary>Level-independent base magnitude; null when <see cref="Calc"/> or <see cref="ByLevel"/> is set.</summary>
-        internal Operand? Base { get; }
+        internal Operand? Base
+        {
+            get;
+        }
 
         /// <summary>Additional magnitude per level.</summary>
-        internal Operand? PerLevel { get; }
+        internal Operand? PerLevel
+        {
+            get;
+        }
 
         /// <summary>Resolved magnitude-calc contract; null for constant/attribute/level-table magnitudes.</summary>
-        internal IMagnitudeCalc? Calc { get; }
+        internal IMagnitudeCalc? Calc
+        {
+            get;
+        }
 
         /// <summary>Tag <see cref="Calc"/> was resolved from; <see cref="GameplayTag.None"/> when Calc is null.
         /// Kept so a compiled catalog can be persisted and the seam re-resolved on load.</summary>
-        internal GameplayTag CalcTag { get; }
+        internal GameplayTag CalcTag
+        {
+            get;
+        }
 
         /// <summary>Level table (notations ②③④ compiled to a dense array); null when absent (notation ① or Calc).</summary>
-        internal BigNum[]? ByLevel { get; }
+        internal BigNum[]? ByLevel
+        {
+            get;
+        }
 
         /// <summary>How levels beyond the length of <see cref="ByLevel"/> (MaxLevel) are handled.</summary>
-        internal LevelTail Tail { get; }
+        internal LevelTail Tail
+        {
+            get;
+        }
 
         /// <summary>Per-level increment when Tail is Extrapolate.</summary>
-        internal BigNum Increment { get; }
+        internal BigNum Increment
+        {
+            get;
+        }
 
         /// <summary>Whether the magnitude scales with the stack count.</summary>
-        internal bool ScaleWithStack { get; }
+        internal bool ScaleWithStack
+        {
+            get;
+        }
     }
 
     /// <summary>Standalone magnitude resolved with the same notations as CompiledModifier (①–④,
@@ -110,8 +147,14 @@ namespace Bun3.Gameplay.Effects
     internal sealed class CompiledMagnitude
     {
         internal CompiledMagnitude(
-            Operand? @base, Operand? perLevel, IMagnitudeCalc? calc, GameplayTag calcTag,
-            BigNum[]? byLevel, LevelTail tail, BigNum increment)
+            Operand? @base,
+            Operand? perLevel,
+            IMagnitudeCalc? calc,
+            GameplayTag calcTag,
+            BigNum[]? byLevel,
+            LevelTail tail,
+            BigNum increment
+        )
         {
             Base = @base;
             PerLevel = perLevel;
@@ -123,26 +166,47 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Level-independent base magnitude; null when <see cref="Calc"/> or <see cref="ByLevel"/> is set.</summary>
-        internal Operand? Base { get; }
+        internal Operand? Base
+        {
+            get;
+        }
 
         /// <summary>Additional magnitude per level.</summary>
-        internal Operand? PerLevel { get; }
+        internal Operand? PerLevel
+        {
+            get;
+        }
 
         /// <summary>Resolved magnitude-calc contract; null for constant/attribute/level-table magnitudes.</summary>
-        internal IMagnitudeCalc? Calc { get; }
+        internal IMagnitudeCalc? Calc
+        {
+            get;
+        }
 
         /// <summary>Tag <see cref="Calc"/> was resolved from; <see cref="GameplayTag.None"/> when Calc is null.
         /// Kept so a compiled catalog can be persisted and the seam re-resolved on load.</summary>
-        internal GameplayTag CalcTag { get; }
+        internal GameplayTag CalcTag
+        {
+            get;
+        }
 
         /// <summary>Level table (notations ②③④ compiled to a dense array); null when absent (notation ① or Calc).</summary>
-        internal BigNum[]? ByLevel { get; }
+        internal BigNum[]? ByLevel
+        {
+            get;
+        }
 
         /// <summary>How levels beyond the length of <see cref="ByLevel"/> (MaxLevel) are handled.</summary>
-        internal LevelTail Tail { get; }
+        internal LevelTail Tail
+        {
+            get;
+        }
 
         /// <summary>Per-level increment when Tail is Extrapolate.</summary>
-        internal BigNum Increment { get; }
+        internal BigNum Increment
+        {
+            get;
+        }
     }
 
     /// <summary>Compiled effect execution.</summary>
@@ -156,14 +220,23 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Resolved execution contract.</summary>
-        internal IExecutionCalc Calc { get; }
+        internal IExecutionCalc Calc
+        {
+            get;
+        }
 
         /// <summary>Tag <see cref="Calc"/> was resolved from. Kept so a compiled catalog can be
         /// persisted and the seam re-resolved on load.</summary>
-        internal GameplayTag CalcTag { get; }
+        internal GameplayTag CalcTag
+        {
+            get;
+        }
 
         /// <summary>Input operands passed to the execution.</summary>
-        internal Operand[] Inputs { get; }
+        internal Operand[] Inputs
+        {
+            get;
+        }
     }
 
     /// <summary>Compiled condition.</summary>
@@ -177,13 +250,22 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Left operand.</summary>
-        internal Operand Left { get; }
+        internal Operand Left
+        {
+            get;
+        }
 
         /// <summary>Comparison operator.</summary>
-        internal ComparisonOp Op { get; }
+        internal ComparisonOp Op
+        {
+            get;
+        }
 
         /// <summary>Right operand.</summary>
-        internal Operand Right { get; }
+        internal Operand Right
+        {
+            get;
+        }
     }
 
     /// <summary>One compiled event declaration.</summary>
@@ -196,19 +278,33 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Event tag.</summary>
-        internal GameplayTag Tag { get; }
+        internal GameplayTag Tag
+        {
+            get;
+        }
 
         /// <summary>Attribute whose Base change becomes the event magnitude.</summary>
-        internal ushort AttributeId { get; }
+        internal ushort AttributeId
+        {
+            get;
+        }
     }
 
     /// <summary>Compiled chain edge.</summary>
     internal sealed class CompiledChainEdge
     {
         internal CompiledChainEdge(
-            ChainTrigger trigger, int effectId, ITargetSelector? selector, GameplayTag selectorTag,
-            BigNum[] selectorParams, CompiledCondition[] conditions, ChainLevelRule levelRule,
-            int fixedLevel, GameplayTag eventTag, ChainListen listen)
+            ChainTrigger trigger,
+            int effectId,
+            ITargetSelector? selector,
+            GameplayTag selectorTag,
+            BigNum[] selectorParams,
+            CompiledCondition[] conditions,
+            ChainLevelRule levelRule,
+            int fixedLevel,
+            GameplayTag eventTag,
+            ChainListen listen
+        )
         {
             Trigger = trigger;
             EffectId = effectId;
@@ -223,37 +319,67 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Trigger timing.</summary>
-        internal ChainTrigger Trigger { get; }
+        internal ChainTrigger Trigger
+        {
+            get;
+        }
 
         /// <summary>Id of the effect to trigger.</summary>
-        internal int EffectId { get; }
+        internal int EffectId
+        {
+            get;
+        }
 
         /// <summary>Resolved target-selector contract, or null (use the source target as is).</summary>
-        internal ITargetSelector? Selector { get; }
+        internal ITargetSelector? Selector
+        {
+            get;
+        }
 
         /// <summary>Tag <see cref="Selector"/> was resolved from; <see cref="GameplayTag.None"/> when
         /// Selector is null. Kept so a compiled catalog can be persisted and the seam re-resolved on load.</summary>
-        internal GameplayTag SelectorTag { get; }
+        internal GameplayTag SelectorTag
+        {
+            get;
+        }
 
         /// <summary>Parameters passed to target selection.</summary>
-        internal BigNum[] SelectorParams { get; }
+        internal BigNum[] SelectorParams
+        {
+            get;
+        }
 
         /// <summary>Trigger conditions.</summary>
-        internal CompiledCondition[] Conditions { get; }
+        internal CompiledCondition[] Conditions
+        {
+            get;
+        }
 
         /// <summary>Rule deciding the target effect's level.</summary>
-        internal ChainLevelRule LevelRule { get; }
+        internal ChainLevelRule LevelRule
+        {
+            get;
+        }
 
         /// <summary>Level to use when LevelRule is Fixed.</summary>
-        internal int FixedLevel { get; }
+        internal int FixedLevel
+        {
+            get;
+        }
 
         /// <summary>Event tag this edge listens for. Only meaningful when <see cref="Trigger"/> is
         /// <see cref="ChainTrigger.OnEvent"/>.</summary>
-        internal GameplayTag EventTag { get; }
+        internal GameplayTag EventTag
+        {
+            get;
+        }
 
         /// <summary>Which side of the event this edge listens on. Only meaningful when <see cref="Trigger"/> is
         /// <see cref="ChainTrigger.OnEvent"/>.</summary>
-        internal ChainListen Listen { get; }
+        internal ChainListen Listen
+        {
+            get;
+        }
     }
 
     /// <summary>Stack policy resolved by Build. Values are copied from the authoring
@@ -272,7 +398,8 @@ namespace Bun3.Gameplay.Effects
             string? overflowEffectName,
             bool clearStacksOnOverflow,
             bool levelFromStack,
-            BigNum extendCapMultiplier)
+            BigNum extendCapMultiplier
+        )
         {
             MaxStack = maxStack;
             OnReapply = onReapply;
@@ -288,37 +415,70 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Maximum stack count; 0 means the effect does not stack.</summary>
-        internal int MaxStack { get; }
+        internal int MaxStack
+        {
+            get;
+        }
 
         /// <summary>Behavior when a stackable effect is reapplied.</summary>
-        internal StackReapply OnReapply { get; }
+        internal StackReapply OnReapply
+        {
+            get;
+        }
 
         /// <summary>Stacks added per reapplication.</summary>
-        internal int AddStackCount { get; }
+        internal int AddStackCount
+        {
+            get;
+        }
 
         /// <summary>Whether reapplication refreshes the duration.</summary>
-        internal bool RefreshDurationOnReapply { get; }
+        internal bool RefreshDurationOnReapply
+        {
+            get;
+        }
 
         /// <summary>Whether reapplication resets the periodic execution timer.</summary>
-        internal bool ResetPeriodOnReapply { get; }
+        internal bool ResetPeriodOnReapply
+        {
+            get;
+        }
 
         /// <summary>Behavior when a stack expires.</summary>
-        internal StackExpiration OnExpiration { get; }
+        internal StackExpiration OnExpiration
+        {
+            get;
+        }
 
         /// <summary>Behavior when the maximum stack count is exceeded.</summary>
-        internal StackOverflow OnOverflow { get; }
+        internal StackOverflow OnOverflow
+        {
+            get;
+        }
 
         /// <summary>Name of the effect to apply instead when <see cref="OnOverflow"/> is ApplyEffect.</summary>
-        internal string? OverflowEffectName { get; }
+        internal string? OverflowEffectName
+        {
+            get;
+        }
 
         /// <summary>Whether an overflow application clears all existing stacks.</summary>
-        internal bool ClearStacksOnOverflow { get; }
+        internal bool ClearStacksOnOverflow
+        {
+            get;
+        }
 
         /// <summary>If true, merging (reapplication) syncs the instance Level to the Stack value.</summary>
-        internal bool LevelFromStack { get; }
+        internal bool LevelFromStack
+        {
+            get;
+        }
 
         /// <summary>Multiplier that caps the duration for <see cref="StackReapply.ExtendCapped"/>.</summary>
-        internal BigNum ExtendCapMultiplier { get; }
+        internal BigNum ExtendCapMultiplier
+        {
+            get;
+        }
     }
 
     /// <summary>Effect fully validated and resolved by Build.</summary>
@@ -348,7 +508,8 @@ namespace Bun3.Gameplay.Effects
             GameplayTag drCategory,
             int drWindowTicks,
             BigNum[] drStageMultipliers,
-            CompiledRaiseEvent[] raiseEvents)
+            CompiledRaiseEvent[] raiseEvents
+        )
         {
             Name = name;
             MaxLevel = maxLevel;
@@ -378,91 +539,170 @@ namespace Bun3.Gameplay.Effects
             HasEventChains = false;
             for (var i = 0; i < chains.Length; i++)
             {
-                if (chains[i].Trigger != ChainTrigger.OnEvent) continue;
+                if (chains[i].Trigger != ChainTrigger.OnEvent)
+                {
+                    continue;
+                }
+
                 HasEventChains = true;
                 break;
             }
         }
 
         /// <summary>Effect name.</summary>
-        internal string Name { get; }
+        internal string Name
+        {
+            get;
+        }
 
         /// <summary>Declared maximum level; 0 means undeclared.</summary>
-        internal int MaxLevel { get; }
+        internal int MaxLevel
+        {
+            get;
+        }
 
         /// <summary>How the effect persists.</summary>
-        internal EffectDurationType DurationType { get; }
+        internal EffectDurationType DurationType
+        {
+            get;
+        }
 
         /// <summary>Duration in ticks.</summary>
-        internal int DurationTicks { get; }
+        internal int DurationTicks
+        {
+            get;
+        }
 
         /// <summary>Periodic execution interval (ticks).</summary>
-        internal int PeriodTicks { get; }
+        internal int PeriodTicks
+        {
+            get;
+        }
 
         /// <summary>Stack policy.</summary>
-        internal CompiledStackPolicy Stack { get; }
+        internal CompiledStackPolicy Stack
+        {
+            get;
+        }
 
         /// <summary>Compiled attribute modifiers.</summary>
-        internal CompiledModifier[] Modifiers { get; }
+        internal CompiledModifier[] Modifiers
+        {
+            get;
+        }
 
         /// <summary>Compiled effect executions.</summary>
-        internal CompiledExecution[] Executions { get; }
+        internal CompiledExecution[] Executions
+        {
+            get;
+        }
 
         /// <summary>Compiled application conditions.</summary>
-        internal CompiledCondition[] ApplicationConditions { get; }
+        internal CompiledCondition[] ApplicationConditions
+        {
+            get;
+        }
 
         /// <summary>Compiled ongoing conditions.</summary>
-        internal CompiledCondition[] OngoingConditions { get; }
+        internal CompiledCondition[] OngoingConditions
+        {
+            get;
+        }
 
         /// <summary>Resolved granted tags.</summary>
-        internal GameplayTag[] GrantedTags { get; }
+        internal GameplayTag[] GrantedTags
+        {
+            get;
+        }
 
         /// <summary>Names of the abilities this effect grants while active and enabled. Kept as names
         /// rather than resolved ids because <see cref="EffectCatalog"/> builds before the ability
         /// catalog exists; the owning world resolves them once against the ability catalog it is
         /// handed and caches the ids.</summary>
-        internal string[] GrantedAbilityNames { get; }
+        internal string[] GrantedAbilityNames
+        {
+            get;
+        }
 
         /// <summary>Resolved asset tags.</summary>
-        internal GameplayTag[] AssetTags { get; }
+        internal GameplayTag[] AssetTags
+        {
+            get;
+        }
 
         /// <summary>Resolved immunity tags.</summary>
-        internal GameplayTag[] ImmunityTags { get; }
+        internal GameplayTag[] ImmunityTags
+        {
+            get;
+        }
 
         /// <summary>Compiled chain edges.</summary>
-        internal CompiledChainEdge[] Chains { get; }
+        internal CompiledChainEdge[] Chains
+        {
+            get;
+        }
 
         /// <summary>Id of the effect applied instead on stack overflow; -1 when none.</summary>
-        internal int OverflowEffectId { get; }
+        internal int OverflowEffectId
+        {
+            get;
+        }
 
         /// <summary>Resolved RemoveOnApply tags. When this effect applies, matching active effects on
         /// the target are removed immediately.</summary>
-        internal GameplayTag[] RemoveOnApplyTags { get; }
+        internal GameplayTag[] RemoveOnApplyTags
+        {
+            get;
+        }
 
         /// <summary>Compiled application-chance magnitude; null means it always applies.</summary>
-        internal CompiledMagnitude? ChanceToApply { get; }
+        internal CompiledMagnitude? ChanceToApply
+        {
+            get;
+        }
 
         /// <summary>Per-level duration ticks (notation ② only); null when absent
         /// (single <see cref="EffectDef.DurationTicks"/> value is used).</summary>
-        internal BigNum[]? DurationPerLevel { get; }
+        internal BigNum[]? DurationPerLevel
+        {
+            get;
+        }
 
         /// <summary>Duration multiplier evaluated once on application; null when absent (same as multiplier 1).</summary>
-        internal CompiledMagnitude? DurationScale { get; }
+        internal CompiledMagnitude? DurationScale
+        {
+            get;
+        }
 
         /// <summary>DR category tag; <see cref="GameplayTag.None"/> when DR is unused.</summary>
-        internal GameplayTag DrCategory { get; }
+        internal GameplayTag DrCategory
+        {
+            get;
+        }
 
         /// <summary>Window (ticks) after which the DR application count resets.</summary>
-        internal int DrWindowTicks { get; }
+        internal int DrWindowTicks
+        {
+            get;
+        }
 
         /// <summary>Per-stage DR duration multipliers; empty when <see cref="DrCategory"/> is unused.</summary>
-        internal BigNum[] DrStageMultipliers { get; }
+        internal BigNum[] DrStageMultipliers
+        {
+            get;
+        }
 
         /// <summary>Gameplay events raised when this effect applies instantly or executes periodically.</summary>
-        internal CompiledRaiseEvent[] RaiseEvents { get; }
+        internal CompiledRaiseEvent[] RaiseEvents
+        {
+            get;
+        }
 
         /// <summary>Whether any chain edge on this effect listens with <see cref="ChainTrigger.OnEvent"/>.
         /// Lets event dispatch skip the inner chain loop for the common case.</summary>
-        internal bool HasEventChains { get; }
+        internal bool HasEventChains
+        {
+            get;
+        }
     }
 }

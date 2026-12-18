@@ -6,7 +6,13 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
 {
     public class ProfilerDumpAnalyzerTests
     {
-        internal static ProfilerFrameSample F(int index, float cpuMs, long gc = 0, float renderMs = 0, params MarkerSample[] markers)
+        internal static ProfilerFrameSample F(
+            int index,
+            float cpuMs,
+            long gc = 0,
+            float renderMs = 0,
+            params MarkerSample[] markers
+        )
         {
             var f = new ProfilerFrameSample();
             f.stat.frameIndex = index;
@@ -18,7 +24,13 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         }
 
         internal static MarkerSample M(string name, float selfMs, int calls = 1, long gc = 0) =>
-            new MarkerSample { name = name, selfMs = selfMs, calls = calls, gcAllocBytes = gc };
+            new MarkerSample
+            {
+                name = name,
+                selfMs = selfMs,
+                calls = calls,
+                gcAllocBytes = gc,
+            };
 
         [Test]
         public void Analyze_EmptyInputYieldsEmptyAnalysis()
@@ -38,9 +50,9 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
             var a = ProfilerDumpAnalyzer.Analyze(frames, 33.3f);
 
             Assert.AreEqual(20, a.frameCount);
-            Assert.AreEqual(10f, a.medianCpuMs);      // lower median of 1..20
+            Assert.AreEqual(10f, a.medianCpuMs); // lower median of 1..20
             Assert.AreEqual(10.5f, a.averageCpuMs, 0.001f);
-            Assert.AreEqual(19f, a.p95CpuMs);          // ceil(20*0.95)-1 = index 18 -> value 19
+            Assert.AreEqual(19f, a.p95CpuMs); // ceil(20*0.95)-1 = index 18 -> value 19
             Assert.AreEqual(20f, a.worstCpuMs);
         }
 
@@ -66,9 +78,12 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         {
             var frames = new List<ProfilerFrameSample>();
             for (int i = 0; i < 8; i++)
+            {
                 frames.Add(F(i, 10f)); // calm frames
-            frames.Add(F(100, 40f));   // over budget
-            frames.Add(F(101, 50f));   // over budget
+            }
+
+            frames.Add(F(100, 40f)); // over budget
+            frames.Add(F(101, 50f)); // over budget
 
             var a = ProfilerDumpAnalyzer.Analyze(frames, 33.3f);
 
@@ -94,9 +109,15 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         {
             var spike = F(7, 60f, markers: new[]
             {
-                M("Cheap", 1f), M("Heavy", 30f), M("Mid", 10f),
+                M("Cheap", 1f),
+                M("Heavy", 30f),
+                M("Mid", 10f)
             });
-            var frames = new List<ProfilerFrameSample> { spike, F(8, 5f) };
+            var frames = new List<ProfilerFrameSample>
+            {
+                spike,
+                F(8, 5f)
+            };
 
             var a = ProfilerDumpAnalyzer.Analyze(frames, 33.3f);
 
@@ -110,8 +131,15 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         {
             var frames = new List<ProfilerFrameSample>
             {
-                F(0, 10f, markers: new[] { M("Update", 4f, calls: 2, gc: 100) }),
-                F(1, 12f, markers: new[] { M("Update", 6f, calls: 3, gc: 50), M("Render", 8f) }),
+                F(0, 10f, markers: new[]
+                {
+                    M("Update", 4f, calls: 2, gc: 100)
+                }),
+                F(1, 12f, markers: new[]
+                {
+                    M("Update", 6f, calls: 3, gc: 50),
+                    M("Render", 8f)
+                }),
             };
 
             var a = ProfilerDumpAnalyzer.Analyze(frames, 33.3f);
@@ -129,7 +157,11 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
         {
             var frames = new List<ProfilerFrameSample>
             {
-                F(0, 10f, markers: new[] { M("Alloc", 1f, gc: 500), M("Clean", 9f) }),
+                F(0, 10f, markers: new[]
+                {
+                    M("Alloc", 1f, gc: 500),
+                    M("Clean", 9f)
+                }),
             };
 
             var a = ProfilerDumpAnalyzer.Analyze(frames, 33.3f);

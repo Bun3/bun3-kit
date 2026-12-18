@@ -14,7 +14,12 @@ namespace Bun3.Gameplay.Tags.Catalog
     /// </summary>
     public static class TagSourceJson
     {
-        private static readonly TagSourceDescriptor GameDescriptor = new TagSourceDescriptor("game", "Game", TagSourceKind.GameJson, false);
+        private static readonly TagSourceDescriptor GameDescriptor = new TagSourceDescriptor(
+            "game",
+            "Game",
+            TagSourceKind.GameJson,
+            false
+        );
 
         /// <summary>Reads a game-owned tag source JSON document.</summary>
         public static TagSourceDocument LoadGame(Stream json, string origin) => Load(json, origin, false);
@@ -25,23 +30,49 @@ namespace Bun3.Gameplay.Tags.Catalog
         /// <summary>Writes a game-owned tag source JSON document.</summary>
         public static void WriteGame(Stream destination, TagSourceDocument document)
         {
-            if (document is null) throw new ArgumentNullException(nameof(document));
-            if (document.Descriptor.Kind != TagSourceKind.GameJson) throw new ArgumentException("Only a GameJson source can be written as game JSON.", nameof(document));
+            if (document is null)
+            {
+                throw new ArgumentNullException(nameof(document));
+            }
+
+            if (document.Descriptor.Kind != TagSourceKind.GameJson)
+            {
+                throw new ArgumentException("Only a GameJson source can be written as game JSON.", nameof(document));
+            }
+
             Write(destination, document, false);
         }
 
         /// <summary>Writes a package or native metadata tag source JSON document.</summary>
         public static void WriteMetadata(Stream destination, TagSourceDocument document)
         {
-            if (document is null) throw new ArgumentNullException(nameof(document));
-            if (document.Descriptor.Kind == TagSourceKind.GameJson) throw new ArgumentException("Only read-only sources can be written as metadata JSON.", nameof(document));
+            if (document is null)
+            {
+                throw new ArgumentNullException(nameof(document));
+            }
+
+            if (document.Descriptor.Kind == TagSourceKind.GameJson)
+            {
+                throw new ArgumentException(
+                    "Only read-only sources can be written as metadata JSON.",
+                    nameof(document)
+                );
+            }
+
             Write(destination, document, true);
         }
 
         private static TagSourceDocument Load(Stream json, string origin, bool metadata)
         {
-            if (json is null) throw new ArgumentNullException(nameof(json));
-            if (origin is null) throw new ArgumentNullException(nameof(origin));
+            if (json is null)
+            {
+                throw new ArgumentNullException(nameof(json));
+            }
+
+            if (origin is null)
+            {
+                throw new ArgumentNullException(nameof(origin));
+            }
 
             string text;
             try
@@ -64,12 +95,18 @@ namespace Bun3.Gameplay.Tags.Catalog
                     FloatParseHandling = FloatParseHandling.Decimal,
                     MaxDepth = 8,
                 };
-                var root = JObject.Load(reader, new JsonLoadSettings
+                var root = JObject.Load(
+                    reader,
+                    new JsonLoadSettings
+                    {
+                        DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
+                        LineInfoHandling = LineInfoHandling.Load,
+                    }
+                );
+                if (reader.Read())
                 {
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
-                    LineInfoHandling = LineInfoHandling.Load,
-                });
-                if (reader.Read()) throw Error("Unexpected token after the root JSON value.", root);
+                    throw Error("Unexpected token after the root JSON value.", root);
+                }
 
                 return ReadDocument(root, origin, metadata);
             }
@@ -79,7 +116,12 @@ namespace Bun3.Gameplay.Tags.Catalog
             }
             catch (JsonReaderException exception)
             {
-                throw new TagCatalogException(exception.Message, origin, Math.Max(1, exception.LineNumber), Math.Max(1, exception.LinePosition));
+                throw new TagCatalogException(
+                    exception.Message,
+                    origin,
+                    Math.Max(1, exception.LineNumber),
+                    Math.Max(1, exception.LinePosition)
+                );
             }
             catch (ArgumentException exception)
             {
@@ -102,7 +144,11 @@ namespace Bun3.Gameplay.Tags.Catalog
             var descriptor = metadata ? ReadDescriptor(RequireObject(root, "source")) : GameDescriptor;
             var tags = ReadTags(RequireArray(root, "tags"));
             var redirects = root.Property("redirects", StringComparison.Ordinal)?.Value;
-            if (redirects is null && metadata) throw Error("Missing required field redirects.", root);
+            if (redirects is null && metadata)
+            {
+                throw Error("Missing required field redirects.", root);
+            }
+
             return new TagSourceDocument(descriptor, origin, tags, ReadRedirects(redirects));
         }
 
@@ -112,7 +158,8 @@ namespace Bun3.Gameplay.Tags.Catalog
             var sourceId = RequireString(source, "id");
             var displayName = RequireString(source, "displayName");
             var kindText = RequireString(source, "kind");
-            var kind = kindText == "packageJson" ? TagSourceKind.PackageJson
+            var kind =
+                kindText == "packageJson" ? TagSourceKind.PackageJson
                 : kindText == "native" ? TagSourceKind.Native
                 : throw Error("source.kind must be packageJson or native.", source);
             try
@@ -131,12 +178,20 @@ namespace Bun3.Gameplay.Tags.Catalog
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in tags)
             {
-                if (item is not JObject tag) throw Error("tags items must be objects.", item);
+                if (item is not JObject tag)
+                {
+                    throw Error("tags items must be objects.", item);
+                }
+
                 RequireAllowedProperties(tag, "name", "comment");
                 var name = RequireString(tag, "name");
                 var comment = RequireString(tag, "comment");
                 var canonical = ValidateTagName(name, tag);
-                if (!seen.Add(canonical)) throw Error("Duplicate tag name ignoring case.", tag);
+                if (!seen.Add(canonical))
+                {
+                    throw Error("Duplicate tag name ignoring case.", tag);
+                }
+
                 result.Add(new TagSourceTag(canonical, comment));
             }
 
@@ -145,17 +200,33 @@ namespace Bun3.Gameplay.Tags.Catalog
 
         private static List<TagSourceRedirect> ReadRedirects(JToken? token)
         {
-            if (token is null) return new List<TagSourceRedirect>();
-            if (token is not JArray redirects) throw Error("redirects must be an array.", token);
+            if (token is null)
+            {
+                return new List<TagSourceRedirect>();
+            }
+
+            if (token is not JArray redirects)
+            {
+                throw Error("redirects must be an array.", token);
+            }
+
             var result = new List<TagSourceRedirect>(redirects.Count);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in redirects)
             {
-                if (item is not JObject redirect) throw Error("redirects items must be objects.", item);
+                if (item is not JObject redirect)
+                {
+                    throw Error("redirects items must be objects.", item);
+                }
+
                 RequireAllowedProperties(redirect, "from", "to");
                 var from = ValidateTagName(RequireString(redirect, "from"), redirect);
                 var to = ValidateTagName(RequireString(redirect, "to"), redirect);
-                if (!seen.Add(from)) throw Error("Duplicate redirect origin ignoring case.", redirect);
+                if (!seen.Add(from))
+                {
+                    throw Error("Duplicate redirect origin ignoring case.", redirect);
+                }
+
                 result.Add(new TagSourceRedirect(from, to));
             }
 
@@ -165,7 +236,12 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static string ValidateTagName(string value, JToken token)
         {
             var lineInfo = (IJsonLineInfo)token;
-            return TagName.ValidateAndFold(value, token.Path, lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1, lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1);
+            return TagName.ValidateAndFold(
+                value,
+                token.Path,
+                lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1,
+                lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1
+            );
         }
 
         private static void RequireSchemaVersion(JObject root)
@@ -180,28 +256,44 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static JArray RequireArray(JObject value, string propertyName)
         {
             var token = RequireProperty(value, propertyName);
-            if (token is not JArray result) throw Error($"{propertyName} must be an array.", token);
+            if (token is not JArray result)
+            {
+                throw Error($"{propertyName} must be an array.", token);
+            }
+
             return result;
         }
 
         private static JObject RequireObject(JObject value, string propertyName)
         {
             var token = RequireProperty(value, propertyName);
-            if (token is not JObject result) throw Error($"{propertyName} must be an object.", token);
+            if (token is not JObject result)
+            {
+                throw Error($"{propertyName} must be an object.", token);
+            }
+
             return result;
         }
 
         private static string RequireString(JObject value, string propertyName)
         {
             var token = RequireProperty(value, propertyName);
-            if (token.Type != JTokenType.String) throw Error($"{propertyName} must be a string.", token);
+            if (token.Type != JTokenType.String)
+            {
+                throw Error($"{propertyName} must be a string.", token);
+            }
+
             return token.Value<string>()!;
         }
 
         private static JToken RequireProperty(JObject value, string propertyName)
         {
             var property = value.Property(propertyName, StringComparison.Ordinal);
-            if (property is null) throw Error($"Missing required field {propertyName}.", value);
+            if (property is null)
+            {
+                throw Error($"Missing required field {propertyName}.", value);
+            }
+
             return property.Value;
         }
 
@@ -219,19 +311,31 @@ namespace Bun3.Gameplay.Tags.Catalog
                     }
                 }
 
-                if (!permitted) throw Error($"Field not allowed: {property.Name}", property);
+                if (!permitted)
+                {
+                    throw Error($"Field not allowed: {property.Name}", property);
+                }
             }
         }
 
         private static TagCatalogException Error(string message, JToken token)
         {
             var lineInfo = (IJsonLineInfo)token;
-            return new TagCatalogException(message, token.Path, lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1, lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1);
+            return new TagCatalogException(
+                message,
+                token.Path,
+                lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1,
+                lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1
+            );
         }
 
         private static void Write(Stream destination, TagSourceDocument document, bool metadata)
         {
-            if (destination is null) throw new ArgumentNullException(nameof(destination));
+            if (destination is null)
+            {
+                throw new ArgumentNullException(nameof(destination));
+            }
+
             using var streamWriter = new StreamWriter(destination, new UTF8Encoding(false), 1024, true);
             using var writer = new JsonTextWriter(streamWriter)
             {
@@ -289,7 +393,11 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static TagSourceTag[] SortTags(IReadOnlyList<TagSourceTag> tags)
         {
             var copy = new TagSourceTag[tags.Count];
-            for (var i = 0; i < copy.Length; i++) copy[i] = tags[i];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = tags[i];
+            }
+
             Array.Sort(copy, (left, right) => StringComparer.Ordinal.Compare(left.Name, right.Name));
             return copy;
         }
@@ -297,7 +405,11 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static TagSourceRedirect[] SortRedirects(IReadOnlyList<TagSourceRedirect> redirects)
         {
             var copy = new TagSourceRedirect[redirects.Count];
-            for (var i = 0; i < copy.Length; i++) copy[i] = redirects[i];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = redirects[i];
+            }
+
             Array.Sort(copy, (left, right) => StringComparer.Ordinal.Compare(left.From, right.From));
             return copy;
         }

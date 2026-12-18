@@ -13,11 +13,17 @@ namespace Bun3.Unity.Telemetry.Tests
         static readonly Regex Prefix = new(@"^\[Bun3\.Telemetry\]");
         TelemetryHub previousHub;
 
-        [SetUp] public void SetUp() => previousHub = Telemetry.Hub;
-        [TearDown] public void TearDown() => Telemetry.Hub = previousHub;
+        [SetUp]
+        public void SetUp() => previousHub = Telemetry.Hub;
+
+        [TearDown]
+        public void TearDown() => Telemetry.Hub = previousHub;
 
         static TelemetryBuilder Base() =>
-            new TelemetryBuilder(new TelemetryEnvironmentOptions { Name = "dev" })
+            new TelemetryBuilder(new TelemetryEnvironmentOptions
+            {
+                Name = "dev"
+            })
                 .WithClock(() => Now)
                 .WithScene(() => "Menu");
 
@@ -31,7 +37,10 @@ namespace Bun3.Unity.Telemetry.Tests
         {
             var local = new ListSink();
             var ph = new ListSink();
-            var hub = Base().Add(local, TelemetryTier.Analytics | TelemetryTier.Debug).Add(ph, TelemetryTier.Analytics).Build();
+            var hub = Base()
+                .Add(local, TelemetryTier.Analytics | TelemetryTier.Debug)
+                .Add(ph, TelemetryTier.Analytics)
+                .Build();
             hub.Track(TelemetryCategory.Ui, "x");
             Assert.That(local.Written.Count, Is.EqualTo(1));
             Assert.That(ph.Written, Is.Empty);
@@ -56,7 +65,8 @@ namespace Bun3.Unity.Telemetry.Tests
             var sink = new ListSink();
             var hub = Base()
                 .Context((ref TelemetryContext c) => c.DistinctId = "d1")
-                .Add(sink, TelemetryTier.Analytics).Build();
+                .Add(sink, TelemetryTier.Analytics)
+                .Build();
             hub.Track(TelemetryCategory.Analytics, "a");
             hub.Track(TelemetryCategory.Analytics, "b");
             Assert.That(sink.Written[0].Seq, Is.EqualTo(1));
@@ -92,9 +102,11 @@ namespace Bun3.Unity.Telemetry.Tests
         public void ContextFillThrows_RecordKept()
         {
             var sink = new ListSink();
-            var hub = Base().RunId("r1")
+            var hub = Base()
+                .RunId("r1")
                 .Context((ref TelemetryContext c) => throw new InvalidOperationException("fill"))
-                .Add(sink, TelemetryTier.Analytics).Build();
+                .Add(sink, TelemetryTier.Analytics)
+                .Build();
             LogAssert.Expect(LogType.Warning, Prefix);
             hub.Track(TelemetryCategory.Analytics, "a");
             hub.Track(TelemetryCategory.Analytics, "b");
@@ -108,8 +120,10 @@ namespace Bun3.Unity.Telemetry.Tests
         public void SceneReadThrows_RecordKeptWithoutScene()
         {
             var sink = new ListSink();
-            var hub = Base().WithScene(() => throw new InvalidOperationException("scene"))
-                .Add(sink, TelemetryTier.Analytics).Build();
+            var hub = Base()
+                .WithScene(() => throw new InvalidOperationException("scene"))
+                .Add(sink, TelemetryTier.Analytics)
+                .Build();
             hub.Track(TelemetryCategory.Analytics, "a");
             Assert.That(sink.Written.Count, Is.EqualTo(1));
             Assert.That(sink.Written[0].Context.Scene, Is.Null);
@@ -134,9 +148,17 @@ namespace Bun3.Unity.Telemetry.Tests
         public void DropKeysAlsoFilterContextExtra()
         {
             var sink = new ListSink();
-            var hub = Base().DropKeys("token")
-                .Context((ref TelemetryContext c) => c.Extra = new (string, object)[] { ("token", "t"), ("lobby_id", "l") })
-                .Add(sink, TelemetryTier.Analytics).Build();
+            var hub = Base()
+                .DropKeys("token")
+                .Context(
+                    (ref TelemetryContext c) => c.Extra = new (string, object)[]
+                    {
+                        ("token", "t"),
+                        ("lobby_id", "l")
+                    }
+                )
+                .Add(sink, TelemetryTier.Analytics)
+                .Build();
             LogAssert.Expect(LogType.Warning, new Regex(@"^\[Bun3\.Telemetry\].*token"));
             hub.Track(TelemetryCategory.Analytics, "a");
             var extra = sink.Written[0].Context.Extra;
@@ -147,13 +169,19 @@ namespace Bun3.Unity.Telemetry.Tests
         sealed class GatedSink : ListSink
         {
             public readonly UniTaskCompletionSource Gate = new();
+
             public override UniTask FlushAsync(TimeSpan timeout) => Gate.Task;
         }
 
         sealed class FlushCountSink : ListSink
         {
             public int Flushes;
-            public override UniTask FlushAsync(TimeSpan timeout) { Flushes++; return UniTask.CompletedTask; }
+
+            public override UniTask FlushAsync(TimeSpan timeout)
+            {
+                Flushes++;
+                return UniTask.CompletedTask;
+            }
         }
 
         [Test]
@@ -173,7 +201,10 @@ namespace Bun3.Unity.Telemetry.Tests
         public void FlushThrows_OthersStillFlush()
         {
             var next = new FlushCountSink();
-            var hub = Base().Add(new FlushThrowingSink(), TelemetryTier.Analytics).Add(next, TelemetryTier.Analytics).Build();
+            var hub = Base()
+                .Add(new FlushThrowingSink(), TelemetryTier.Analytics)
+                .Add(next, TelemetryTier.Analytics)
+                .Build();
             LogAssert.Expect(LogType.Warning, Prefix);
             var all = hub.FlushAsync(TimeSpan.FromSeconds(1));
             Assert.That(next.Flushes, Is.EqualTo(1));
@@ -189,8 +220,15 @@ namespace Bun3.Unity.Telemetry.Tests
         public void ConsentOffSkipsRemoteSinksAndTicks()
         {
             var local = new ListSink();
-            var remote = new ListSink { Remote = true };
-            var hub = Base().Consent(() => false).Add(local, TelemetryTier.Analytics).Add(remote, TelemetryTier.Analytics).Build();
+            var remote = new ListSink
+            {
+                Remote = true
+            };
+            var hub = Base()
+                .Consent(() => false)
+                .Add(local, TelemetryTier.Analytics)
+                .Add(remote, TelemetryTier.Analytics)
+                .Build();
             hub.Track(TelemetryCategory.Analytics, "a");
             hub.Tick(1);
             Assert.That(remote.Written, Is.Empty);
@@ -203,8 +241,15 @@ namespace Bun3.Unity.Telemetry.Tests
         public void RemoteSinkSkippedWithoutConsent()
         {
             var local = new ListSink();
-            var remote = new ListSink { Remote = true };
-            var hub = Base().Consent(() => false).Add(remote, TelemetryTier.Analytics).Add(local, TelemetryTier.Analytics).Build();
+            var remote = new ListSink
+            {
+                Remote = true
+            };
+            var hub = Base()
+                .Consent(() => false)
+                .Add(remote, TelemetryTier.Analytics)
+                .Add(local, TelemetryTier.Analytics)
+                .Build();
             hub.Track(TelemetryCategory.Analytics, "a");
             Assert.That(remote.Written.Count, Is.EqualTo(0));
             Assert.That(local.Written.Count, Is.EqualTo(1));
@@ -213,7 +258,10 @@ namespace Bun3.Unity.Telemetry.Tests
         [Test]
         public void NoConsentCallback_MeansConsent()
         {
-            var remote = new ListSink { Remote = true };
+            var remote = new ListSink
+            {
+                Remote = true
+            };
             var hub = Base().Add(remote, TelemetryTier.Analytics).Build();
             hub.Track(TelemetryCategory.Analytics, "a");
             Assert.That(remote.Written.Count, Is.EqualTo(1));
@@ -222,8 +270,14 @@ namespace Bun3.Unity.Telemetry.Tests
         [Test]
         public void ConsentThrows_TreatedAsNo()
         {
-            var remote = new ListSink { Remote = true };
-            var hub = Base().Consent(() => throw new InvalidOperationException()).Add(remote, TelemetryTier.Analytics).Build();
+            var remote = new ListSink
+            {
+                Remote = true
+            };
+            var hub = Base()
+                .Consent(() => throw new InvalidOperationException())
+                .Add(remote, TelemetryTier.Analytics)
+                .Build();
             Assert.DoesNotThrow(() => hub.Track(TelemetryCategory.Analytics, "a"));
             Assert.That(remote.Written, Is.Empty);
         }
@@ -241,7 +295,10 @@ namespace Bun3.Unity.Telemetry.Tests
         public void SinkThrows_OthersStillWrite_WarnedOnce()
         {
             var good = new ListSink();
-            var hub = Base().Add(new ThrowingSink(), TelemetryTier.Analytics).Add(good, TelemetryTier.Analytics).Build();
+            var hub = Base()
+                .Add(new ThrowingSink(), TelemetryTier.Analytics)
+                .Add(good, TelemetryTier.Analytics)
+                .Build();
             LogAssert.Expect(LogType.Warning, Prefix);
             Assert.DoesNotThrow(() => hub.Track(TelemetryCategory.Analytics, "a"));
             Assert.DoesNotThrow(() => hub.Track(TelemetryCategory.Analytics, "b"));

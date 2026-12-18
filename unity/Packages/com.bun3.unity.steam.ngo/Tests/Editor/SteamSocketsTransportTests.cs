@@ -11,10 +11,14 @@ namespace Bun3.Unity.Steam.Ngo.Tests
 {
     public class SteamSocketsTransportTests
     {
-        private const ESteamNetworkingConnectionState Connecting = ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting;
-        private const ESteamNetworkingConnectionState Connected = ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected;
-        private const ESteamNetworkingConnectionState ClosedByPeer = ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ClosedByPeer;
-        private const ESteamNetworkingConnectionState ProblemDetectedLocally = ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ProblemDetectedLocally;
+        private const ESteamNetworkingConnectionState Connecting =
+            ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connecting;
+        private const ESteamNetworkingConnectionState Connected =
+            ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected;
+        private const ESteamNetworkingConnectionState ClosedByPeer =
+            ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ClosedByPeer;
+        private const ESteamNetworkingConnectionState ProblemDetectedLocally =
+            ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ProblemDetectedLocally;
 
         private SteamSocketsTransport transport;
         private FakeSteamSockets sockets;
@@ -30,7 +34,8 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(transport.gameObject);
 
-        private NetworkEvent Poll(out ulong id, out ArraySegment<byte> payload) => transport.PollEvent(out id, out payload, out _);
+        private NetworkEvent Poll(out ulong id, out ArraySegment<byte> payload) =>
+            transport.PollEvent(out id, out payload, out _);
 
         private void ConnectPeer(uint connection, ulong steamId)
         {
@@ -49,8 +54,14 @@ namespace Bun3.Unity.Steam.Ngo.Tests
 
             sockets.Raise(101, 7, Connecting, sockets.ListenSocket);
             sockets.Raise(102, 8, Connecting, sockets.ListenSocket);
-            Assert.That(sockets.Accepted, Is.EqualTo(new uint[] { 101 }));
-            Assert.That(sockets.Closed, Is.EqualTo(new uint[] { 102 }));
+            Assert.That(sockets.Accepted, Is.EqualTo(new uint[]
+            {
+                101
+            }));
+            Assert.That(sockets.Closed, Is.EqualTo(new uint[]
+            {
+                102
+            }));
             Assert.That(sockets.Groups[101], Is.EqualTo(sockets.PollGroup));
 
             sockets.Raise(101, 7, Connected, sockets.ListenSocket);
@@ -66,16 +77,34 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         {
             transport.StartServer();
             ConnectPeer(101, 7);
-            sockets.Inbox.Enqueue((101, new byte[] { 1, 2, 3 }));
-            sockets.Inbox.Enqueue((101, new byte[] { 4, 5 }));
+            sockets.Inbox.Enqueue((101, new byte[]
+            {
+                1,
+                2,
+                3
+            }));
+            sockets.Inbox.Enqueue((101, new byte[]
+            {
+                4,
+                5
+            }));
 
             Assert.That(Poll(out ulong id, out var first), Is.EqualTo(NetworkEvent.Data));
             Assert.That(id, Is.EqualTo(101ul));
-            Assert.That(first.ToArray(), Is.EqualTo(new byte[] { 1, 2, 3 }));
+            Assert.That(first.ToArray(), Is.EqualTo(new byte[]
+            {
+                1,
+                2,
+                3
+            }));
             byte[] array = first.Array;
 
             Assert.That(Poll(out _, out var second), Is.EqualTo(NetworkEvent.Data));
-            Assert.That(second.ToArray(), Is.EqualTo(new byte[] { 4, 5 }));
+            Assert.That(second.ToArray(), Is.EqualTo(new byte[]
+            {
+                4,
+                5
+            }));
             Assert.That(second.Array, Is.SameAs(array));
         }
 
@@ -85,16 +114,26 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             transport.StartServer();
             sockets.Raise(101, 7, Connecting, sockets.ListenSocket);
             sockets.RemoteIds[101] = 7;
-            sockets.Inbox.Enqueue((101, new byte[] { 9 }));
+            sockets.Inbox.Enqueue((101, new byte[]
+            {
+                9
+            }));
 
             Assert.That(Poll(out ulong id, out _), Is.EqualTo(NetworkEvent.Connect));
             Assert.That(id, Is.EqualTo(101ul));
             Assert.That(Poll(out id, out var payload), Is.EqualTo(NetworkEvent.Data));
             Assert.That(id, Is.EqualTo(101ul));
-            Assert.That(payload.ToArray(), Is.EqualTo(new byte[] { 9 }));
+            Assert.That(payload.ToArray(), Is.EqualTo(new byte[]
+            {
+                9
+            }));
 
             sockets.Raise(101, 7, Connected, sockets.ListenSocket);
-            Assert.That(Poll(out _, out _), Is.EqualTo(NetworkEvent.Nothing), "A late Connected callback must not connect twice.");
+            Assert.That(
+                Poll(out _, out _),
+                Is.EqualTo(NetworkEvent.Nothing),
+                "A late Connected callback must not connect twice."
+            );
             Assert.That(transport.TryGetSteamId(101, out ulong steamId), Is.True);
             Assert.That(steamId, Is.EqualTo(7ul));
         }
@@ -111,7 +150,11 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             Assert.That(sockets.Closed, Does.Contain(101u));
 
             sockets.Raise(103, 9, ClosedByPeer, sockets.ListenSocket);
-            Assert.That(Poll(out _, out _), Is.EqualTo(NetworkEvent.Nothing), "A connection that never connected has nothing to report.");
+            Assert.That(
+                Poll(out _, out _),
+                Is.EqualTo(NetworkEvent.Nothing),
+                "A connection that never connected has nothing to report."
+            );
         }
 
         [Test]
@@ -128,14 +171,31 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             Assert.That(transport.TryGetSteamId(transport.ServerClientId, out ulong host), Is.True);
             Assert.That(host, Is.EqualTo(55ul));
 
-            transport.Send(transport.ServerClientId, new ArraySegment<byte>(new byte[] { 1, 2 }, 1, 1), NetworkDelivery.Unreliable);
+            transport.Send(
+                transport.ServerClientId,
+                new ArraySegment<byte>(new byte[]
+                {
+                    1,
+                    2
+                }, 1, 1),
+                NetworkDelivery.Unreliable
+            );
             Assert.That(sockets.Sent[0].Connection, Is.EqualTo(sockets.OutgoingConnection));
-            Assert.That(sockets.Sent[0].Data, Is.EqualTo(new byte[] { 2 }));
+            Assert.That(sockets.Sent[0].Data, Is.EqualTo(new byte[]
+            {
+                2
+            }));
 
-            sockets.Inbox.Enqueue((sockets.OutgoingConnection, new byte[] { 8 }));
+            sockets.Inbox.Enqueue((sockets.OutgoingConnection, new byte[]
+            {
+                8
+            }));
             Assert.That(Poll(out id, out var payload), Is.EqualTo(NetworkEvent.Data));
             Assert.That(id, Is.EqualTo(transport.ServerClientId));
-            Assert.That(payload.ToArray(), Is.EqualTo(new byte[] { 8 }));
+            Assert.That(payload.ToArray(), Is.EqualTo(new byte[]
+            {
+                8
+            }));
             Assert.That(transport.GetCurrentRtt(transport.ServerClientId), Is.EqualTo(42ul));
 
             sockets.Raise(sockets.OutgoingConnection, 55, ProblemDetectedLocally, 0);
@@ -181,7 +241,10 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             ConnectPeer(101, 7);
             sockets.SendResult = EResult.k_EResultLimitExceeded;
             LogAssert.Expect(LogType.Error, new Regex("k_EResultLimitExceeded"));
-            transport.Send(101, new ArraySegment<byte>(new byte[] { 1 }), NetworkDelivery.ReliableFragmentedSequenced);
+            transport.Send(101, new ArraySegment<byte>(new byte[]
+            {
+                1
+            }), NetworkDelivery.ReliableFragmentedSequenced);
             Assert.That(sockets.Closed, Does.Contain(101u));
             Assert.That(Poll(out ulong id, out _), Is.EqualTo(NetworkEvent.Disconnect));
             Assert.That(id, Is.EqualTo(101ul));
@@ -193,7 +256,10 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             transport.StartServer();
             ConnectPeer(101, 7);
             sockets.SendResult = EResult.k_EResultLimitExceeded;
-            transport.Send(101, new ArraySegment<byte>(new byte[] { 1 }), NetworkDelivery.Unreliable);
+            transport.Send(101, new ArraySegment<byte>(new byte[]
+            {
+                1
+            }), NetworkDelivery.Unreliable);
             Assert.That(sockets.Closed.Contains(101u), Is.False);
             Assert.That(Poll(out _, out _), Is.EqualTo(NetworkEvent.Nothing));
         }
@@ -204,7 +270,10 @@ namespace Bun3.Unity.Steam.Ngo.Tests
             transport.StartServer();
             ConnectPeer(101, 7);
             sockets.SendResult = EResult.k_EResultNoConnection;
-            transport.Send(101, new ArraySegment<byte>(new byte[] { 1 }), NetworkDelivery.Reliable);
+            transport.Send(101, new ArraySegment<byte>(new byte[]
+            {
+                1
+            }), NetworkDelivery.Reliable);
             Assert.That(Poll(out _, out _), Is.EqualTo(NetworkEvent.Nothing));
         }
 

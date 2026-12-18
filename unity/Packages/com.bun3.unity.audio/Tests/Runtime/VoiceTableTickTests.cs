@@ -16,7 +16,12 @@ namespace Bun3.Unity.Audio.Tests
             return def;
         }
 
-        private readonly List<(int Slot, uint Generation, AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> _completed = new();
+        private readonly List<(
+            int Slot,
+            uint Generation,
+            AutoResetUniTaskCompletionSource Completion,
+            Action<SoundHandle> Callback
+        )> _completed = new();
 
         [SetUp]
         public void SetUp() => _completed.Clear();
@@ -89,8 +94,8 @@ namespace Bun3.Unity.Audio.Tests
             table.TryAllocate(NewDef(), clipLength: 1f, out var slot, out _, out _);
             table.Slots[slot].PlaybackRate = 0.5f;
             table.Tick(1.5f, _completed);
-            Assert.IsEmpty(_completed);           // 0.75 consumed < 1
-            table.Tick(0.6f, _completed);         // 1.05 consumed
+            Assert.IsEmpty(_completed); // 0.75 consumed < 1
+            table.Tick(0.6f, _completed); // 1.05 consumed
             Assert.That(_completed.Count, Is.EqualTo(1));
             Assert.That(_completed[0].Slot, Is.EqualTo(slot));
         }
@@ -102,9 +107,9 @@ namespace Bun3.Unity.Audio.Tests
             table.TryAllocate(NewDef(), 0.5f, out var slot, out _, out _);
             table.Slots[slot].PlaybackRate = 0f;
             table.Tick(10f, _completed);
-            Assert.IsEmpty(_completed);           // frozen voice never expires
+            Assert.IsEmpty(_completed); // frozen voice never expires
             table.BeginFadeOut(slot, 0.5f);
-            table.Tick(0.6f, _completed);         // fade is real-time: completes
+            table.Tick(0.6f, _completed); // fade is real-time: completes
             Assert.That(_completed.Count, Is.EqualTo(1));
         }
     }

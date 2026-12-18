@@ -2,8 +2,8 @@ using System.Collections.Concurrent;
 using Bun3.Server.Abstractions;
 using Bun3.Server.Core;
 using Bun3.Server.Rpc;
-using Bun3.Server.Tests.PlayersProtocol;
 using Bun3.Server.Tests.Helpers;
+using Bun3.Server.Tests.PlayersProtocol;
 using Bun3.Server.Transport.Tcp;
 using Microsoft.Extensions.Logging;
 using NUnit.Framework;
@@ -19,13 +19,21 @@ public class SessionPostTests
     {
         public readonly ConcurrentQueue<string> Events = new();
         public readonly TaskCompletionSource Disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public readonly TaskCompletionSource PostedHookFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public ScopeSession(IConnection connection) : base(connection) { }
+        public readonly TaskCompletionSource PostedHookFinished = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        public ScopeSession(IConnection connection)
+            : base(connection)
+        {
+        }
+
         protected override IDisposable EnterExecutionScope()
         {
             Events.Enqueue("enter");
             return new ScopeExit(Events);
         }
+
         protected override async ValueTask OnPostedWorkAsync(Func<ValueTask> work)
         {
             Events.Enqueue("hook-start");
@@ -33,7 +41,9 @@ public class SessionPostTests
             Events.Enqueue("hook-end");
             PostedHookFinished.TrySetResult();
         }
+
         protected override ValueTask OnPacketAsync(ReadOnlyMemory<byte> packet) => default;
+
         protected override ValueTask OnDisconnectedAsync(Exception? error)
         {
             Events.Enqueue("disconnect");
@@ -45,13 +55,19 @@ public class SessionPostTests
     private sealed class ScopeExit : IDisposable
     {
         private readonly ConcurrentQueue<string> _events;
+
         public ScopeExit(ConcurrentQueue<string> events) => _events = events;
+
         public void Dispose() => _events.Enqueue("exit");
     }
 
     private sealed class ScopeServer : ServerBase<ScopeSession>
     {
-        public ScopeServer(ITransportListener transport) : base(transport) { }
+        public ScopeServer(ITransportListener transport)
+            : base(transport)
+        {
+        }
+
         protected override ScopeSession CreateSession(IConnection connection) => new(connection);
     }
 
@@ -66,19 +82,34 @@ public class SessionPostTests
             transport.Connect(1);
             var session = server.Sessions.Single();
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            Assert.That(session.Post(async () =>
-            {
-                session.Events.Enqueue("work-start");
-                await Task.Yield();
-                session.Events.Enqueue("work-end");
-                done.TrySetResult();
-            }), Is.True);
+            Assert.That(
+                session.Post(async () =>
+                {
+                    session.Events.Enqueue("work-start");
+                    await Task.Yield();
+                    session.Events.Enqueue("work-end");
+                    done.TrySetResult();
+                }),
+                Is.True
+            );
             await done.Task.WaitAsync(Timeout);
             await session.PostedHookFinished.Task.WaitAsync(Timeout);
-            Assert.That(session.Events.ToArray(), Is.EqualTo(new[]
-                { "enter", "hook-start", "work-start", "work-end", "hook-end" }));
+            Assert.That(
+                session.Events.ToArray(),
+                Is.EqualTo(new[]
+                {
+                    "enter",
+                    "hook-start",
+                    "work-start",
+                    "work-end",
+                    "hook-end"
+                })
+            );
         }
-        finally { await server.StopAsync(); }
+        finally
+        {
+            await server.StopAsync();
+        }
     }
 
     [Test]
@@ -92,23 +123,39 @@ public class SessionPostTests
         conn.Close();
         await session.Disconnected.Task.WaitAsync(Timeout);
         await server.StopAsync();
-        Assert.That(session.Events.ToArray(), Is.EqualTo(new[] { "enter", "disconnect", "exit" }));
+        Assert.That(session.Events.ToArray(), Is.EqualTo(new[]
+        {
+            "enter",
+            "disconnect",
+            "exit"
+        }));
     }
 
     /// <summary>Thread-safe collecting logger — for verifying watchdog warnings and work exception logs.</summary>
     private sealed class CollectingLogger : ILogger
     {
         public readonly ConcurrentQueue<(LogLevel Level, string Message)> Entries = new();
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
         public bool IsEnabled(LogLevel logLevel) => true;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) =>
-            Entries.Enqueue((logLevel, formatter(state, exception)));
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => Entries.Enqueue((logLevel, formatter(state, exception)));
     }
 
     private sealed class PostSession : RpcSession
     {
-        public PostSession(IConnection connection) : base(connection) { }
+        public PostSession(IConnection connection)
+            : base(connection)
+        {
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
@@ -124,31 +171,49 @@ public class SessionPostTests
             var config = new RpcConfig<PostSession>();
             // Schema validation (RpcSchema.Validate) requires handlers for every PlayersRequest
             // oneof case — these tests only use get_gold, so the rest are stubs.
-            config.OnRequest<LoginRequest, LoginResponse>((s, req) =>
-                new ValueTask<Reply<LoginResponse>>(new LoginResponse()));
-            config.OnRequest<AddGoldRequest, AddGoldResponse>((s, req) =>
-                new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse()));
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((s, req) =>
+            config.OnRequest<LoginRequest, LoginResponse>(
+                (s, req) => new ValueTask<Reply<LoginResponse>>(new LoginResponse())
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                (s, req) => new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse())
+            );
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (s, req) =>
+                {
+                    h.Order.Enqueue("handler");
+                    return new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse
+                    {
+                        Gold = 1
+                    });
+                }
+            );
+            h.Listener = new TcpTransportListener(new TcpTransportOptions
             {
-                h.Order.Enqueue("handler");
-                return new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse { Gold = 1 });
+                Port = 0
             });
-            h.Listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
             h.Server = new RpcServer<PostSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
-                h.Listener, conn => new PostSession(conn), config,
+                h.Listener,
+                conn => new PostSession(conn),
+                config,
                 new RpcServerOptions
                 {
                     MaxQueuedPackets = maxQueued,
                     SlowWorkWarning = slowWorkWarning ?? TimeSpan.FromSeconds(1),
                 },
-                h.Logger);
+                h.Logger
+            );
             await h.Server.StartAsync();
             return h;
         }
 
         public ValueTask<RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>> ConnectAsync() =>
             RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(
-                new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = Listener.BoundPort!.Value }));
+                new TcpConnector(new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = Listener.BoundPort!.Value
+                })
+            );
 
         public async Task<PostSession> GetSessionAsync()
         {
@@ -159,8 +224,10 @@ public class SessionPostTests
                 {
                     return session;
                 }
+
                 await Task.Delay(10);
             }
+
             throw new TimeoutException("session was not created");
         }
 
@@ -175,19 +242,26 @@ public class SessionPostTests
         var session = await h.GetSessionAsync();
 
         var workDone = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Assert.That(session.Post(() =>
-        {
-            h.Order.Enqueue("work");
-            workDone.TrySetResult(true);
-            return default;
-        }), Is.True);
+        Assert.That(
+            session.Post(() =>
+            {
+                h.Order.Enqueue("work");
+                workDone.TrySetResult(true);
+                return default;
+            }),
+            Is.True
+        );
 
         var reply = await client.RequestAsync<GetGoldResponse>(new GetGoldRequest()).AsTask().WaitAsync(Timeout);
         Assert.That(reply.IsOk, Is.True);
         await workDone.Task.WaitAsync(Timeout);
 
         // Post entered the queue before the request, so it runs first (same queue, sequential)
-        Assert.That(h.Order.ToArray(), Is.EqualTo(new[] { "work", "handler" }));
+        Assert.That(h.Order.ToArray(), Is.EqualTo(new[]
+        {
+            "work",
+            "handler"
+        }));
         client.Close();
     }
 
@@ -204,7 +278,8 @@ public class SessionPostTests
         {
             await Task.Delay(10);
         }
-        await Task.Delay(100);   // slack for NotifyClosed propagation
+
+        await Task.Delay(100); // slack for NotifyClosed propagation
 
         Assert.That(session.Post(() => default), Is.False);
     }
@@ -219,19 +294,26 @@ public class SessionPostTests
         // one work item that blocks the consume loop + fill the queue to its cap
         var block = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.That(session.Post(async () => await block.Task), Is.True);
-        await Task.Delay(100);   // time for the blocker to be dequeued into a running (waiting) state
+        await Task.Delay(100); // time for the blocker to be dequeued into a running (waiting) state
 
         var accepted = 0;
         var sawFalse = false;
         for (var i = 0; i < 10; i++)
         {
-            if (session.Post(() => default)) accepted++;
-            else { sawFalse = true; break; }
+            if (session.Post(() => default))
+            {
+                accepted++;
+            }
+            else
+            {
+                sawFalse = true;
+                break;
+            }
         }
 
         Assert.That(sawFalse, Is.True);
         Assert.That(accepted, Is.LessThanOrEqualTo(4));
-        block.TrySetResult(true);   // cleanup
+        block.TrySetResult(true); // cleanup
         client.Close();
     }
 
@@ -247,8 +329,11 @@ public class SessionPostTests
         // requests on the same session still succeed after the exception — proves the session survives
         var reply = await client.RequestAsync<GetGoldResponse>(new GetGoldRequest()).AsTask().WaitAsync(Timeout);
         Assert.That(reply.IsOk, Is.True);
-        Assert.That(h.Logger.Entries.Any(e => e.Level == LogLevel.Error && e.Message.Contains("posted work")),
-            Is.True, "the work exception must be logged");
+        Assert.That(
+            h.Logger.Entries.Any(e => e.Level == LogLevel.Error && e.Message.Contains("posted work")),
+            Is.True,
+            "the work exception must be logged"
+        );
         client.Close();
     }
 
@@ -266,9 +351,12 @@ public class SessionPostTests
             done.TrySetResult(true);
         });
 
-        await done.Task.WaitAsync(Timeout);   // watchdog only logs — the work still runs to completion
-        Assert.That(h.Logger.Entries.Any(e => e.Level == LogLevel.Warning && e.Message.Contains("blocked")),
-            Is.True, "the watchdog warning must be logged");
+        await done.Task.WaitAsync(Timeout); // watchdog only logs — the work still runs to completion
+        Assert.That(
+            h.Logger.Entries.Any(e => e.Level == LogLevel.Warning && e.Message.Contains("blocked")),
+            Is.True,
+            "the watchdog warning must be logged"
+        );
         client.Close();
     }
 
@@ -280,9 +368,13 @@ public class SessionPostTests
         var session = await h.GetSessionAsync();
 
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        session.Post(() => { done.TrySetResult(true); return default; });
+        session.Post(() =>
+        {
+            done.TrySetResult(true);
+            return default;
+        });
         await done.Task.WaitAsync(Timeout);
-        await Task.Delay(300);   // a spurious delayed warning would surface within this window
+        await Task.Delay(300); // a spurious delayed warning would surface within this window
 
         Assert.That(h.Logger.Entries.Any(e => e.Level == LogLevel.Warning && e.Message.Contains("blocked")), Is.False);
         client.Close();

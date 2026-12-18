@@ -6,11 +6,24 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
 {
     public class FrameDumpReportWriterTests
     {
-        static List<FrameEvent> SampleEvents() => new List<FrameEvent>
-        {
-            new FrameEvent { index = 0, eventType = "Draw Mesh", shader = "A", vertexCount = 4 },
-            new FrameEvent { index = 1, eventType = "Draw Mesh", shader = "B", batchBreakCause = "Different materials" },
-        };
+        static List<FrameEvent> SampleEvents() =>
+            new List<FrameEvent>
+            {
+                new FrameEvent
+                {
+                    index = 0,
+                    eventType = "Draw Mesh",
+                    shader = "A",
+                    vertexCount = 4,
+                },
+                new FrameEvent
+                {
+                    index = 1,
+                    eventType = "Draw Mesh",
+                    shader = "B",
+                    batchBreakCause = "Different materials",
+                },
+            };
 
         [Test]
         public void Markdown_ContainsSummarySectionsAndEventLines()

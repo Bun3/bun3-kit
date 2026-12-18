@@ -20,10 +20,17 @@ public sealed class EffectDueTickTests
         var pipeline = kit.BuildPipeline();
         pipeline.EnqueueApply(kit.EffectId("ward"), kit.Attacker.Id, kit.Defender.Id);
 
-        for (var tick = 0; tick < 30; tick++) pipeline.Tick();
+        for (var tick = 0; tick < 30; tick++)
+        {
+            pipeline.Tick();
+        }
 
-        Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(21));   // created on tick 0, advanced on 1..29
-        for (var tick = 0; tick < 20; tick++) pipeline.Tick();
+        Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(21)); // created on tick 0, advanced on 1..29
+        for (var tick = 0; tick < 20; tick++)
+        {
+            pipeline.Tick();
+        }
+
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(1));
         pipeline.Tick();
         Assert.That(kit.Defender.ActiveEffectCount, Is.Zero, "expires on its last tick");
@@ -39,7 +46,10 @@ public sealed class EffectDueTickTests
         pipeline.Tick();
         var visits = pipeline.AdvanceVisitCount;
 
-        for (var tick = 0; tick < 50; tick++) pipeline.Tick();
+        for (var tick = 0; tick < 50; tick++)
+        {
+            pipeline.Tick();
+        }
 
         Assert.That(pipeline.AdvanceVisitCount, Is.EqualTo(visits), "the ward is next due on tick 100");
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(50));
@@ -51,7 +61,11 @@ public sealed class EffectDueTickTests
 
         public BigNum Calculate(in Bun3.Gameplay.Seams.MagnitudeContext ctx)
         {
-            if (Peek != null && Peek.ActiveEffectCount > 0) Peek.GetActiveEffect(0);
+            if (Peek != null && Peek.ActiveEffectCount > 0)
+            {
+                Peek.GetActiveEffect(0);
+            }
+
             return BigNum.Zero;
         }
     }
@@ -64,28 +78,43 @@ public sealed class EffectDueTickTests
         kit.RegisterMagnitudeCalc("calc.magnitude.x", peek);
         var bleed = EffectTestKit.MinimalInfinite("bleed");
         bleed.PeriodTicks = 3;
-        bleed.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-1) },
-        });
+        bleed.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-1)
+                },
+            }
+        );
         kit.AddEffect(bleed);
         var probe = EffectTestKit.MinimalInfinite("probe");
         probe.PeriodTicks = 1;
-        probe.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Mp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
-        });
+        probe.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Mp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x"
+                },
+            }
+        );
         kit.AddEffect(probe);
         var pipeline = kit.BuildPipeline();
         kit.Attacker.Attributes.SetBase(EffectTestKit.MaxHp, 100);
         kit.Attacker.Attributes.SetBase(EffectTestKit.Hp, 100);
-        peek.Peek = kit.Attacker;   // the attacker advances before the defender, whose period peeks at it
+        peek.Peek = kit.Attacker; // the attacker advances before the defender, whose period peeks at it
         pipeline.EnqueueApply(kit.EffectId("bleed"), kit.Attacker.Id, kit.Attacker.Id);
         pipeline.EnqueueApply(kit.EffectId("probe"), kit.Defender.Id, kit.Defender.Id);
 
-        for (var tick = 0; tick < 31; tick++) pipeline.Tick();
+        for (var tick = 0; tick < 31; tick++)
+        {
+            pipeline.Tick();
+        }
 
         Assert.That(kit.Attacker.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((BigNum)90));
     }
@@ -96,11 +125,17 @@ public sealed class EffectDueTickTests
         var kit = EffectTestKit.Create();
         var bleed = EffectTestKit.MinimalInfinite("bleed");
         bleed.PeriodTicks = 7;
-        bleed.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-1) },
-        });
+        bleed.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-1)
+                },
+            }
+        );
         kit.AddEffect(bleed);
         var pipeline = kit.BuildPipeline();
         kit.Defender.Attributes.SetBase(EffectTestKit.MaxHp, 100);
@@ -110,7 +145,11 @@ public sealed class EffectDueTickTests
         for (var tick = 0; tick < 40; tick++)
         {
             pipeline.Tick();
-            Assert.That(kit.Defender.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((BigNum)(100 - tick / 7)), $"after tick {tick}");
+            Assert.That(
+                kit.Defender.Attributes.GetBase(EffectTestKit.Hp),
+                Is.EqualTo((BigNum)(100 - tick / 7)),
+                $"after tick {tick}"
+            );
         }
     }
 
@@ -121,10 +160,13 @@ public sealed class EffectDueTickTests
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 50));
         var first = kit.BuildPipeline();
         first.EnqueueApply(kit.EffectId("ward"), kit.Attacker.Id, kit.Defender.Id);
-        for (var tick = 0; tick < 11; tick++) first.Tick();   // created on tick 0, advanced on 1..10
+        for (var tick = 0; tick < 11; tick++)
+        {
+            first.Tick(); // created on tick 0, advanced on 1..10
+        }
 
         var second = kit.BuildPipeline();
-        second.Tick();   // a takeover keeps counting down on the new owner's very first time step
+        second.Tick(); // a takeover keeps counting down on the new owner's very first time step
 
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(39));
     }
@@ -135,20 +177,32 @@ public sealed class EffectDueTickTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 50));
         var first = kit.BuildPipeline();
-        for (var tick = 0; tick < 3; tick++) first.Tick();
+        for (var tick = 0; tick < 3; tick++)
+        {
+            first.Tick();
+        }
+
         first.EnqueueApply(kit.EffectId("ward"), kit.Attacker.Id, kit.Defender.Id);
-        for (var tick = 0; tick < 8; tick++) first.Tick();   // created on tick 3, advanced on 4..10
+        for (var tick = 0; tick < 8; tick++)
+        {
+            first.Tick(); // created on tick 3, advanced on 4..10
+        }
 
         var second = kit.BuildPipeline();
-        for (var tick = 0; tick < 2; tick++) second.Tick();
+        for (var tick = 0; tick < 2; tick++)
+        {
+            second.Tick();
+        }
 
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(41));
     }
 
     private sealed class ListResolver : IEffectTargetResolver
     {
-        internal readonly System.Collections.Generic.List<EffectTarget> Targets = new System.Collections.Generic.List<EffectTarget>();
-        private readonly System.Collections.Generic.List<TargetId> _ids = new System.Collections.Generic.List<TargetId>();
+        internal readonly System.Collections.Generic.List<EffectTarget> Targets =
+            new System.Collections.Generic.List<EffectTarget>();
+        private readonly System.Collections.Generic.List<TargetId> _ids =
+            new System.Collections.Generic.List<TargetId>();
 
         public System.Collections.Generic.IReadOnlyList<TargetId> TargetIds => _ids;
 
@@ -174,11 +228,18 @@ public sealed class EffectDueTickTests
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 50));
         var first = kit.BuildPipeline();
         first.EnqueueApply(kit.EffectId("ward"), kit.Attacker.Id, kit.Defender.Id);
-        for (var tick = 0; tick < 11; tick++) first.Tick();   // 40 remain; next due on the first clock's tick 50
+        for (var tick = 0; tick < 11; tick++)
+        {
+            first.Tick(); // 40 remain; next due on the first clock's tick 50
+        }
 
         var resolver = new ListResolver();
         var second = new EffectPipeline(kit.Catalog, resolver, new XorShiftRng(1));
-        for (var tick = 0; tick < 20; tick++) second.Tick();
+        for (var tick = 0; tick < 20; tick++)
+        {
+            second.Tick();
+        }
+
         resolver.Add(kit.Defender);
         second.Tick();
 
@@ -193,17 +254,32 @@ public sealed class EffectDueTickTests
         var abilities = new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
         var early = new World(kit.Database(abilities), new XorShiftRng(1));
         var late = new World(kit.Database(abilities), new XorShiftRng(1));
-        ReadOnlySpan<ushort> attributes = stackalloc ushort[] { EffectTestKit.Hp, EffectTestKit.MaxHp };
+        ReadOnlySpan<ushort> attributes = stackalloc ushort[]
+        {
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp
+        };
         var unit = new Unit(new TargetId(1), kit.Attributes, attributes, kit.TagCatalog);
-        for (var tick = 0; tick < 20; tick++) late.Tick();
+        for (var tick = 0; tick < 20; tick++)
+        {
+            late.Tick();
+        }
+
         late.Spawn(unit);
         late.EnqueueApply(kit.EffectId("ward"), unit.Id, unit.Id);
-        for (var tick = 0; tick < 5; tick++) late.Tick();      // created on tick 20, advanced on 21..24
+        for (var tick = 0; tick < 5; tick++)
+        {
+            late.Tick(); // created on tick 20, advanced on 21..24
+        }
+
         late.Despawn(unit.Id);
         late.Tick();
 
         early.Spawn(unit);
-        for (var tick = 0; tick < 5; tick++) early.Tick();
+        for (var tick = 0; tick < 5; tick++)
+        {
+            early.Tick();
+        }
 
         Assert.That(unit.Effects.GetActiveEffect(0).RemainingTicks, Is.EqualTo(41));
     }
@@ -213,17 +289,31 @@ public sealed class EffectDueTickTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 40));
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
-        ReadOnlySpan<ushort> attributes = stackalloc ushort[] { EffectTestKit.Hp, EffectTestKit.MaxHp };
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
+        ReadOnlySpan<ushort> attributes = stackalloc ushort[]
+        {
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp
+        };
         var unit = new Unit(new TargetId(1), kit.Attributes, attributes, kit.TagCatalog);
         world.Spawn(unit);
         world.EnqueueApply(kit.EffectId("ward"), unit.Id, unit.Id);
-        for (var tick = 0; tick < 6; tick++) world.Tick();   // created on tick 0, advanced on 1..5
+        for (var tick = 0; tick < 6; tick++)
+        {
+            world.Tick(); // created on tick 0, advanced on 1..5
+        }
 
         world.Despawn(unit.Id);
-        for (var tick = 0; tick < 10; tick++) world.Tick();
+        for (var tick = 0; tick < 10; tick++)
+        {
+            world.Tick();
+        }
+
         world.Spawn(unit);
-        world.Tick();                                         // advanced once more after returning
+        world.Tick(); // advanced once more after returning
 
         Assert.That(unit.Effects.GetActiveEffect(0).RemainingTicks, Is.EqualTo(34));
     }
@@ -233,18 +323,28 @@ public sealed class EffectDueTickTests
     {
         var kit = EffectTestKit.Create();
         var slow = EffectTestKit.MinimalDuration("slow", ticks: 10);
-        slow.DurationScale = new MagnitudeDef { Base = Operand.Attribute(EffectTestKit.Resistance) };
+        slow.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Attribute(EffectTestKit.Resistance)
+        };
         kit.AddEffect(slow);
         var pipeline = kit.BuildPipeline();
         kit.Defender.Attributes.SetBase(EffectTestKit.Resistance, 5);
         pipeline.EnqueueApply(kit.EffectId("slow"), kit.Attacker.Id, kit.Defender.Id);
-        for (var tick = 0; tick < 6; tick++) pipeline.Tick();
+        for (var tick = 0; tick < 6; tick++)
+        {
+            pipeline.Tick();
+        }
 
         kit.Defender.Attributes.SetBase(EffectTestKit.Resistance, 1);
         pipeline.EnqueueApply(kit.EffectId("slow"), kit.Attacker.Id, kit.Defender.Id);
-        pipeline.Tick();                                      // refreshed to 10, advanced once in the same tick
+        pipeline.Tick(); // refreshed to 10, advanced once in the same tick
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(9));
-        for (var tick = 0; tick < 8; tick++) pipeline.Tick();
+        for (var tick = 0; tick < 8; tick++)
+        {
+            pipeline.Tick();
+        }
+
         Assert.That(kit.Defender.ActiveEffectCount, Is.EqualTo(1));
         pipeline.Tick();
         Assert.That(kit.Defender.ActiveEffectCount, Is.Zero, "expires on the shortened schedule, not the original one");
@@ -259,22 +359,40 @@ public sealed class EffectDueTickTests
         kit.AddEffect(cooldown);
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var builder = new AbilityCatalogBuilder();
-        var fireball = new AbilityDef { Name = "fireball", MaxLevel = 1, CooldownEffect = "cd" };
-        fireball.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+        var fireball = new AbilityDef
+        {
+            Name = "fireball",
+            MaxLevel = 1,
+            CooldownEffect = "cd",
+        };
+        fireball.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
         builder.Add(fireball);
         var abilities = builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
         var world = new World(kit.Database(abilities), new XorShiftRng(1));
-        ReadOnlySpan<ushort> attributes = stackalloc ushort[] { EffectTestKit.Hp, EffectTestKit.MaxHp };
+        ReadOnlySpan<ushort> attributes = stackalloc ushort[]
+        {
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp
+        };
         var unit = new Unit(new TargetId(1), kit.Attributes, attributes, kit.TagCatalog);
         unit.Abilities.Grant(abilities.GetRequiredId("fireball"), GrantSource.Code(), 1);
         world.Spawn(unit);
         world.Tick();
 
         world.EnqueueActivation(unit.Id, abilities.GetRequiredId("fireball"));
-        for (var tick = 0; tick < 20; tick++) world.Tick();
+        for (var tick = 0; tick < 20; tick++)
+        {
+            world.Tick();
+        }
 
-        Assert.That(world.TryGetCooldown(unit.Id, abilities.GetRequiredId("fireball"), out var remaining, out var duration), Is.True);
-        Assert.That(remaining, Is.EqualTo(31));   // applied on the activation tick, advanced on the 19 after it
+        Assert.That(
+            world.TryGetCooldown(unit.Id, abilities.GetRequiredId("fireball"), out var remaining, out var duration),
+            Is.True
+        );
+        Assert.That(remaining, Is.EqualTo(31)); // applied on the activation tick, advanced on the 19 after it
         Assert.That(duration, Is.EqualTo(50));
     }
 
@@ -283,20 +401,38 @@ public sealed class EffectDueTickTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 60));
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
-        ReadOnlySpan<ushort> attributes = stackalloc ushort[] { EffectTestKit.Hp, EffectTestKit.MaxHp };
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
+        ReadOnlySpan<ushort> attributes = stackalloc ushort[]
+        {
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp
+        };
         var unit = new Unit(new TargetId(1), kit.Attributes, attributes, kit.TagCatalog);
         world.Spawn(unit);
         world.EnqueueApply(kit.EffectId("ward"), unit.Id, unit.Id);
-        for (var tick = 0; tick < 25; tick++) world.Tick();
+        for (var tick = 0; tick < 25; tick++)
+        {
+            world.Tick();
+        }
 
         var snapshot = world.CreateSnapshot();
-        for (var tick = 0; tick < 10; tick++) world.Tick();
+        for (var tick = 0; tick < 10; tick++)
+        {
+            world.Tick();
+        }
+
         var expected = unit.Effects.GetActiveEffect(0).RemainingTicks;
 
         world.RestoreSnapshot(snapshot);
         Assert.That(unit.Effects.GetActiveEffect(0).RemainingTicks, Is.EqualTo(expected + 10));
-        for (var tick = 0; tick < 10; tick++) world.Tick();
+        for (var tick = 0; tick < 10; tick++)
+        {
+            world.Tick();
+        }
+
         Assert.That(unit.Effects.GetActiveEffect(0).RemainingTicks, Is.EqualTo(expected));
     }
 
@@ -305,18 +441,33 @@ public sealed class EffectDueTickTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalDuration("ward", ticks: 60));
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
-        ReadOnlySpan<ushort> attributes = stackalloc ushort[] { EffectTestKit.Hp, EffectTestKit.MaxHp };
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
+        ReadOnlySpan<ushort> attributes = stackalloc ushort[]
+        {
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp
+        };
         var unit = new Unit(new TargetId(1), kit.Attributes, attributes, kit.TagCatalog);
         world.Spawn(unit);
         world.EnqueueApply(kit.EffectId("ward"), unit.Id, unit.Id);
-        for (var tick = 0; tick < 5; tick++) world.Tick();
+        for (var tick = 0; tick < 5; tick++)
+        {
+            world.Tick();
+        }
+
         var snapshot = world.CreateSnapshot();
         world.Tick();
 
         world.RestoreSnapshot(snapshot);
         unit.Effects.SyncTime();
 
-        Assert.That(unit.Effects.AdvancedThrough, Is.EqualTo(world.CurrentTick - 1), "between ticks, phase 2 last ran on the previous tick");
+        Assert.That(
+            unit.Effects.AdvancedThrough,
+            Is.EqualTo(world.CurrentTick - 1),
+            "between ticks, phase 2 last ran on the previous tick"
+        );
     }
 }

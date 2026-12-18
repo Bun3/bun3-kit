@@ -27,7 +27,9 @@ namespace Bun3.Unity.Core.UnifiedToggle
         protected override void EnsureComponent()
         {
             if (_group == null)
+            {
                 _group = GetComponent<UnifiedToggleGroup>();
+            }
         }
     }
 }

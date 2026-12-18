@@ -54,10 +54,8 @@ namespace Bun3.Common.Tests
         public void Add_and_subtract_saturate_at_raw_extrema()
         {
             // pinned upstream 7.0.0 reference harness + Q32.32 hand check
-            Assert.That(Raw(Fixed64.MaxValue + Fixed64.One),
-                Is.EqualTo(9_223_372_036_854_775_807L));
-            Assert.That(Raw(Fixed64.MinValue - Fixed64.One),
-                Is.EqualTo(-9_223_372_036_854_775_808L));
+            Assert.That(Raw(Fixed64.MaxValue + Fixed64.One), Is.EqualTo(9_223_372_036_854_775_807L));
+            Assert.That(Raw(Fixed64.MinValue - Fixed64.One), Is.EqualTo(-9_223_372_036_854_775_808L));
         }
 
         [Test]
@@ -72,14 +70,10 @@ namespace Bun3.Common.Tests
         public void Intermediate_multiply_and_divide_edges_preserve_q32_32_rounding()
         {
             // pinned upstream 7.0.0 reference harness + Q32.32 hand check
-            Assert.That(Raw(Fixed64.MaxValue * Fixed64.Half),
-                Is.EqualTo(4_611_686_018_427_387_904L));
-            Assert.That(Raw(Fixed64.MinValue * Fixed64.Half),
-                Is.EqualTo(-4_611_686_018_427_387_904L));
-            Assert.That(Raw(Fixed64.MaxValue / Fixed64.Two),
-                Is.EqualTo(4_611_686_018_427_387_904L));
-            Assert.That(Raw(Fixed64.MinValue / Fixed64.Two),
-                Is.EqualTo(-4_611_686_018_427_387_904L));
+            Assert.That(Raw(Fixed64.MaxValue * Fixed64.Half), Is.EqualTo(4_611_686_018_427_387_904L));
+            Assert.That(Raw(Fixed64.MinValue * Fixed64.Half), Is.EqualTo(-4_611_686_018_427_387_904L));
+            Assert.That(Raw(Fixed64.MaxValue / Fixed64.Two), Is.EqualTo(4_611_686_018_427_387_904L));
+            Assert.That(Raw(Fixed64.MinValue / Fixed64.Two), Is.EqualTo(-4_611_686_018_427_387_904L));
         }
 
         [Test]
@@ -87,7 +81,7 @@ namespace Bun3.Common.Tests
         {
             // pinned upstream 7.0.0 reference harness + Q32.32 hand check
             var negative = Fixed64.FromRaw(-6_442_450_944L); // -1.5
-            var positive = Fixed64.FromRaw(9_663_676_416L);  // 2.25
+            var positive = Fixed64.FromRaw(9_663_676_416L); // 2.25
 
             Assert.That(Raw(negative + positive), Is.EqualTo(3_221_225_472L));
             Assert.That(Raw(negative - positive), Is.EqualTo(-16_106_127_360L));
@@ -98,12 +92,12 @@ namespace Bun3.Common.Tests
         [Test]
         public void Floating_boundary_rejects_non_finite_and_out_of_range_values()
         {
-            Assert.That(() => Fixed64.FromDouble(double.NaN),
-                Throws.TypeOf<ArgumentOutOfRangeException>());
-            Assert.That(() => Fixed64.FromDouble(double.PositiveInfinity),
-                Throws.TypeOf<ArgumentOutOfRangeException>());
-            Assert.That(() => Fixed64.FromDouble(double.MaxValue),
-                Throws.TypeOf<OverflowException>());
+            Assert.That(() => Fixed64.FromDouble(double.NaN), Throws.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That(
+                () => Fixed64.FromDouble(double.PositiveInfinity),
+                Throws.TypeOf<ArgumentOutOfRangeException>()
+            );
+            Assert.That(() => Fixed64.FromDouble(double.MaxValue), Throws.TypeOf<OverflowException>());
         }
 
         [Test]
@@ -145,11 +139,19 @@ namespace Bun3.Common.Tests
         {
             // pinned upstream 7.0.0 reference harness + Q32.32 hand check
             Span<byte> bytes = stackalloc byte[sizeof(long)];
-            BinaryPrimitives.WriteInt64LittleEndian(
-                bytes, Raw(Fixed64.FromRaw(-4_294_967_297L)));
+            BinaryPrimitives.WriteInt64LittleEndian(bytes, Raw(Fixed64.FromRaw(-4_294_967_297L)));
 
-            Assert.That(bytes.ToArray(),
-                Is.EqualTo(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0xFE, 0xFF, 0xFF, 0xFF }));
+            Assert.That(bytes.ToArray(), Is.EqualTo(new byte[]
+            {
+                0xFF,
+                0xFF,
+                0xFF,
+                0xFF,
+                0xFE,
+                0xFF,
+                0xFF,
+                0xFF
+            }));
         }
     }
 }

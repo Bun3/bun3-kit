@@ -40,7 +40,11 @@ public sealed class EffectDeterminismTests
 
         // Design premise: the apply queue must be empty at snapshot time — OnCompleteNormal chains
         // drain on the next tick, so drain extra ticks if we landed on a boundary.
-        while (world.Pipeline.PendingApplyCount > 0) world.Pipeline.Tick();
+        while (world.Pipeline.PendingApplyCount > 0)
+        {
+            world.Pipeline.Tick();
+        }
+
         Assert.That(world.Pipeline.PendingApplyCount, Is.Zero);
 
         // XorShiftRng is a class, so assignment shares the reference — Clone() detaches this point's
@@ -50,7 +54,9 @@ public sealed class EffectDeterminismTests
         var currentTick = world.Pipeline.CurrentTick;
         var snapshots = new EffectTargetSnapshot[world.Targets.Length];
         for (var i = 0; i < world.Targets.Length; i++)
+        {
             snapshots[i] = world.Targets[i].CreateSnapshot();
+        }
 
         EffectScenario.RunTicks(world, 100);
         var hashA = EffectScenario.HashState(world.Targets);
@@ -59,7 +65,9 @@ public sealed class EffectDeterminismTests
         // same catalog/resolver with only counters rewound — the pending queue is outside snapshot
         // scope, so a fresh instance clears it naturally.
         for (var i = 0; i < world.Targets.Length; i++)
+        {
             world.Targets[i].RestoreSnapshot(snapshots[i], world.Catalog);
+        }
 
         world.DriverRng = driverRngAtSnapshot;
         world.Pipeline = new EffectPipeline(world.Catalog, world.Resolver, new XorShiftRng(1))
@@ -83,12 +91,17 @@ public sealed class EffectDeterminismTests
         {
             var def = EffectTestKit.MinimalDuration($"buff{i}", ticks: 5 + i % 15);
             var attributeId = i % 2 == 0 ? EffectTestKit.Attack : EffectTestKit.Hp;
-            def.Modifiers.Add(new ModifierDef
-            {
-                AttributeId = attributeId,
-                Op = i % 3 == 0 ? AttributeModifierOp.Multiply : AttributeModifierOp.Add,
-                Magnitude = new MagnitudeDef { Base = Operand.Constant(i % 5 + 1) },
-            });
+            def.Modifiers.Add(
+                new ModifierDef
+                {
+                    AttributeId = attributeId,
+                    Op = i % 3 == 0 ? AttributeModifierOp.Multiply : AttributeModifierOp.Add,
+                    Magnitude = new MagnitudeDef
+                    {
+                        Base = Operand.Constant(i % 5 + 1)
+                    },
+                }
+            );
             kit.AddEffect(def);
         }
 
@@ -141,12 +154,14 @@ public sealed class EffectDeterminismTests
 
         // Ongoing effect that toggles off immediately when its condition (Mp<50) is false — grants the tag but disabled.
         var ongoingHaste = EffectTestKit.MinimalInfinite("ongoingHaste");
-        ongoingHaste.OngoingConditions.Add(new ConditionDef
-        {
-            Left = Operand.Attribute(EffectTestKit.Mp),
-            Op = ComparisonOp.Less,
-            Right = Operand.Constant(50),
-        });
+        ongoingHaste.OngoingConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.Attribute(EffectTestKit.Mp),
+                Op = ComparisonOp.Less,
+                Right = Operand.Constant(50),
+            }
+        );
         ongoingHaste.GrantedTags.Add("state.hasted");
         kit.AddEffect(ongoingHaste);
 
@@ -162,7 +177,7 @@ public sealed class EffectDeterminismTests
         // Attacker: ongoingHaste alone — toggled off, so no tag should remain.
         pipeline.EnqueueApply(kit.EffectId("ongoingHaste"), kit.Attacker.Id, kit.Attacker.Id);
         pipeline.Tick();
-        Assert.That(kit.Attacker.ActiveEffects[0].Enabled, Is.False);   // precondition: toggled off
+        Assert.That(kit.Attacker.ActiveEffects[0].Enabled, Is.False); // precondition: toggled off
         Assert.That(kit.Attacker.Tags.Has(hastedTag), Is.False);
 
         // Defender: ongoingHaste (disabled) + permaHaste (active) both grant the same tag.
@@ -170,7 +185,7 @@ public sealed class EffectDeterminismTests
         pipeline.Tick();
         pipeline.EnqueueApply(kit.EffectId("permaHaste"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
-        Assert.That(kit.Defender.Tags.Count(hastedTag), Is.EqualTo(1));   // precondition: only permaHaste contributes
+        Assert.That(kit.Defender.Tags.Count(hastedTag), Is.EqualTo(1)); // precondition: only permaHaste contributes
 
         var attackerSnapshot = kit.Attacker.CreateSnapshot();
         var defenderSnapshot = kit.Defender.CreateSnapshot();
@@ -182,7 +197,7 @@ public sealed class EffectDeterminismTests
         Assert.That(kit.Attacker.Tags.Has(hastedTag), Is.False);
         Assert.That(kit.Defender.Tags.Count(hastedTag), Is.EqualTo(1));
 
-        pipeline.Tick();   // still holds one tick later
+        pipeline.Tick(); // still holds one tick later
 
         Assert.That(kit.Attacker.Tags.Has(hastedTag), Is.False);
         Assert.That(kit.Defender.Tags.Count(hastedTag), Is.EqualTo(1));
@@ -191,7 +206,9 @@ public sealed class EffectDeterminismTests
     private static void RemoveAllActive(EffectPipeline pipeline, EffectTarget target)
     {
         while (target.ActiveEffectCount > 0)
+        {
             pipeline.RemoveById(target.Id, target.ActiveEffects[0].Id);
+        }
     }
 
     // Golden hash recorded on this machine on 2026-08-20 for EffectScenario.RunHash(..., seed: 20260820)
@@ -219,7 +236,10 @@ public sealed class EffectDeterminismTests
         var before = EffectScenario.CaptureAttributes(kit);
         EffectScenario.RunMutualReflection(kit, ticks: 30);
         EffectScenario.RemoveAllEffects(kit);
-        for (var i = 0; i < 3; i++) kit.World.Tick();
+        for (var i = 0; i < 3; i++)
+        {
+            kit.World.Tick();
+        }
 
         Assert.That(EffectScenario.CaptureAttributes(kit), Is.EqualTo(before));
     }
@@ -239,20 +259,32 @@ public sealed class EffectDeterminismTests
     {
         var kit = EffectTestKit.Create();
         var buff = EffectTestKit.MinimalInfinite("buff");
-        buff.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(5) },
-        });
+        buff.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(5)
+                },
+            }
+        );
         kit.AddEffect(buff);
 
         var poison = EffectTestKit.MinimalDuration("poison", ticks: 2000);
         poison.PeriodTicks = 1;
-        poison.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-1) },
-        });
+        poison.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-1)
+                },
+            }
+        );
         kit.AddEffect(poison);
 
         var pipeline = kit.BuildPipeline();

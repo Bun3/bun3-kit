@@ -22,7 +22,8 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
         private const int MaximumTagDepth = 16;
 
         /// <inheritdoc />
-        public override System.Collections.Immutable.ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => NativeGameplayTagDiagnostics.All;
+        public override System.Collections.Immutable.ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
+            NativeGameplayTagDiagnostics.All;
 
         /// <inheritdoc />
         public override void Initialize(AnalysisContext context)
@@ -31,28 +32,39 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             context.EnableConcurrentExecution();
             context.RegisterCompilationStartAction(compilationStartContext =>
             {
-                var sourceAttribute = compilationStartContext.Compilation.GetTypeByMetadataName(GameplayTagSourceAttributeName);
-                var nativeTagAttribute = compilationStartContext.Compilation.GetTypeByMetadataName(NativeGameplayTagAttributeName);
+                var sourceAttribute = compilationStartContext.Compilation.GetTypeByMetadataName(
+                    GameplayTagSourceAttributeName
+                );
+                var nativeTagAttribute = compilationStartContext.Compilation.GetTypeByMetadataName(
+                    NativeGameplayTagAttributeName
+                );
                 if (sourceAttribute is null || nativeTagAttribute is null)
                 {
                     return;
                 }
 
                 var fields = new ConcurrentQueue<AnnotatedField>();
-                compilationStartContext.RegisterSyntaxNodeAction(syntaxNodeContext =>
-                {
-                    var attributeList = (AttributeListSyntax)syntaxNodeContext.Node;
-                    var attribute = FindAttribute(attributeList.Attributes, syntaxNodeContext.SemanticModel, nativeTagAttribute);
-                    if (attribute is null)
+                compilationStartContext.RegisterSyntaxNodeAction(
+                    syntaxNodeContext =>
                     {
-                        return;
-                    }
+                        var attributeList = (AttributeListSyntax)syntaxNodeContext.Node;
+                        var attribute = FindAttribute(
+                            attributeList.Attributes,
+                            syntaxNodeContext.SemanticModel,
+                            nativeTagAttribute
+                        );
+                        if (attribute is null)
+                        {
+                            return;
+                        }
 
-                    foreach (var field in GetAnnotatedFields(attributeList, syntaxNodeContext.SemanticModel))
-                    {
-                        fields.Enqueue(new AnnotatedField(field, attribute));
-                    }
-                }, SyntaxKind.AttributeList);
+                        foreach (var field in GetAnnotatedFields(attributeList, syntaxNodeContext.SemanticModel))
+                        {
+                            fields.Enqueue(new AnnotatedField(field, attribute));
+                        }
+                    },
+                    SyntaxKind.AttributeList
+                );
 
                 compilationStartContext.RegisterCompilationEndAction(compilationEndContext =>
                 {
@@ -64,7 +76,8 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
         private static void AnalyzeCompilation(
             CompilationAnalysisContext context,
             INamedTypeSymbol sourceAttribute,
-            ConcurrentQueue<AnnotatedField> fields)
+            ConcurrentQueue<AnnotatedField> fields
+        )
         {
             var annotatedFields = fields.ToArray();
             if (annotatedFields.Length == 0)
@@ -79,17 +92,23 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             var sourceAttributes = FindAttributes(context.Compilation.Assembly.GetAttributes(), sourceAttribute);
             if (sourceAttributes.Count != 1)
             {
-                diagnostics.Add(new DiagnosticCandidate(
-                    NativeGameplayTagDiagnostics.MissingOrMultipleSource,
-                    Location.None,
-                    NativeGameplayTagDiagnostics.MissingOrMultipleSource.Id));
+                diagnostics.Add(
+                    new DiagnosticCandidate(
+                        NativeGameplayTagDiagnostics.MissingOrMultipleSource,
+                        Location.None,
+                        NativeGameplayTagDiagnostics.MissingOrMultipleSource.Id
+                    )
+                );
             }
             else if (!IsValidSource(sourceAttributes[0]))
             {
-                diagnostics.Add(new DiagnosticCandidate(
-                    NativeGameplayTagDiagnostics.InvalidSource,
-                    GetLocation(sourceAttributes[0]),
-                    NativeGameplayTagDiagnostics.InvalidSource.Id));
+                diagnostics.Add(
+                    new DiagnosticCandidate(
+                        NativeGameplayTagDiagnostics.InvalidSource,
+                        GetLocation(sourceAttributes[0]),
+                        NativeGameplayTagDiagnostics.InvalidSource.Id
+                    )
+                );
             }
 
             var declarations = new List<TagDeclaration>();
@@ -98,21 +117,31 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                 var field = annotatedField.Field;
                 var attribute = annotatedField.Attribute;
 
-                if (field.DeclaredAccessibility != Accessibility.Public || !field.IsConst || field.Type.SpecialType != SpecialType.System_String)
+                if (
+                    field.DeclaredAccessibility != Accessibility.Public
+                    || !field.IsConst
+                    || field.Type.SpecialType != SpecialType.System_String
+                )
                 {
-                    diagnostics.Add(new DiagnosticCandidate(
-                        NativeGameplayTagDiagnostics.InvalidField,
-                        attribute.GetLocation(),
-                        GetFieldIdentity(field)));
+                    diagnostics.Add(
+                        new DiagnosticCandidate(
+                            NativeGameplayTagDiagnostics.InvalidField,
+                            attribute.GetLocation(),
+                            GetFieldIdentity(field)
+                        )
+                    );
                     continue;
                 }
 
                 if (field.ConstantValue is not string value || !TryFoldTagName(value, out var canonicalName))
                 {
-                    diagnostics.Add(new DiagnosticCandidate(
-                        NativeGameplayTagDiagnostics.InvalidTagName,
-                        attribute.GetLocation(),
-                        GetFieldIdentity(field)));
+                    diagnostics.Add(
+                        new DiagnosticCandidate(
+                            NativeGameplayTagDiagnostics.InvalidTagName,
+                            attribute.GetLocation(),
+                            GetFieldIdentity(field)
+                        )
+                    );
                     continue;
                 }
 
@@ -128,14 +157,23 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             }
         }
 
-        private static void CollectDuplicateDiagnostics(List<DiagnosticCandidate> diagnostics, List<TagDeclaration> declarations)
+        private static void CollectDuplicateDiagnostics(
+            List<DiagnosticCandidate> diagnostics,
+            List<TagDeclaration> declarations
+        )
         {
             var index = 0;
             while (index < declarations.Count)
             {
                 var end = index + 1;
-                while (end < declarations.Count
-                    && string.Equals(declarations[index].CanonicalName, declarations[end].CanonicalName, StringComparison.Ordinal))
+                while (
+                    end < declarations.Count
+                    && string.Equals(
+                        declarations[index].CanonicalName,
+                        declarations[end].CanonicalName,
+                        StringComparison.Ordinal
+                    )
+                )
                 {
                     end++;
                 }
@@ -145,10 +183,13 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     for (var duplicate = index; duplicate < end; duplicate++)
                     {
                         var annotatedField = declarations[duplicate].AnnotatedField;
-                        diagnostics.Add(new DiagnosticCandidate(
-                            NativeGameplayTagDiagnostics.DuplicateTagName,
-                            annotatedField.Attribute.GetLocation(),
-                            GetFieldIdentity(annotatedField.Field)));
+                        diagnostics.Add(
+                            new DiagnosticCandidate(
+                                NativeGameplayTagDiagnostics.DuplicateTagName,
+                                annotatedField.Attribute.GetLocation(),
+                                GetFieldIdentity(annotatedField.Field)
+                            )
+                        );
                     }
                 }
 
@@ -227,7 +268,13 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     continue;
                 }
 
-                if (!((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9')))
+                if (
+                    !(
+                        (character >= 'a' && character <= 'z')
+                        || (character >= 'A' && character <= 'Z')
+                        || (character >= '0' && character <= '9')
+                    )
+                )
                 {
                     return false;
                 }
@@ -249,7 +296,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             return true;
         }
 
-        private static List<AttributeData> FindAttributes(ImmutableArray<AttributeData> attributes, INamedTypeSymbol attributeType)
+        private static List<AttributeData> FindAttributes(
+            ImmutableArray<AttributeData> attributes,
+            INamedTypeSymbol attributeType
+        )
         {
             var matches = new List<AttributeData>();
             for (var index = 0; index < attributes.Length; index++)
@@ -263,7 +313,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             return matches;
         }
 
-        private static IEnumerable<IFieldSymbol> GetAnnotatedFields(AttributeListSyntax attributeList, SemanticModel semanticModel)
+        private static IEnumerable<IFieldSymbol> GetAnnotatedFields(
+            AttributeListSyntax attributeList,
+            SemanticModel semanticModel
+        )
         {
             switch (attributeList.Parent)
             {
@@ -287,8 +340,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     yield break;
 
                 case PropertyDeclarationSyntax propertyDeclaration when IsFieldTarget(attributeList):
-                    if (semanticModel.GetDeclaredSymbol(propertyDeclaration) is IPropertySymbol property
-                        && FindAssociatedField(property.ContainingType, property) is IFieldSymbol backingField)
+                    if (
+                        semanticModel.GetDeclaredSymbol(propertyDeclaration) is IPropertySymbol property
+                        && FindAssociatedField(property.ContainingType, property) is IFieldSymbol backingField
+                    )
                     {
                         yield return backingField;
                     }
@@ -296,8 +351,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     yield break;
 
                 case ParameterSyntax parameterSyntax when IsFieldTarget(attributeList):
-                    if (semanticModel.GetDeclaredSymbol(parameterSyntax) is IParameterSymbol parameter
-                        && FindRecordParameterBackingField(parameter) is IFieldSymbol recordBackingField)
+                    if (
+                        semanticModel.GetDeclaredSymbol(parameterSyntax) is IParameterSymbol parameter
+                        && FindRecordParameterBackingField(parameter) is IFieldSymbol recordBackingField
+                    )
                     {
                         yield return recordBackingField;
                     }
@@ -307,8 +364,11 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                 case EventFieldDeclarationSyntax eventFieldDeclaration when IsFieldTarget(attributeList):
                     foreach (var variable in eventFieldDeclaration.Declaration.Variables)
                     {
-                        if (semanticModel.GetDeclaredSymbol(variable) is IEventSymbol eventSymbol
-                            && FindAssociatedField(eventSymbol.ContainingType, eventSymbol) is IFieldSymbol eventBackingField)
+                        if (
+                            semanticModel.GetDeclaredSymbol(variable) is IEventSymbol eventSymbol
+                            && FindAssociatedField(eventSymbol.ContainingType, eventSymbol)
+                                is IFieldSymbol eventBackingField
+                        )
                         {
                             yield return eventBackingField;
                         }
@@ -325,8 +385,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
         {
             foreach (var member in parameter.ContainingType.GetMembers(parameter.Name))
             {
-                if (member is IPropertySymbol property
-                    && FindAssociatedField(parameter.ContainingType, property) is IFieldSymbol backingField)
+                if (
+                    member is IPropertySymbol property
+                    && FindAssociatedField(parameter.ContainingType, property) is IFieldSymbol backingField
+                )
                 {
                     return backingField;
                 }
@@ -339,8 +401,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
         {
             foreach (var member in containingType.GetMembers())
             {
-                if (member is IFieldSymbol field
-                    && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, associatedSymbol))
+                if (
+                    member is IFieldSymbol field
+                    && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, associatedSymbol)
+                )
                 {
                     return field;
                 }
@@ -352,7 +416,8 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
         private static AttributeSyntax? FindAttribute(
             SeparatedSyntaxList<AttributeSyntax> attributes,
             SemanticModel semanticModel,
-            INamedTypeSymbol attributeType)
+            INamedTypeSymbol attributeType
+        )
         {
             foreach (var attribute in attributes)
             {
@@ -371,8 +436,10 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     }
                 }
 
-                if (SymbolEqualityComparer.Default.Equals(attributeClass, attributeType)
-                    || (attributeClass is null && HasExpectedAttributeName(attribute.Name, attributeType.Name)))
+                if (
+                    SymbolEqualityComparer.Default.Equals(attributeClass, attributeType)
+                    || (attributeClass is null && HasExpectedAttributeName(attribute.Name, attributeType.Name))
+                )
                 {
                     return attribute;
                 }
@@ -401,9 +468,15 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                 AnnotatedField = annotatedField;
             }
 
-            internal string CanonicalName { get; }
+            internal string CanonicalName
+            {
+                get;
+            }
 
-            internal AnnotatedField AnnotatedField { get; }
+            internal AnnotatedField AnnotatedField
+            {
+                get;
+            }
         }
 
         private sealed class AnnotatedField
@@ -414,9 +487,15 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                 Attribute = attribute;
             }
 
-            internal IFieldSymbol Field { get; }
+            internal IFieldSymbol Field
+            {
+                get;
+            }
 
-            internal AttributeSyntax Attribute { get; }
+            internal AttributeSyntax Attribute
+            {
+                get;
+            }
         }
 
         private sealed class DiagnosticCandidate
@@ -428,11 +507,20 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                 FinalKey = finalKey;
             }
 
-            internal DiagnosticDescriptor Descriptor { get; }
+            internal DiagnosticDescriptor Descriptor
+            {
+                get;
+            }
 
-            internal Location Location { get; }
+            internal Location Location
+            {
+                get;
+            }
 
-            internal string FinalKey { get; }
+            internal string FinalKey
+            {
+                get;
+            }
         }
 
         private sealed class AnnotatedFieldComparer : IComparer<AnnotatedField>
@@ -467,7 +555,8 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
 
                 var leftLocation = left.Attribute.GetLocation();
                 var rightLocation = right.Attribute.GetLocation();
-                var comparison = GetSyntaxTreeOrdinal(leftLocation.SourceTree).CompareTo(GetSyntaxTreeOrdinal(rightLocation.SourceTree));
+                var comparison = GetSyntaxTreeOrdinal(leftLocation.SourceTree)
+                    .CompareTo(GetSyntaxTreeOrdinal(rightLocation.SourceTree));
                 if (comparison != 0)
                 {
                     return comparison;
@@ -487,11 +576,14 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
 
                 return StringComparer.Ordinal.Compare(
                     left.Field.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                    right.Field.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                    right.Field.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                );
             }
 
             private int GetSyntaxTreeOrdinal(SyntaxTree? syntaxTree) =>
-                syntaxTree is not null && _syntaxTreeOrdinals.TryGetValue(syntaxTree, out var ordinal) ? ordinal : int.MaxValue;
+                syntaxTree is not null && _syntaxTreeOrdinals.TryGetValue(syntaxTree, out var ordinal)
+                    ? ordinal
+                    : int.MaxValue;
         }
 
         private sealed class TagDeclarationComparer : IComparer<TagDeclaration>
@@ -557,7 +649,8 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
                     return 1;
                 }
 
-                var comparison = GetSyntaxTreeOrdinal(left.Location.SourceTree).CompareTo(GetSyntaxTreeOrdinal(right.Location.SourceTree));
+                var comparison = GetSyntaxTreeOrdinal(left.Location.SourceTree)
+                    .CompareTo(GetSyntaxTreeOrdinal(right.Location.SourceTree));
                 if (comparison != 0)
                 {
                     return comparison;
@@ -582,7 +675,9 @@ namespace Bun3.Gameplay.TagSourceAnalyzer
             }
 
             private int GetSyntaxTreeOrdinal(SyntaxTree? syntaxTree) =>
-                syntaxTree is not null && _syntaxTreeOrdinals.TryGetValue(syntaxTree, out var ordinal) ? ordinal : int.MaxValue;
+                syntaxTree is not null && _syntaxTreeOrdinals.TryGetValue(syntaxTree, out var ordinal)
+                    ? ordinal
+                    : int.MaxValue;
         }
     }
 }

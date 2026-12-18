@@ -32,9 +32,13 @@ namespace Bun3.Unity.Audio
                 if (lost != null)
                 {
                     NotifyCompletedVoices(lost);
-                    if (_disposed) return; // a callback disposed this system
+                    if (_disposed)
+                    {
+                        return; // a callback disposed this system
+                    }
                 }
             }
+
             _completedScratch.Clear();
             EvaluateOcclusion();
             PollVoiceOutputCompletion();
@@ -71,7 +75,14 @@ namespace Bun3.Unity.Audio
             }
         }
 
-        private void NotifyCompletedVoices(List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> completed)
+        private void NotifyCompletedVoices(
+            List<(
+                int Slot,
+                uint Generation,
+                Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            )> completed
+        )
         {
             for (var i = 0; i < completed.Count; i++)
             {
@@ -79,7 +90,6 @@ namespace Bun3.Unity.Audio
                 entry.Completion?.TrySetResult();
                 entry.Callback?.Invoke(new SoundHandle(this, entry.Slot, entry.Generation));
             }
-
         }
 
         private void UpdateActiveSources()
@@ -91,6 +101,7 @@ namespace Bun3.Unity.Audio
                 {
                     continue;
                 }
+
                 _sources[i].volume = Table.CurrentVolume(i) * GroupGain(voice.Def) * OcclusionVolumeMultiplier(i);
                 ApplyOcclusionFilter(i);
                 if (voice.Follow != null)
@@ -98,7 +109,6 @@ namespace Bun3.Unity.Audio
                     _sources[i].transform.position = voice.Follow.position;
                 }
             }
-
         }
 
         private void UpdateTimeScalePitch()

@@ -80,8 +80,7 @@ namespace Bun3.Unity.UI.Tests
 
             Click(button);
 
-            Assert.AreEqual("not enough gold", handler.Last.DisabledMessage,
-                "Declaration order is the priority.");
+            Assert.AreEqual("not enough gold", handler.Last.DisabledMessage, "Declaration order is the priority.");
         }
 
         [Test]
@@ -99,8 +98,7 @@ namespace Bun3.Unity.UI.Tests
 
             Click(button);
 
-            Assert.AreEqual(1, handler.CallCount,
-                "A reasonless failure must not occupy the reason slot.");
+            Assert.AreEqual(1, handler.CallCount, "A reasonless failure must not occupy the reason slot.");
             Assert.AreEqual("not enough gold", handler.Last.DisabledMessage);
         }
 
@@ -120,8 +118,11 @@ namespace Bun3.Unity.UI.Tests
 
             Assert.IsFalse(button.interactable);
             Assert.AreEqual(1, handler.CallCount);
-            Assert.AreEqual("not enough gold", handler.Last.DisabledMessage,
-                "An empty string is not a reason; it must not occupy the slot and swallow later conditions.");
+            Assert.AreEqual(
+                "not enough gold",
+                handler.Last.DisabledMessage,
+                "An empty string is not a reason; it must not occupy the slot and swallow later conditions."
+            );
         }
 
         [Test]
@@ -129,7 +130,9 @@ namespace Bun3.Unity.UI.Tests
         {
             var button = NewButton();
             var handler = new SpyHandler();
-            Action popup = () => { };
+            Action popup = () =>
+            {
+            };
 
             using (var scope = new ButtonInteractableScope(button, handler))
             {

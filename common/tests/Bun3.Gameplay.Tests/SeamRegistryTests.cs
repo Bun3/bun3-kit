@@ -16,9 +16,10 @@ public sealed class SeamRegistryTests
 {
     private static TagCatalog LoadCatalog()
     {
-        const string json = "{\"schemaVersion\":1,\"tags\":[" +
-            "{\"name\":\"calc.magnitude.x\"},{\"name\":\"calc.execution.dmg\"}," +
-            "{\"name\":\"selector.team\"},{\"name\":\"state.dead\"}]}";
+        const string json =
+            "{\"schemaVersion\":1,\"tags\":["
+            + "{\"name\":\"calc.magnitude.x\"},{\"name\":\"calc.execution.dmg\"},"
+            + "{\"name\":\"selector.team\"},{\"name\":\"state.dead\"}]}";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
         return TagCatalogJson.Load(stream);
     }
@@ -50,8 +51,9 @@ public sealed class SeamRegistryTests
 
         var duplicated = new SeamRegistryBuilder();
         duplicated.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude.x"), new FixedMagnitude());
-        Assert.Throws<InvalidOperationException>(
-            () => duplicated.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude.x"), new FixedMagnitude()));
+        Assert.Throws<InvalidOperationException>(() =>
+            duplicated.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude.x"), new FixedMagnitude())
+        );
 
         var rootItself = new SeamRegistryBuilder();
         rootItself.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude"), new FixedMagnitude());
@@ -64,8 +66,9 @@ public sealed class SeamRegistryTests
         var catalog = LoadCatalog();
         var builder = new SeamRegistryBuilder();
         builder.Build(catalog);
-        Assert.Throws<InvalidOperationException>(
-            () => builder.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude.x"), new FixedMagnitude()));
+        Assert.Throws<InvalidOperationException>(() =>
+            builder.RegisterMagnitudeCalc(catalog.GetRequired("calc.magnitude.x"), new FixedMagnitude())
+        );
     }
 
     [Test]
@@ -74,7 +77,10 @@ public sealed class SeamRegistryTests
         var a = new XorShiftRng(42);
         var b = new XorShiftRng(42);
         for (var i = 0; i < 100; i++)
+        {
             Assert.That(a.NextUInt32(), Is.EqualTo(b.NextUInt32()));
+        }
+
         Assert.Throws<ArgumentOutOfRangeException>(() => _ = new XorShiftRng(0));
     }
 
@@ -82,16 +88,26 @@ public sealed class SeamRegistryTests
     public void XorShift_state_round_trip_replays_the_same_sequence()
     {
         var rng = new XorShiftRng(7);
-        for (var i = 0; i < 3; i++) rng.NextUInt32();
+        for (var i = 0; i < 3; i++)
+        {
+            rng.NextUInt32();
+        }
+
         var state = new byte[rng.StateSize];
         rng.SaveState(state);
         var first = new uint[5];
-        for (var i = 0; i < first.Length; i++) first[i] = rng.NextUInt32();
+        for (var i = 0; i < first.Length; i++)
+        {
+            first[i] = rng.NextUInt32();
+        }
 
         rng.RestoreState(state);
 
         Assert.That(rng.StateSize, Is.EqualTo(8));
-        for (var i = 0; i < first.Length; i++) Assert.That(rng.NextUInt32(), Is.EqualTo(first[i]));
+        for (var i = 0; i < first.Length; i++)
+        {
+            Assert.That(rng.NextUInt32(), Is.EqualTo(first[i]));
+        }
     }
 
     [Test]
@@ -116,7 +132,11 @@ public sealed class SeamRegistryTests
         public int Select(in SelectorContext ctx, Span<TargetId> results)
         {
             var written = _desired < results.Length ? _desired : results.Length;
-            for (var i = 0; i < written; i++) results[i] = new TargetId((ulong)(i + 1));
+            for (var i = 0; i < written; i++)
+            {
+                results[i] = new TargetId((ulong)(i + 1));
+            }
+
             return _desired;
         }
     }
@@ -178,18 +198,30 @@ public sealed class SeamRegistryTests
     public void AllTargetsSelector_with_many_targets_returns_total_count_not_written_count()
     {
         var manyTargets = new System.Collections.Generic.List<TargetId>();
-        for (var i = 0; i < 40; i++) manyTargets.Add(new TargetId((ulong)(i + 1)));
+        for (var i = 0; i < 40; i++)
+        {
+            manyTargets.Add(new TargetId((ulong)(i + 1)));
+        }
 
         Span<TargetId> buffer = stackalloc TargetId[32];
         var selector = new EffectTestKit.AllTargetsSelector();
         selector.Bind(manyTargets);
 
         var selectorCtx = new SelectorContext(
-            new TargetId(1), new TargetId(1), System.Array.Empty<BigNum>(), new XorShiftRng(1), new EmptyResolver(),
-            default(GameplayEvent));
+            new TargetId(1),
+            new TargetId(1),
+            System.Array.Empty<BigNum>(),
+            new XorShiftRng(1),
+            new EmptyResolver(),
+            default(GameplayEvent)
+        );
         var returned = selector.Select(in selectorCtx, buffer);
 
-        Assert.That(returned, Is.EqualTo(40), "AllTargetsSelector should return total count (40), not written count (32)");
+        Assert.That(
+            returned,
+            Is.EqualTo(40),
+            "AllTargetsSelector should return total count (40), not written count (32)"
+        );
     }
 
     private sealed class StubSelector : ITargetSelector
@@ -209,8 +241,7 @@ public sealed class SeamRegistryTests
         builder.RegisterTargetSelector(catalog.GetRequired(BuiltInSelectors.EventSourceTag), stub);
         var registry = builder.Build(catalog);
 
-        Assert.That(
-            registry.GetTargetSelector(catalog.GetRequired(BuiltInSelectors.EventSourceTag)), Is.SameAs(stub));
+        Assert.That(registry.GetTargetSelector(catalog.GetRequired(BuiltInSelectors.EventSourceTag)), Is.SameAs(stub));
     }
 
     [Test]

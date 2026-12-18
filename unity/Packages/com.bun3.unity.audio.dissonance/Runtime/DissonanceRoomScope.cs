@@ -16,13 +16,21 @@ namespace Bun3.Unity.Audio.Dissonance
         /// <summary>Creates an empty scope for an existing SDK component. No room is joined or channel opened.</summary>
         public DissonanceRoomScope(DissonanceComms comms)
         {
-            if (comms == null) throw new ArgumentNullException(nameof(comms));
+            if (comms == null)
+            {
+                throw new ArgumentNullException(nameof(comms));
+            }
+
             _rooms = comms.Rooms;
             _channels = comms.RoomChannels;
         }
 
         /// <summary>Gets the exact selected room name, or null when no room is owned.</summary>
-        public string CurrentRoom { get; private set; }
+        public string CurrentRoom
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Whether this scope's transmitting channel is open; this does not prove speech or packet delivery.</summary>
         public bool IsTransmitting => _channel.HasValue && _channel.Value.IsOpen;
@@ -36,7 +44,9 @@ namespace Bun3.Unity.Audio.Dissonance
         {
             EnsureAlive();
             if (string.IsNullOrWhiteSpace(roomName))
+            {
                 throw new ArgumentException("A nonblank room name is required.", nameof(roomName));
+            }
 
             if (!string.Equals(CurrentRoom, roomName, StringComparison.Ordinal))
             {
@@ -50,8 +60,11 @@ namespace Bun3.Unity.Audio.Dissonance
                 CloseTransmitChannel();
                 return;
             }
+
             if (!_channel.HasValue || !_channel.Value.IsOpen)
+            {
                 _channel = _channels.Open(roomName, positional);
+            }
             else
             {
                 var channel = _channel.Value;
@@ -63,7 +76,10 @@ namespace Bun3.Unity.Audio.Dissonance
         {
             var channel = _channel;
             _channel = null;
-            if (channel.HasValue) channel.Value.Dispose();
+            if (channel.HasValue)
+            {
+                channel.Value.Dispose();
+            }
         }
 
         /// <summary>Closes only the owned transmitting channel and releases one owned receiving membership.</summary>
@@ -76,7 +92,11 @@ namespace Bun3.Unity.Audio.Dissonance
         /// <summary>Releases the owned resources once. Other memberships and duplicate channels remain untouched.</summary>
         public void Dispose()
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
             ReleaseOwned();
         }
@@ -90,17 +110,26 @@ namespace Bun3.Unity.Audio.Dissonance
             CurrentRoom = null;
             try
             {
-                if (channel.HasValue) channel.Value.Dispose();
+                if (channel.HasValue)
+                {
+                    channel.Value.Dispose();
+                }
             }
             finally
             {
-                if (membership.HasValue) _rooms.Leave(membership.Value);
+                if (membership.HasValue)
+                {
+                    _rooms.Leave(membership.Value);
+                }
             }
         }
 
         private void EnsureAlive()
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(DissonanceRoomScope));
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(DissonanceRoomScope));
+            }
         }
     }
 }

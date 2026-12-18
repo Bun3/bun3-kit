@@ -19,6 +19,7 @@ namespace Bun3.Unity.Audio.Tests
                 Undo.ClearUndo(created);
                 Object.DestroyImmediate(created);
             }
+
             _created.Clear();
         }
 
@@ -79,7 +80,10 @@ namespace Bun3.Unity.Audio.Tests
             Assert.That(def.MaxInstances, Is.EqualTo(3));
             Assert.That(def.Cooldown, Is.EqualTo(0.5f));
             Assert.That(def.Priority, Is.EqualTo(20));
-            Assert.That(def.IsOverridden(SoundDefField.MaxInstances | SoundDefField.Cooldown | SoundDefField.Priority), Is.False);
+            Assert.That(
+                def.IsOverridden(SoundDefField.MaxInstances | SoundDefField.Cooldown | SoundDefField.Priority),
+                Is.False
+            );
             Assert.That(def.IsOverridden(SoundDefField.Volume), Is.True, "Other groups keep their flags.");
         }
 
@@ -144,7 +148,10 @@ namespace Bun3.Unity.Audio.Tests
             def.Acoustics.Profile = profile;
             def.Acoustics.Local = SoundAcousticSettings.Default;
 
-            SoundDefOverrides.OverrideAcoustic(new SerializedObject(def).FindProperty("_acoustics"), SoundAcousticField.MaxDistance);
+            SoundDefOverrides.OverrideAcoustic(
+                new SerializedObject(def).FindProperty("_acoustics"),
+                SoundAcousticField.MaxDistance
+            );
 
             Assert.That(def.Acoustics.Local.MaxDistance, Is.EqualTo(50f));
             Assert.That(def.Acoustics.Overrides, Is.EqualTo(SoundAcousticField.MaxDistance));
@@ -190,19 +197,28 @@ namespace Bun3.Unity.Audio.Tests
             local.MaxDistance = 25f;
             second.Acoustics.Local = local;
             second.Acoustics.Overrides = SoundAcousticField.MaxDistance;
-            var serialized = new SerializedObject(new Object[] { first, second });
+            var serialized = new SerializedObject(new Object[]
+            {
+                first,
+                second
+            });
 
             SoundDefOverrides.UseLocalAcoustics(serialized.FindProperty("_acoustics"));
 
             Assert.That(first.Acoustics.Profile, Is.Null);
             Assert.That(second.Acoustics.Profile, Is.Null);
             Assert.That(first.Acoustics.Local.MaxDistance, Is.EqualTo(50f));
-            Assert.That(second.Acoustics.Local.MaxDistance, Is.EqualTo(25f), "Each target keeps its own overridden value.");
+            Assert.That(
+                second.Acoustics.Local.MaxDistance,
+                Is.EqualTo(25f),
+                "Each target keeps its own overridden value."
+            );
             Assert.That(second.Acoustics.Local.MinDistance, Is.EqualTo(4f));
             Assert.That(second.Acoustics.Overrides, Is.EqualTo(SoundAcousticField.None));
         }
 
-        private T Create<T>() where T : ScriptableObject
+        private T Create<T>()
+            where T : ScriptableObject
         {
             var created = ScriptableObject.CreateInstance<T>();
             _created.Add(created);

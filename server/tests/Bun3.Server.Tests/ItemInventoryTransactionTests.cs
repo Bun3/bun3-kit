@@ -51,7 +51,8 @@ public class ItemInventoryTransactionTests
                     _applied.Add(applied[i]);
                 }
             },
-            transaction: _transaction);
+            transaction: _transaction
+        );
     }
 
     private static string Q(BigNum value) => value.ToString();
@@ -203,7 +204,7 @@ public class ItemInventoryTransactionTests
     public void Rollback_restores_the_regen_basis()
     {
         var start = TimeSpan.TicksPerMinute * 100;
-        _inventory.SettleRegen(start);                       // initializes the basis
+        _inventory.SettleRegen(start); // initializes the basis
         var basisBefore = _inventory.GetRegenBasis(_ticket);
         var quantityBefore = Q(_inventory.GetQuantity(_ticket));
 
@@ -234,7 +235,7 @@ public class ItemInventoryTransactionTests
 
         Assert.That(Q(_inventory.GetQuantity(_gold)), Is.EqualTo(Q(500)));
         Assert.That(Q(_inventory.GetQuantity(_sword)), Is.EqualTo(Q(2)));
-        Assert.That(_inventory.InstanceCount, Is.EqualTo(3));   // gold singleton + 2 swords
+        Assert.That(_inventory.InstanceCount, Is.EqualTo(3)); // gold singleton + 2 swords
     }
 
     [Test]
@@ -244,7 +245,8 @@ public class ItemInventoryTransactionTests
         var other = new ItemInventory<ItemState>(
             _catalog,
             instanceIdIssuer: () => ++otherNext,
-            stateFactory: _ => new ItemState());
+            stateFactory: _ => new ItemState()
+        );
         _inventory.TryAdd(_gold, 100);
 
         using (_transaction.Begin())
@@ -260,7 +262,8 @@ public class ItemInventoryTransactionTests
         var other = new ItemInventory<ItemState>(
             _catalog,
             instanceIdIssuer: () => ++otherNext,
-            stateFactory: _ => new ItemState());
+            stateFactory: _ => new ItemState()
+        );
         _inventory.TryAdd(_gold, 100);
 
         Assert.That(_inventory.TryTransfer(other, _gold, 40), Is.EqualTo(InventoryError.None));
@@ -311,7 +314,8 @@ public class ItemInventoryTransactionTests
         {
             Assert.That(
                 () => _inventory.TryLoadInstance(900, _sword, 1, 0, new ItemState()),
-                Throws.TypeOf<InvalidOperationException>());
+                Throws.TypeOf<InvalidOperationException>()
+            );
         }
 
         Assert.That(_inventory.InstanceCount, Is.Zero);
@@ -320,9 +324,7 @@ public class ItemInventoryTransactionTests
     [Test]
     public void TryLoadInstance_outside_a_transaction_still_loads()
     {
-        Assert.That(
-            _inventory.TryLoadInstance(900, _sword, 1, 0, new ItemState()),
-            Is.EqualTo(InventoryError.None));
+        Assert.That(_inventory.TryLoadInstance(900, _sword, 1, 0, new ItemState()), Is.EqualTo(InventoryError.None));
         Assert.That(_inventory.InstanceCount, Is.EqualTo(1));
         Assert.That(_inventory.TryGetInstance(900, out _), Is.True);
     }
@@ -332,9 +334,7 @@ public class ItemInventoryTransactionTests
     {
         using (_transaction.Begin())
         {
-            Assert.That(
-                () => _inventory.LoadRegenBasis(_ticket, 1234),
-                Throws.TypeOf<InvalidOperationException>());
+            Assert.That(() => _inventory.LoadRegenBasis(_ticket, 1234), Throws.TypeOf<InvalidOperationException>());
         }
 
         Assert.That(_inventory.GetRegenBasis(_ticket), Is.Zero);
@@ -393,7 +393,7 @@ public class ItemInventoryTransactionTests
     public void Regen_basis_only_reset_rolls_back()
     {
         var start = TimeSpan.TicksPerMinute * 100;
-        _inventory.TryAdd(_ticket, 5);       // at the regen target — settling only resets the basis
+        _inventory.TryAdd(_ticket, 5); // at the regen target — settling only resets the basis
         _inventory.SettleRegen(start);
         var basisBefore = _inventory.GetRegenBasis(_ticket);
         Assert.That(basisBefore, Is.EqualTo(start));

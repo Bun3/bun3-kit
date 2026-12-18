@@ -6,7 +6,8 @@ namespace Bun3.Unity.Audio.Editor
     /// <summary>A resizable window showing the table of one <see cref="SoundCatalog"/>.</summary>
     internal sealed class SoundCatalogWindow : EditorWindow
     {
-        [SerializeField] private SoundCatalog _catalog;
+        [SerializeField]
+        private SoundCatalog _catalog;
 
         private SoundCatalogTable _table;
 
@@ -15,7 +16,10 @@ namespace Bun3.Unity.Audio.Editor
         {
             var window = GetWindow<SoundCatalogWindow>("Sound Catalog");
             window.minSize = new Vector2(480f, 240f);
-            if (catalog != null) window.SetCatalog(catalog);
+            if (catalog != null)
+            {
+                window.SetCatalog(catalog);
+            }
         }
 
         [MenuItem("Window/Bun3/Sound Catalog")]
@@ -25,21 +29,33 @@ namespace Bun3.Unity.Audio.Editor
         {
             var line = new Rect(4f, 4f, position.width - 8f, EditorGUIUtility.singleLineHeight);
             var picked = (SoundCatalog)EditorGUI.ObjectField(line, "Catalog", _catalog, typeof(SoundCatalog), false);
-            if (picked != _catalog) SetCatalog(picked);
+            if (picked != _catalog)
+            {
+                SetCatalog(picked);
+            }
+
             if (_catalog == null)
             {
                 ReleaseTable();
-                EditorGUI.HelpBox(new Rect(4f, line.yMax + 4f, position.width - 8f, 2f * line.height),
-                    "Pick a Sound Catalog to show its sounds.", MessageType.Info);
+                EditorGUI.HelpBox(
+                    new Rect(4f, line.yMax + 4f, position.width - 8f, 2f * line.height),
+                    "Pick a Sound Catalog to show its sounds.",
+                    MessageType.Info
+                );
                 return;
             }
+
             _table ??= new SoundCatalogTable(_catalog);
             _table.OnGUI(new Rect(0f, line.yMax + 4f, position.width, position.height - line.yMax - 4f));
         }
 
         private void SetCatalog(SoundCatalog catalog)
         {
-            if (catalog == _catalog && _table != null) return;
+            if (catalog == _catalog && _table != null)
+            {
+                return;
+            }
+
             ReleaseTable();
             _catalog = catalog;
             Repaint();
@@ -53,7 +69,10 @@ namespace Bun3.Unity.Audio.Editor
 
         private void OnInspectorUpdate()
         {
-            if (_table != null && _table.IsStale) Repaint();
+            if (_table != null && _table.IsStale)
+            {
+                Repaint();
+            }
         }
 
         private void OnDisable() => ReleaseTable();

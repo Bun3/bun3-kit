@@ -23,10 +23,8 @@ namespace Bun3.Unity.Audio
     {
         private const float SilenceDb = -80f;
 
-        public static float LinearToDb(float linear)
-            => linear <= 0.0001f ? SilenceDb : Mathf.Log10(linear) * 20f;
+        public static float LinearToDb(float linear) => linear <= 0.0001f ? SilenceDb : Mathf.Log10(linear) * 20f;
 
-        public static float DbToLinear(float db)
-            => db <= SilenceDb ? 0f : Mathf.Pow(10f, db / 20f);
+        public static float DbToLinear(float db) => db <= SilenceDb ? 0f : Mathf.Pow(10f, db / 20f);
     }
 }

@@ -22,8 +22,8 @@ namespace Bun3.Unity.Audio
                 // early-returns. Lets external spatializer adapters own low-pass/attenuation.
                 return;
             }
-            _occlusionProvider = _config.OcclusionProvider
-                ?? new RaycastOcclusionProvider(_config.OcclusionMask);
+
+            _occlusionProvider = _config.OcclusionProvider ?? new RaycastOcclusionProvider(_config.OcclusionMask);
             _lowPassFilters = new AudioLowPassFilter[_sources.Length];
             for (var i = 0; i < _sources.Length; i++)
             {
@@ -47,11 +47,13 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             var listener = ResolveListener();
             if (listener == null)
             {
                 return;
             }
+
             var listenerPosition = listener.position;
             var slots = Table.Slots;
             var checkedCount = 0;
@@ -60,15 +62,18 @@ namespace Bun3.Unity.Audio
                 var i = _occlusionCursor;
                 _occlusionCursor = (_occlusionCursor + 1) % slots.Length;
                 ref var voice = ref slots[i];
-                bool excluded = voice.State == VoiceState.Idle || voice.ExternalCompletion
-                    || voice.Def == null || !voice.Def.EffectiveOcclusion;
+                bool excluded =
+                    voice.State == VoiceState.Idle
+                    || voice.ExternalCompletion
+                    || voice.Def == null
+                    || !voice.Def.EffectiveOcclusion;
                 if (excluded || _sources[i].spatialBlend <= 0f)
                 {
                     continue;
                 }
+
                 checkedCount++;
-                voice.OcclusionTarget = _occlusionProvider.Evaluate(
-                    listenerPosition, _sources[i].transform.position);
+                voice.OcclusionTarget = _occlusionProvider.Evaluate(listenerPosition, _sources[i].transform.position);
             }
         }
 
@@ -79,10 +84,13 @@ namespace Bun3.Unity.Audio
             {
                 return _outputs[slot] is IAttenuatingSoundVoiceOutput attenuating ? attenuating.OutputGain : 1f;
             }
+
             var occlusion = Table.Slots[slot].OcclusionCurrent;
             var definition = Table.Slots[slot].Def;
-            float gain = definition != null && definition.EffectiveOcclusionVolumeAtFull >= 0f
-                ? Mathf.Clamp01(definition.EffectiveOcclusionVolumeAtFull) : _config.OcclusionVolumeAtFull;
+            float gain =
+                definition != null && definition.EffectiveOcclusionVolumeAtFull >= 0f
+                    ? Mathf.Clamp01(definition.EffectiveOcclusionVolumeAtFull)
+                    : _config.OcclusionVolumeAtFull;
             return occlusion <= 0f ? 1f : Mathf.Lerp(1f, gain, occlusion);
         }
 
@@ -94,10 +102,12 @@ namespace Bun3.Unity.Audio
                 ResetOcclusionFilter(slot);
                 return;
             }
+
             if (_lowPassFilters == null)
             {
                 return;
             }
+
             var occlusion = Table.Slots[slot].OcclusionCurrent;
             var filter = _lowPassFilters[slot];
             // 0.001 boundary needs no hysteresis: OcclusionCurrent is MoveTowards-smoothed and
@@ -110,8 +120,10 @@ namespace Bun3.Unity.Audio
                     filter.cutoffFrequency = OpenCutoffHz;
                     filter.enabled = false;
                 }
+
                 return;
             }
+
             filter.enabled = true;
             filter.cutoffFrequency = Mathf.Lerp(OpenCutoffHz, _config.OcclusionMuffledCutoffHz, occlusion);
         }
@@ -123,6 +135,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             var filter = _lowPassFilters[slot];
             if (filter.enabled)
             {
@@ -146,20 +159,24 @@ namespace Bun3.Unity.Audio
             {
                 return _config.Listener;
             }
+
             if (_listener != null)
             {
                 return _listener;
             }
+
             if (Time.unscaledTime < _nextListenerSearchTime)
             {
                 return null;
             }
+
             var found = UnityEngine.Object.FindAnyObjectByType<AudioListener>();
             _listener = found != null ? found.transform : null;
             if (_listener == null)
             {
                 _nextListenerSearchTime = Time.unscaledTime + 1f;
             }
+
             return _listener;
         }
     }

@@ -18,12 +18,14 @@ namespace Bun3.Gameplay.Editor.Tags
 
             PrepareForBuild(
                 GameplayTagPublishedCatalogValidator.ResolvePublishedCatalog,
-                buildPlayerContext.AddAdditionalPathToStreamingAssets);
+                buildPlayerContext.AddAdditionalPathToStreamingAssets
+            );
         }
 
         internal static void PrepareForBuild(
             Func<GameplayTagPublishedCatalogContext> resolvePublishedCatalog,
-            Action<string, string> addAdditionalPathToStreamingAssets)
+            Action<string, string> addAdditionalPathToStreamingAssets
+        )
         {
             if (resolvePublishedCatalog is null)
             {
@@ -38,8 +40,7 @@ namespace Bun3.Gameplay.Editor.Tags
             try
             {
                 var context = resolvePublishedCatalog()
-                    ?? throw new InvalidOperationException(
-                        "The gameplay tag Published Catalog context is null.");
+                    ?? throw new InvalidOperationException("The gameplay tag Published Catalog context is null.");
                 var artifactPath = GameplayTagPublishedCatalogValidator.Validate(context);
                 addAdditionalPathToStreamingAssets(artifactPath, PlayerCatalogPath);
             }

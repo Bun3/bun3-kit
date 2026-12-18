@@ -11,105 +11,251 @@ namespace Bun3.Gameplay.Tests
     internal enum TagContainerKind
     {
         TagContainer,
-        TagCountContainer
+        TagCountContainer,
     }
 
     internal enum TagQueryKind
     {
         ExactHit,
         ParentHit,
-        Miss
+        Miss,
     }
 
     internal enum TagMutationKind
     {
         AddRemove,
-        ReadWriteMixed
+        ReadWriteMixed,
     }
 
     internal readonly struct TagPerformanceResult
     {
         internal TagPerformanceResult(
-            string backend, int catalogSize, int exactKinds, int depth,
-            TagContainerKind containerKind, TagQueryKind queryKind,
-            long newP50Ticks, long newP95Ticks, long newP99Ticks,
-            long legacyP50Ticks, long legacyP95Ticks, long legacyP99Ticks,
-            int semanticChecksum, long allocationCount)
+            string backend,
+            int catalogSize,
+            int exactKinds,
+            int depth,
+            TagContainerKind containerKind,
+            TagQueryKind queryKind,
+            long newP50Ticks,
+            long newP95Ticks,
+            long newP99Ticks,
+            long legacyP50Ticks,
+            long legacyP95Ticks,
+            long legacyP99Ticks,
+            int semanticChecksum,
+            long allocationCount
+        )
         {
-            Backend = backend; CatalogSize = catalogSize; ExactKinds = exactKinds; Depth = depth;
-            ContainerKind = containerKind; QueryKind = queryKind;
-            NewP50Ticks = newP50Ticks; NewP95Ticks = newP95Ticks; NewP99Ticks = newP99Ticks;
-            LegacyP50Ticks = legacyP50Ticks; LegacyP95Ticks = legacyP95Ticks;
-            LegacyP99Ticks = legacyP99Ticks; SemanticChecksum = semanticChecksum;
+            Backend = backend;
+            CatalogSize = catalogSize;
+            ExactKinds = exactKinds;
+            Depth = depth;
+            ContainerKind = containerKind;
+            QueryKind = queryKind;
+            NewP50Ticks = newP50Ticks;
+            NewP95Ticks = newP95Ticks;
+            NewP99Ticks = newP99Ticks;
+            LegacyP50Ticks = legacyP50Ticks;
+            LegacyP95Ticks = legacyP95Ticks;
+            LegacyP99Ticks = legacyP99Ticks;
+            SemanticChecksum = semanticChecksum;
             AllocationCount = allocationCount;
         }
 
-        internal string Backend { get; }
-        internal int CatalogSize { get; }
-        internal int ExactKinds { get; }
-        internal int Depth { get; }
-        internal TagContainerKind ContainerKind { get; }
-        internal TagQueryKind QueryKind { get; }
-        internal long NewP50Ticks { get; }
-        internal long NewP95Ticks { get; }
-        internal long NewP99Ticks { get; }
-        internal long LegacyP50Ticks { get; }
-        internal long LegacyP95Ticks { get; }
-        internal long LegacyP99Ticks { get; }
-        internal int SemanticChecksum { get; }
-        internal long AllocationCount { get; }
+        internal string Backend
+        {
+            get;
+        }
+
+        internal int CatalogSize
+        {
+            get;
+        }
+
+        internal int ExactKinds
+        {
+            get;
+        }
+
+        internal int Depth
+        {
+            get;
+        }
+
+        internal TagContainerKind ContainerKind
+        {
+            get;
+        }
+
+        internal TagQueryKind QueryKind
+        {
+            get;
+        }
+
+        internal long NewP50Ticks
+        {
+            get;
+        }
+
+        internal long NewP95Ticks
+        {
+            get;
+        }
+
+        internal long NewP99Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP50Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP95Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP99Ticks
+        {
+            get;
+        }
+
+        internal int SemanticChecksum
+        {
+            get;
+        }
+
+        internal long AllocationCount
+        {
+            get;
+        }
 
         internal string ToLogLine()
         {
-            return $"TAGPERF backend={Backend} N={CatalogSize} M={ExactKinds} D={Depth} " +
-                $"container={ContainerKind} kind={QueryKind} " +
-                $"new_p50_ticks={NewP50Ticks} new_p95_ticks={NewP95Ticks} new_p99_ticks={NewP99Ticks} " +
-                $"legacy_p50_ticks={LegacyP50Ticks} legacy_p95_ticks={LegacyP95Ticks} " +
-                $"legacy_p99_ticks={LegacyP99Ticks} semantic_checksum={SemanticChecksum} " +
-                $"alloc_count={AllocationCount}";
+            return $"TAGPERF backend={Backend} N={CatalogSize} M={ExactKinds} D={Depth} "
+                + $"container={ContainerKind} kind={QueryKind} "
+                + $"new_p50_ticks={NewP50Ticks} new_p95_ticks={NewP95Ticks} new_p99_ticks={NewP99Ticks} "
+                + $"legacy_p50_ticks={LegacyP50Ticks} legacy_p95_ticks={LegacyP95Ticks} "
+                + $"legacy_p99_ticks={LegacyP99Ticks} semantic_checksum={SemanticChecksum} "
+                + $"alloc_count={AllocationCount}";
         }
     }
 
     internal readonly struct TagMutationPerformanceResult
     {
         internal TagMutationPerformanceResult(
-            string backend, int catalogSize, int exactKinds, int depth,
-            TagContainerKind containerKind, TagMutationKind mutationKind,
-            long newP50Ticks, long newP95Ticks, long newP99Ticks,
-            long legacyP50Ticks, long legacyP95Ticks, long legacyP99Ticks,
-            int semanticChecksum, long allocationCount)
+            string backend,
+            int catalogSize,
+            int exactKinds,
+            int depth,
+            TagContainerKind containerKind,
+            TagMutationKind mutationKind,
+            long newP50Ticks,
+            long newP95Ticks,
+            long newP99Ticks,
+            long legacyP50Ticks,
+            long legacyP95Ticks,
+            long legacyP99Ticks,
+            int semanticChecksum,
+            long allocationCount
+        )
         {
-            Backend = backend; CatalogSize = catalogSize; ExactKinds = exactKinds; Depth = depth;
-            ContainerKind = containerKind; MutationKind = mutationKind;
-            NewP50Ticks = newP50Ticks; NewP95Ticks = newP95Ticks; NewP99Ticks = newP99Ticks;
-            LegacyP50Ticks = legacyP50Ticks; LegacyP95Ticks = legacyP95Ticks;
-            LegacyP99Ticks = legacyP99Ticks; SemanticChecksum = semanticChecksum;
+            Backend = backend;
+            CatalogSize = catalogSize;
+            ExactKinds = exactKinds;
+            Depth = depth;
+            ContainerKind = containerKind;
+            MutationKind = mutationKind;
+            NewP50Ticks = newP50Ticks;
+            NewP95Ticks = newP95Ticks;
+            NewP99Ticks = newP99Ticks;
+            LegacyP50Ticks = legacyP50Ticks;
+            LegacyP95Ticks = legacyP95Ticks;
+            LegacyP99Ticks = legacyP99Ticks;
+            SemanticChecksum = semanticChecksum;
             AllocationCount = allocationCount;
         }
 
-        internal string Backend { get; }
-        internal int CatalogSize { get; }
-        internal int ExactKinds { get; }
-        internal int Depth { get; }
-        internal TagContainerKind ContainerKind { get; }
-        internal TagMutationKind MutationKind { get; }
-        internal long NewP50Ticks { get; }
-        internal long NewP95Ticks { get; }
-        internal long NewP99Ticks { get; }
-        internal long LegacyP50Ticks { get; }
-        internal long LegacyP95Ticks { get; }
-        internal long LegacyP99Ticks { get; }
-        internal int SemanticChecksum { get; }
-        internal long AllocationCount { get; }
+        internal string Backend
+        {
+            get;
+        }
+
+        internal int CatalogSize
+        {
+            get;
+        }
+
+        internal int ExactKinds
+        {
+            get;
+        }
+
+        internal int Depth
+        {
+            get;
+        }
+
+        internal TagContainerKind ContainerKind
+        {
+            get;
+        }
+
+        internal TagMutationKind MutationKind
+        {
+            get;
+        }
+
+        internal long NewP50Ticks
+        {
+            get;
+        }
+
+        internal long NewP95Ticks
+        {
+            get;
+        }
+
+        internal long NewP99Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP50Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP95Ticks
+        {
+            get;
+        }
+
+        internal long LegacyP99Ticks
+        {
+            get;
+        }
+
+        internal int SemanticChecksum
+        {
+            get;
+        }
+
+        internal long AllocationCount
+        {
+            get;
+        }
 
         internal string ToLogLine()
         {
-            return $"TAGMUT backend={Backend} N={CatalogSize} M={ExactKinds} D={Depth} " +
-                $"container={ContainerKind} kind={MutationKind} " +
-                $"new_p50_ticks={NewP50Ticks} new_p95_ticks={NewP95Ticks} new_p99_ticks={NewP99Ticks} " +
-                $"legacy_p50_ticks={LegacyP50Ticks} legacy_p95_ticks={LegacyP95Ticks} " +
-                $"legacy_p99_ticks={LegacyP99Ticks} semantic_checksum={SemanticChecksum} " +
-                $"alloc_count={AllocationCount}";
+            return $"TAGMUT backend={Backend} N={CatalogSize} M={ExactKinds} D={Depth} "
+                + $"container={ContainerKind} kind={MutationKind} "
+                + $"new_p50_ticks={NewP50Ticks} new_p95_ticks={NewP95Ticks} new_p99_ticks={NewP99Ticks} "
+                + $"legacy_p50_ticks={LegacyP50Ticks} legacy_p95_ticks={LegacyP95Ticks} "
+                + $"legacy_p99_ticks={LegacyP99Ticks} semantic_checksum={SemanticChecksum} "
+                + $"alloc_count={AllocationCount}";
         }
     }
 
@@ -138,7 +284,8 @@ namespace Bun3.Gameplay.Tests
             GameplayTag[] exactQueries,
             GameplayTag[] parentQueries,
             GameplayTag[] missQueries,
-            bool startEmpty)
+            bool startEmpty
+        )
         {
             _containerKind = containerKind;
             _tags = tags;
@@ -155,14 +302,18 @@ namespace Bun3.Gameplay.Tests
             int exactKinds,
             int depth,
             TagContainerKind containerKind,
-            bool startEmpty = false)
+            bool startEmpty = false
+        )
         {
             if (catalogSize < exactKinds * depth)
+            {
                 throw new ArgumentOutOfRangeException(nameof(catalogSize));
+            }
 
             var catalog = TagCatalog.Create(
                 BuildCatalogTagNames(catalogSize, exactKinds, depth),
-                new List<TagCatalog.ParsedRedirect>());
+                new List<TagCatalog.ParsedRedirect>()
+            );
             var exact = new GameplayTag[exactKinds];
             var parents = new GameplayTag[exactKinds];
             var misses = new GameplayTag[exactKinds];
@@ -176,9 +327,13 @@ namespace Bun3.Gameplay.Tests
             TagContainer? tags = null;
             TagCountContainer? counts = null;
             if (containerKind == TagContainerKind.TagContainer)
+            {
                 tags = catalog.CreateContainer(exactKinds);
+            }
             else
+            {
                 counts = catalog.CreateCountContainer(exactKinds);
+            }
 
             var legacy = new LegacyTagQueryBaseline(catalog, exactKinds);
             if (!startEmpty)
@@ -186,15 +341,19 @@ namespace Bun3.Gameplay.Tests
                 for (var index = 0; index < exact.Length; index++)
                 {
                     if (tags is not null)
+                    {
                         tags.Add(exact[index]);
+                    }
                     else
+                    {
                         counts!.Add(exact[index]);
+                    }
+
                     legacy.Add(exact[index]);
                 }
             }
 
-            return new TagRuntimeFixture(
-                containerKind, tags, counts, legacy, exact, parents, misses, startEmpty);
+            return new TagRuntimeFixture(containerKind, tags, counts, legacy, exact, parents, misses, startEmpty);
         }
 
         internal void WarmUp()
@@ -234,8 +393,15 @@ namespace Bun3.Gameplay.Tests
                 var tags = _tags!;
                 for (var iteration = 0; iteration < iterations; iteration++)
                 {
-                    if (tags.Has(queries[position])) checksum++;
-                    if (++position == queries.Length) position = 0;
+                    if (tags.Has(queries[position]))
+                    {
+                        checksum++;
+                    }
+
+                    if (++position == queries.Length)
+                    {
+                        position = 0;
+                    }
                 }
             }
             else
@@ -243,8 +409,15 @@ namespace Bun3.Gameplay.Tests
                 var counts = _counts!;
                 for (var iteration = 0; iteration < iterations; iteration++)
                 {
-                    if (counts.Has(queries[position])) checksum++;
-                    if (++position == queries.Length) position = 0;
+                    if (counts.Has(queries[position]))
+                    {
+                        checksum++;
+                    }
+
+                    if (++position == queries.Length)
+                    {
+                        position = 0;
+                    }
                 }
             }
 
@@ -259,8 +432,15 @@ namespace Bun3.Gameplay.Tests
             var checksum = 0;
             for (var iteration = 0; iteration < iterations; iteration++)
             {
-                if (_legacy.Has(queries[position])) checksum++;
-                if (++position == queries.Length) position = 0;
+                if (_legacy.Has(queries[position]))
+                {
+                    checksum++;
+                }
+
+                if (++position == queries.Length)
+                {
+                    position = 0;
+                }
             }
 
             _legacyQueryPositions[(int)kind] = position;
@@ -276,9 +456,20 @@ namespace Bun3.Gameplay.Tests
                 var tags = _tags!;
                 for (var operation = 0; operation < operations; operation++)
                 {
-                    if (tags.Add(_exactQueries[position])) checksum++;
-                    if (tags.Remove(_exactQueries[position])) checksum += 2;
-                    if (++position == _exactQueries.Length) position = 0;
+                    if (tags.Add(_exactQueries[position]))
+                    {
+                        checksum++;
+                    }
+
+                    if (tags.Remove(_exactQueries[position]))
+                    {
+                        checksum += 2;
+                    }
+
+                    if (++position == _exactQueries.Length)
+                    {
+                        position = 0;
+                    }
                 }
             }
             else
@@ -288,14 +479,16 @@ namespace Bun3.Gameplay.Tests
                 {
                     counts.Add(_exactQueries[position]);
                     checksum += counts.Remove(_exactQueries[position]) * 3;
-                    if (++position == _exactQueries.Length) position = 0;
+                    if (++position == _exactQueries.Length)
+                    {
+                        position = 0;
+                    }
                 }
             }
 
             _newMutationPosition = position;
-            var exactKindCount = _containerKind == TagContainerKind.TagContainer
-                ? _tags!.ExactKindCount
-                : _counts!.ExactKindCount;
+            var exactKindCount =
+                _containerKind == TagContainerKind.TagContainer ? _tags!.ExactKindCount : _counts!.ExactKindCount;
             return checked(checksum * 31 + exactKindCount);
         }
 
@@ -307,15 +500,26 @@ namespace Bun3.Gameplay.Tests
             {
                 if (_containerKind == TagContainerKind.TagContainer)
                 {
-                    if (_legacy.Add(_exactQueries[position])) checksum++;
-                    if (_legacy.Remove(_exactQueries[position]) != 0) checksum += 2;
+                    if (_legacy.Add(_exactQueries[position]))
+                    {
+                        checksum++;
+                    }
+
+                    if (_legacy.Remove(_exactQueries[position]) != 0)
+                    {
+                        checksum += 2;
+                    }
                 }
                 else
                 {
                     _legacy.Add(_exactQueries[position]);
                     checksum += _legacy.Remove(_exactQueries[position]) * 3;
                 }
-                if (++position == _exactQueries.Length) position = 0;
+
+                if (++position == _exactQueries.Length)
+                {
+                    position = 0;
+                }
             }
 
             _legacyMutationPosition = position;
@@ -335,14 +539,26 @@ namespace Bun3.Gameplay.Tests
                 {
                     for (var read = 0; read < 9; read++)
                     {
-                        if (tags.Has(_parentQueries[position])) checksum++;
-                        if (++position == _parentQueries.Length) position = 0;
+                        if (tags.Has(_parentQueries[position]))
+                        {
+                            checksum++;
+                        }
+
+                        if (++position == _parentQueries.Length)
+                        {
+                            position = 0;
+                        }
                     }
 
                     if (removeNext)
+                    {
                         tags.Remove(_exactQueries[0]);
+                    }
                     else
+                    {
                         tags.Add(_exactQueries[0]);
+                    }
+
                     removeNext = !removeNext;
                     checksum += tags.ExactKindCount;
                 }
@@ -354,14 +570,26 @@ namespace Bun3.Gameplay.Tests
                 {
                     for (var read = 0; read < 9; read++)
                     {
-                        if (counts.Has(_parentQueries[position])) checksum++;
-                        if (++position == _parentQueries.Length) position = 0;
+                        if (counts.Has(_parentQueries[position]))
+                        {
+                            checksum++;
+                        }
+
+                        if (++position == _parentQueries.Length)
+                        {
+                            position = 0;
+                        }
                     }
 
                     if (removeNext)
+                    {
                         counts.Remove(_exactQueries[0]);
+                    }
                     else
+                    {
                         counts.Add(_exactQueries[0]);
+                    }
+
                     removeNext = !removeNext;
                     checksum += counts.ExactKindCount;
                 }
@@ -382,14 +610,26 @@ namespace Bun3.Gameplay.Tests
             {
                 for (var read = 0; read < 9; read++)
                 {
-                    if (_legacy.Has(_parentQueries[position])) checksum++;
-                    if (++position == _parentQueries.Length) position = 0;
+                    if (_legacy.Has(_parentQueries[position]))
+                    {
+                        checksum++;
+                    }
+
+                    if (++position == _parentQueries.Length)
+                    {
+                        position = 0;
+                    }
                 }
 
                 if (removeNext)
+                {
                     _legacy.Remove(_exactQueries[0]);
+                }
                 else
+                {
                     _legacy.Add(_exactQueries[0]);
+                }
+
                 removeNext = !removeNext;
                 checksum += _legacy.ExactKindCount;
             }
@@ -401,7 +641,11 @@ namespace Bun3.Gameplay.Tests
 
         private GameplayTag[] GetQueries(TagQueryKind kind)
         {
-            if (kind == TagQueryKind.ExactHit) return _exactQueries;
+            if (kind == TagQueryKind.ExactHit)
+            {
+                return _exactQueries;
+            }
+
             return kind == TagQueryKind.ParentHit ? _parentQueries : _missQueries;
         }
 
@@ -412,10 +656,14 @@ namespace Bun3.Gameplay.Tests
         {
             var names = new List<string>(catalogSize);
             for (var index = 0; index < exactKinds; index++)
+            {
                 names.Add(BuildChainLeaf(index, depth));
+            }
 
             for (var index = 0; index < catalogSize - exactKinds * depth; index++)
+            {
                 names.Add("f" + index);
+            }
 
             return names;
         }
@@ -424,7 +672,10 @@ namespace Bun3.Gameplay.Tests
         {
             var path = new StringBuilder().Append('b').Append(chain);
             for (var level = 1; level < depth; level++)
+            {
                 path.Append(".l").Append(level);
+            }
+
             return path.ToString();
         }
     }
@@ -450,17 +701,29 @@ namespace Bun3.Gameplay.Tests
                 return false;
             }
             else
+            {
                 _exactCounts.Add(tag.Index, 1);
+            }
+
             return true;
         }
 
         internal int Remove(GameplayTag tag)
         {
-            if (!_exactCounts.TryGetValue(tag.Index, out var count)) return 0;
+            if (!_exactCounts.TryGetValue(tag.Index, out var count))
+            {
+                return 0;
+            }
+
             if (count == 1)
+            {
                 _exactCounts.Remove(tag.Index);
+            }
             else
+            {
                 _exactCounts[tag.Index] = count - 1;
+            }
+
             return 1;
         }
 
@@ -468,11 +731,19 @@ namespace Bun3.Gameplay.Tests
         {
             foreach (var pair in _exactCounts)
             {
-                if (pair.Value == 0) continue;
+                if (pair.Value == 0)
+                {
+                    continue;
+                }
+
                 var current = _catalog.GetRequiredByIndex(pair.Key);
                 while (current.IsValid)
                 {
-                    if (current == query) return true;
+                    if (current == query)
+                    {
+                        return true;
+                    }
+
                     current = _catalog.GetParent(current);
                 }
             }
@@ -485,70 +756,114 @@ namespace Bun3.Gameplay.Tests
     {
         private const int LatencyBlockSize = 16;
         private const int LatencySampleCount = 1_001;
-        private static readonly int[] CatalogSizes = { 5_000, 50_000 };
-        private static readonly int[] ExactKindCounts = { 8, 32, 64 };
-        private static readonly int[] Depths = { 1, 4, 8, 16 };
+        private static readonly int[] CatalogSizes =
+        {
+            5_000,
+            50_000
+        };
+        private static readonly int[] ExactKindCounts =
+        {
+            8,
+            32,
+            64
+        };
+        private static readonly int[] Depths =
+        {
+            1,
+            4,
+            8,
+            16
+        };
         private static readonly TagContainerKind[] ContainerKinds =
-            { TagContainerKind.TagContainer, TagContainerKind.TagCountContainer };
+        {
+            TagContainerKind.TagContainer,
+            TagContainerKind.TagCountContainer,
+        };
         private static readonly TagQueryKind[] QueryKinds =
-            { TagQueryKind.ExactHit, TagQueryKind.ParentHit, TagQueryKind.Miss };
+        {
+            TagQueryKind.ExactHit,
+            TagQueryKind.ParentHit,
+            TagQueryKind.Miss,
+        };
         private static readonly TagMutationKind[] MutationKinds =
-            { TagMutationKind.AddRemove, TagMutationKind.ReadWriteMixed };
+        {
+            TagMutationKind.AddRemove,
+            TagMutationKind.ReadWriteMixed,
+        };
 
         internal static TagPerformanceResult[] MeasureMatrix(string backendName)
         {
             var results = new TagPerformanceResult[144];
             var resultIndex = 0;
             foreach (var catalogSize in CatalogSizes)
-            foreach (var exactKinds in ExactKindCounts)
-            foreach (var depth in Depths)
-            foreach (var containerKind in ContainerKinds)
-            foreach (var queryKind in QueryKinds)
             {
-                var fixture = TagRuntimeFixture.Create(catalogSize, exactKinds, depth, containerKind);
-                fixture.WarmUp();
-                var newWorkload = new QueryWorkload(fixture, 100_000, queryKind, useLegacy: false);
-                var legacyWorkload = new QueryWorkload(fixture, 100_000, queryKind, useLegacy: true);
-                newWorkload.Run();
-                var semanticChecksum = newWorkload.Checksum;
-                legacyWorkload.Run();
-                var expectedChecksum = queryKind == TagQueryKind.Miss ? 0 : 100_000;
-                Assert.That(semanticChecksum, Is.EqualTo(expectedChecksum));
-                Assert.That(legacyWorkload.Checksum, Is.EqualTo(semanticChecksum));
-                var allocationCount = MeasureAllocation(newWorkload.Run);
-                legacyWorkload.Run();
-                Assert.That(newWorkload.Checksum, Is.EqualTo(expectedChecksum));
-                Assert.That(legacyWorkload.Checksum, Is.EqualTo(expectedChecksum));
-                Assert.That(allocationCount, Is.Zero);
-
-                var newBatchTicks = MeasureQueryBatch(newWorkload);
-                var legacyBatchTicks = MeasureQueryBatch(legacyWorkload);
-                Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
-                Assert.That(newBatchTicks, Is.LessThanOrEqualTo(legacyBatchTicks));
-
-                var newTicks = new long[LatencySampleCount];
-                var legacyTicks = new long[LatencySampleCount];
-                for (var sample = 0; sample < LatencySampleCount; sample++)
+                foreach (var exactKinds in ExactKindCounts)
                 {
-                    if ((sample & 1) == 0)
+                    foreach (var depth in Depths)
                     {
-                        newTicks[sample] = MeasureNewLatency(fixture, queryKind);
-                        legacyTicks[sample] = MeasureLegacyLatency(fixture, queryKind);
-                    }
-                    else
-                    {
-                        legacyTicks[sample] = MeasureLegacyLatency(fixture, queryKind);
-                        newTicks[sample] = MeasureNewLatency(fixture, queryKind);
+                        foreach (var containerKind in ContainerKinds)
+                        {
+                            foreach (var queryKind in QueryKinds)
+                            {
+                                var fixture = TagRuntimeFixture.Create(catalogSize, exactKinds, depth, containerKind);
+                                fixture.WarmUp();
+                                var newWorkload = new QueryWorkload(fixture, 100_000, queryKind, useLegacy: false);
+                                var legacyWorkload = new QueryWorkload(fixture, 100_000, queryKind, useLegacy: true);
+                                newWorkload.Run();
+                                var semanticChecksum = newWorkload.Checksum;
+                                legacyWorkload.Run();
+                                var expectedChecksum = queryKind == TagQueryKind.Miss ? 0 : 100_000;
+                                Assert.That(semanticChecksum, Is.EqualTo(expectedChecksum));
+                                Assert.That(legacyWorkload.Checksum, Is.EqualTo(semanticChecksum));
+                                var allocationCount = MeasureAllocation(newWorkload.Run);
+                                legacyWorkload.Run();
+                                Assert.That(newWorkload.Checksum, Is.EqualTo(expectedChecksum));
+                                Assert.That(legacyWorkload.Checksum, Is.EqualTo(expectedChecksum));
+                                Assert.That(allocationCount, Is.Zero);
+
+                                var newBatchTicks = MeasureQueryBatch(newWorkload);
+                                var legacyBatchTicks = MeasureQueryBatch(legacyWorkload);
+                                Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
+                                Assert.That(newBatchTicks, Is.LessThanOrEqualTo(legacyBatchTicks));
+
+                                var newTicks = new long[LatencySampleCount];
+                                var legacyTicks = new long[LatencySampleCount];
+                                for (var sample = 0; sample < LatencySampleCount; sample++)
+                                {
+                                    if ((sample & 1) == 0)
+                                    {
+                                        newTicks[sample] = MeasureNewLatency(fixture, queryKind);
+                                        legacyTicks[sample] = MeasureLegacyLatency(fixture, queryKind);
+                                    }
+                                    else
+                                    {
+                                        legacyTicks[sample] = MeasureLegacyLatency(fixture, queryKind);
+                                        newTicks[sample] = MeasureNewLatency(fixture, queryKind);
+                                    }
+                                }
+
+                                Array.Sort(newTicks);
+                                Array.Sort(legacyTicks);
+                                results[resultIndex++] = new TagPerformanceResult(
+                                    backendName,
+                                    catalogSize,
+                                    exactKinds,
+                                    depth,
+                                    containerKind,
+                                    queryKind,
+                                    newTicks[500],
+                                    newTicks[950],
+                                    newTicks[990],
+                                    legacyTicks[500],
+                                    legacyTicks[950],
+                                    legacyTicks[990],
+                                    semanticChecksum,
+                                    allocationCount
+                                );
+                            }
+                        }
                     }
                 }
-
-                Array.Sort(newTicks);
-                Array.Sort(legacyTicks);
-                results[resultIndex++] = new TagPerformanceResult(
-                    backendName, catalogSize, exactKinds, depth, containerKind, queryKind,
-                    newTicks[500], newTicks[950], newTicks[990],
-                    legacyTicks[500], legacyTicks[950], legacyTicks[990],
-                    semanticChecksum, allocationCount);
             }
 
             return results;
@@ -559,62 +874,101 @@ namespace Bun3.Gameplay.Tests
             var results = new TagMutationPerformanceResult[96];
             var resultIndex = 0;
             foreach (var catalogSize in CatalogSizes)
-            foreach (var exactKinds in ExactKindCounts)
-            foreach (var depth in Depths)
-            foreach (var containerKind in ContainerKinds)
-            foreach (var mutationKind in MutationKinds)
             {
-                var fixture = TagRuntimeFixture.Create(
-                    catalogSize, exactKinds, depth, containerKind,
-                    startEmpty: mutationKind == TagMutationKind.AddRemove);
-                fixture.WarmUpMutation();
-                var newWorkload = new MutationWorkload(fixture, 1_000, mutationKind, useLegacy: false);
-                var legacyWorkload = new MutationWorkload(fixture, 1_000, mutationKind, useLegacy: true);
-                newWorkload.Run();
-                var semanticChecksum = newWorkload.Checksum;
-                legacyWorkload.Run();
-                var expectedChecksum = GetExpectedMutationChecksum(mutationKind, exactKinds);
-                Assert.That(semanticChecksum, Is.EqualTo(expectedChecksum));
-                Assert.That(legacyWorkload.Checksum, Is.EqualTo(semanticChecksum));
-                var allocationCount = MeasureAllocation(newWorkload.Run);
-                legacyWorkload.Run();
-                Assert.That(allocationCount, Is.Zero);
-                Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
-
-                var newTicks = new long[101];
-                var legacyTicks = new long[101];
-                for (var sample = 0; sample < newTicks.Length; sample++)
+                foreach (var exactKinds in ExactKindCounts)
                 {
-                    if ((sample & 1) == 0)
+                    foreach (var depth in Depths)
                     {
-                        newTicks[sample] = MeasureMutationBatch(newWorkload);
-                        legacyTicks[sample] = MeasureMutationBatch(legacyWorkload);
-                    }
-                    else
-                    {
-                        legacyTicks[sample] = MeasureMutationBatch(legacyWorkload);
-                        newTicks[sample] = MeasureMutationBatch(newWorkload);
-                    }
-                    Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
-                }
+                        foreach (var containerKind in ContainerKinds)
+                        {
+                            foreach (var mutationKind in MutationKinds)
+                            {
+                                var fixture = TagRuntimeFixture.Create(
+                                    catalogSize,
+                                    exactKinds,
+                                    depth,
+                                    containerKind,
+                                    startEmpty: mutationKind == TagMutationKind.AddRemove
+                                );
+                                fixture.WarmUpMutation();
+                                var newWorkload = new MutationWorkload(fixture, 1_000, mutationKind, useLegacy: false);
+                                var legacyWorkload = new MutationWorkload(
+                                    fixture,
+                                    1_000,
+                                    mutationKind,
+                                    useLegacy: true
+                                );
+                                newWorkload.Run();
+                                var semanticChecksum = newWorkload.Checksum;
+                                legacyWorkload.Run();
+                                var expectedChecksum = GetExpectedMutationChecksum(mutationKind, exactKinds);
+                                Assert.That(semanticChecksum, Is.EqualTo(expectedChecksum));
+                                Assert.That(legacyWorkload.Checksum, Is.EqualTo(semanticChecksum));
+                                var allocationCount = MeasureAllocation(newWorkload.Run);
+                                legacyWorkload.Run();
+                                Assert.That(allocationCount, Is.Zero);
+                                Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
 
-                if (mutationKind == TagMutationKind.ReadWriteMixed)
-                {
-                    var newBatch = new MutationWorkload(fixture, 100_000, mutationKind, useLegacy: false);
-                    var legacyBatch = new MutationWorkload(fixture, 100_000, mutationKind, useLegacy: true);
-                    var newBatchTicks = MeasureMutationBatch(newBatch);
-                    var legacyBatchTicks = MeasureMutationBatch(legacyBatch);
-                    Assert.That(newBatch.Checksum, Is.EqualTo(legacyBatch.Checksum));
-                    Assert.That(newBatchTicks, Is.LessThanOrEqualTo(legacyBatchTicks));
-                }
+                                var newTicks = new long[101];
+                                var legacyTicks = new long[101];
+                                for (var sample = 0; sample < newTicks.Length; sample++)
+                                {
+                                    if ((sample & 1) == 0)
+                                    {
+                                        newTicks[sample] = MeasureMutationBatch(newWorkload);
+                                        legacyTicks[sample] = MeasureMutationBatch(legacyWorkload);
+                                    }
+                                    else
+                                    {
+                                        legacyTicks[sample] = MeasureMutationBatch(legacyWorkload);
+                                        newTicks[sample] = MeasureMutationBatch(newWorkload);
+                                    }
 
-                Array.Sort(newTicks);
-                Array.Sort(legacyTicks);
-                results[resultIndex++] = new TagMutationPerformanceResult(
-                    backendName, catalogSize, exactKinds, depth, containerKind, mutationKind,
-                    newTicks[50], newTicks[95], newTicks[99],
-                    legacyTicks[50], legacyTicks[95], legacyTicks[99],
-                    semanticChecksum, allocationCount);
+                                    Assert.That(newWorkload.Checksum, Is.EqualTo(legacyWorkload.Checksum));
+                                }
+
+                                if (mutationKind == TagMutationKind.ReadWriteMixed)
+                                {
+                                    var newBatch = new MutationWorkload(
+                                        fixture,
+                                        100_000,
+                                        mutationKind,
+                                        useLegacy: false
+                                    );
+                                    var legacyBatch = new MutationWorkload(
+                                        fixture,
+                                        100_000,
+                                        mutationKind,
+                                        useLegacy: true
+                                    );
+                                    var newBatchTicks = MeasureMutationBatch(newBatch);
+                                    var legacyBatchTicks = MeasureMutationBatch(legacyBatch);
+                                    Assert.That(newBatch.Checksum, Is.EqualTo(legacyBatch.Checksum));
+                                    Assert.That(newBatchTicks, Is.LessThanOrEqualTo(legacyBatchTicks));
+                                }
+
+                                Array.Sort(newTicks);
+                                Array.Sort(legacyTicks);
+                                results[resultIndex++] = new TagMutationPerformanceResult(
+                                    backendName,
+                                    catalogSize,
+                                    exactKinds,
+                                    depth,
+                                    containerKind,
+                                    mutationKind,
+                                    newTicks[50],
+                                    newTicks[95],
+                                    newTicks[99],
+                                    legacyTicks[50],
+                                    legacyTicks[95],
+                                    legacyTicks[99],
+                                    semanticChecksum,
+                                    allocationCount
+                                );
+                            }
+                        }
+                    }
+                }
             }
 
             return results;
@@ -622,8 +976,16 @@ namespace Bun3.Gameplay.Tests
 
         private static int GetExpectedMutationChecksum(TagMutationKind mutationKind, int exactKinds)
         {
-            if (mutationKind == TagMutationKind.AddRemove) return 93_000;
-            if (exactKinds == 8) return 1_600;
+            if (mutationKind == TagMutationKind.AddRemove)
+            {
+                return 93_000;
+            }
+
+            if (exactKinds == 8)
+            {
+                return 1_600;
+            }
+
             return exactKinds == 32 ? 4_038 : 7_244;
         }
 
@@ -636,7 +998,10 @@ namespace Bun3.Gameplay.Tests
             recorder.FilterToCurrentThread();
 #endif
             recorder.enabled = true;
-            try { workload(); }
+            try
+            {
+                workload();
+            }
             finally
             {
                 recorder.enabled = false;
@@ -644,6 +1009,7 @@ namespace Bun3.Gameplay.Tests
                 recorder.CollectFromAllThreads();
 #endif
             }
+
             return recorder.sampleBlockCount;
 #else
             var before = GC.GetAllocatedBytesForCurrentThread();
@@ -695,7 +1061,11 @@ namespace Bun3.Gameplay.Tests
                 _useLegacy = useLegacy;
             }
 
-            internal int Checksum { get; private set; }
+            internal int Checksum
+            {
+                get;
+                private set;
+            }
 
             internal void Run()
             {
@@ -712,8 +1082,7 @@ namespace Bun3.Gameplay.Tests
             private readonly TagMutationKind _kind;
             private readonly bool _useLegacy;
 
-            internal MutationWorkload(
-                TagRuntimeFixture fixture, int operations, TagMutationKind kind, bool useLegacy)
+            internal MutationWorkload(TagRuntimeFixture fixture, int operations, TagMutationKind kind, bool useLegacy)
             {
                 _fixture = fixture;
                 _operations = operations;
@@ -721,7 +1090,11 @@ namespace Bun3.Gameplay.Tests
                 _useLegacy = useLegacy;
             }
 
-            internal int Checksum { get; private set; }
+            internal int Checksum
+            {
+                get;
+                private set;
+            }
 
             internal void Run()
             {

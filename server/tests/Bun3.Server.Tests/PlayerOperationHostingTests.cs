@@ -15,27 +15,58 @@ public class PlayerOperationHostingTests
 {
     private static IHost BuildHost(OperationStore store)
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
-        builder.Services.AddPlayerServer<ExecutionSession, ExecutionPlayer, PlayersRequest, PlayersResponse, PlayersUpdate>(
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true
+        });
+        builder.Services.AddPlayerServer<
+            ExecutionSession,
+            ExecutionPlayer,
+            PlayersRequest,
+            PlayersResponse,
+            PlayersUpdate
+        >(
             store: _ => store,
             configure: config =>
             {
-                config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(async (session, request) =>
-                {
-                    var result = await session.SignInAsync(request.DeviceId);
-                    return new LoginResponse { Gold = result.Player.Gold };
-                });
-                config.OnRequest<AddGoldRequest, AddGoldResponse>((session, request) =>
-                {
-                    session.Player!.Gold += request.Amount;
-                    session.Player.MarkDirty();
-                    return new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse { Gold = session.Player.Gold });
-                });
-                config.OnRequest<GetGoldRequest, GetGoldResponse>((session, request) =>
-                    new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse { Gold = session.Player!.Gold }));
+                config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(
+                    async (session, request) =>
+                    {
+                        var result = await session.SignInAsync(request.DeviceId);
+                        return new LoginResponse
+                        {
+                            Gold = result.Player.Gold
+                        };
+                    }
+                );
+                config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                    (session, request) =>
+                    {
+                        session.Player!.Gold += request.Amount;
+                        session.Player.MarkDirty();
+                        return new ValueTask<Reply<AddGoldResponse>>(
+                            new AddGoldResponse
+                            {
+                                Gold = session.Player.Gold
+                            }
+                        );
+                    }
+                );
+                config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                    (session, request) =>
+                        new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse
+                        {
+                            Gold = session.Player!.Gold
+                        })
+                );
             },
             serverOptions: options => options.Port = 0,
-            playersOptions: options => { options.SaveInterval = TimeSpan.Zero; options.PlayerTickInterval = TimeSpan.FromMilliseconds(20); });
+            playersOptions: options =>
+            {
+                options.SaveInterval = TimeSpan.Zero;
+                options.PlayerTickInterval = TimeSpan.FromMilliseconds(20);
+            }
+        );
         return builder.Build();
     }
 
@@ -47,21 +78,38 @@ public class PlayerOperationHostingTests
         await host.StartAsync();
         var registry = host.Services.GetRequiredService<PlayerRegistry<ExecutionPlayer>>();
         var port = host.Services.GetRequiredService<TcpTransportListener>().BoundPort!.Value;
-        var connector = new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = port });
+        var connector = new TcpConnector(new TcpConnectorOptions
+        {
+            Host = "127.0.0.1",
+            Port = port
+        });
         var client = await RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(connector);
-        await client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = "a" });
-        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = -1 });
+        await client.RequestAsync<LoginResponse>(new LoginRequest
+        {
+            DeviceId = "a"
+        });
+        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+        {
+            Amount = -1
+        });
         var deadline = DateTime.UtcNow + PlayerExecutionHarness.Timeout;
-        while (store.Rows["a"].Gold != 99 && DateTime.UtcNow < deadline) await Task.Delay(20);
+        while (store.Rows["a"].Gold != 99 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
         Assert.That(store.Rows["a"].Gold, Is.EqualTo(99), "ticker saves through the registered adapter");
         client.Close();
         var session = registry.Wrap(new PlayersConfig<ExecutionSession>(), c => new ExecutionSession(c))(
-            new FakeConnection(1, new FakeTransport()));
+            new FakeConnection(1, new FakeTransport())
+        );
         var player = (await session.SignInAsync("a")).Player;
-        player.Gold = 98; player.MarkDirty();
+        player.Gold = 98;
+        player.MarkDirty();
         await registry.HandleSessionClosedAsync(session);
         Assert.That(store.Rows["a"].Gold, Is.EqualTo(98));
-        player.Gold = 97; player.MarkDirty();
+        player.Gold = 97;
+        player.MarkDirty();
         await host.StopAsync();
         Assert.That(store.Rows["a"].Gold, Is.EqualTo(97));
         Assert.That(player.SaveCalls, Is.Zero);
@@ -74,7 +122,11 @@ public class PlayerOperationHostingTests
         var store = new OperationStore();
         var entered = PlayerExecutionHarness.Barrier();
         var release = PlayerExecutionHarness.Barrier();
-        store.BeforeCommit = async () => { entered.TrySetResult(true); await release.Task; };
+        store.BeforeCommit = async () =>
+        {
+            entered.TrySetResult(true);
+            await release.Task;
+        };
         using var host = BuildHost(store);
         await host.StartAsync();
         var registry = host.Services.GetRequiredService<PlayerRegistry<ExecutionPlayer>>();
@@ -83,13 +135,20 @@ public class PlayerOperationHostingTests
         await entered.Task.WaitAsync(PlayerExecutionHarness.Timeout);
         Assert.That(registry.Players, Is.Empty);
         var stopping = host.StopAsync();
-        Assert.That((await registry.ExecuteAsync(new TransferOperation())).Status, Is.EqualTo(RpcStatus.InvalidOperation));
+        Assert.That(
+            (await registry.ExecuteAsync(new TransferOperation())).Status,
+            Is.EqualTo(RpcStatus.InvalidOperation)
+        );
         var loadedBeforeRejectedLogin = store.Loaded.Count;
         var factory = registry.Wrap(new PlayersConfig<ExecutionSession>(), c => new ExecutionSession(c));
         var newSession = factory(new FakeConnection(3, new FakeTransport()));
         Assert.ThrowsAsync<InvalidOperationException>(async () => await newSession.SignInAsync("c"));
         Assert.That(newSession.Player, Is.Null);
-        Assert.That(store.Loaded.Count, Is.EqualTo(loadedBeforeRejectedLogin), "closed admission must not load or attach a new player");
+        Assert.That(
+            store.Loaded.Count,
+            Is.EqualTo(loadedBeforeRejectedLogin),
+            "closed admission must not load or attach a new player"
+        );
         Assert.That(stopping.IsCompleted, Is.False);
         release.TrySetResult(true);
         Assert.That((await running).Outcome, Is.EqualTo(PlayerOperationOutcome.Committed));
@@ -112,7 +171,11 @@ public class PlayerOperationHostingTests
         var release = PlayerExecutionHarness.Barrier();
         store.BeforeLock = async key =>
         {
-            if (key == "a") { held.TrySetResult(true); await release.Task; }
+            if (key == "a")
+            {
+                held.TrySetResult(true);
+                await release.Task;
+            }
         };
         store.FailWriteAt = 1;
         var failingOperation = registry.ExecuteAsync(new TransferOperation()).AsTask();
@@ -121,8 +184,10 @@ public class PlayerOperationHostingTests
         var replacementLogin = replacementSession.SignInAsync("a").AsTask();
         var oldDetach = registry.HandleSessionClosedAsync(oldSession).AsTask();
         release.TrySetResult(true);
-        Assert.That((await failingOperation.WaitAsync(PlayerExecutionHarness.Timeout)).Outcome,
-            Is.EqualTo(PlayerOperationOutcome.Failed));
+        Assert.That(
+            (await failingOperation.WaitAsync(PlayerExecutionHarness.Timeout)).Outcome,
+            Is.EqualTo(PlayerOperationOutcome.Failed)
+        );
         store.FailWriteAt = 0;
         var replacement = (await replacementLogin.WaitAsync(PlayerExecutionHarness.Timeout)).Player;
         Assert.That(replacement, Is.Not.SameAs(oldPlayer));
@@ -130,7 +195,8 @@ public class PlayerOperationHostingTests
         await oldDetach.WaitAsync(PlayerExecutionHarness.Timeout);
         Assert.That(oldPlayer.IsValid, Is.False);
         Assert.That(oldPlayer.ReleaseCalls, Is.EqualTo(1));
-        replacement.Gold = 77; replacement.MarkDirty();
+        replacement.Gold = 77;
+        replacement.MarkDirty();
         Assert.That(registry.TryGet("a"), Is.SameAs(replacement));
         Assert.That(replacementSession.Player, Is.SameAs(replacement));
         Assert.That(store.Rows["a"].Gold, Is.EqualTo(100));

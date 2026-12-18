@@ -30,14 +30,17 @@ namespace Bun3.Unity.Diagnostics
                 using (var view = OpenView(frame, MainThreadIndex))
                 {
                     if (view == null || !view.valid)
+                    {
                         continue;
+                    }
 
                     var sample = new ProfilerFrameSample();
                     sample.stat.frameIndex = frame;
                     sample.stat.cpuMs = view.frameTimeMs;
                     sample.stat.gpuMs = view.frameGpuTimeMs;
                     int root = view.GetRootItemID();
-                    sample.stat.gcAllocBytes = (long)view.GetItemColumnDataAsFloat(root, HierarchyFrameDataView.columnGcMemory);
+                    sample.stat.gcAllocBytes = (long)
+                        view.GetItemColumnDataAsFloat(root, HierarchyFrameDataView.columnGcMemory);
                     CollectMarkers(view, root, scratch, sample.markers);
                     sample.stat.renderThreadMs = ReadRenderThreadMs(frame, ref renderThreadIndex);
                     samples.Add(sample);
@@ -49,8 +52,12 @@ namespace Bun3.Unity.Diagnostics
 
         static HierarchyFrameDataView OpenView(int frame, int threadIndex) =>
             ProfilerDriver.GetHierarchyFrameDataView(
-                frame, threadIndex, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
-                HierarchyFrameDataView.columnSelfTime, false);
+                frame,
+                threadIndex,
+                HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
+                HierarchyFrameDataView.columnSelfTime,
+                false
+            );
 
         static void CollectMarkers(HierarchyFrameDataView view, int root, List<int> scratch, List<MarkerSample> markers)
         {
@@ -68,7 +75,9 @@ namespace Bun3.Unity.Diagnostics
 
                 long childrenGcSum = 0;
                 foreach (int child in scratch)
+                {
                     childrenGcSum += (long)view.GetItemColumnDataAsFloat(child, HierarchyFrameDataView.columnGcMemory);
+                }
 
                 if (id != root)
                 {
@@ -76,7 +85,13 @@ namespace Bun3.Unity.Diagnostics
                     if (!string.IsNullOrEmpty(name))
                     {
                         if (!byName.TryGetValue(name, out var m))
-                            byName[name] = m = new MarkerSample { name = name };
+                        {
+                            byName[name] = m = new MarkerSample
+                            {
+                                name = name
+                            };
+                        }
+
                         long idGc = (long)view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnGcMemory);
                         m.selfMs += view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnSelfTime);
                         m.calls += (int)view.GetItemColumnDataAsFloat(id, HierarchyFrameDataView.columnCalls);
@@ -85,7 +100,9 @@ namespace Bun3.Unity.Diagnostics
                 }
 
                 foreach (int child in scratch)
+                {
                     stack.Push(child);
+                }
             }
 
             markers.AddRange(byName.Values);
@@ -96,9 +113,11 @@ namespace Bun3.Unity.Diagnostics
             if (renderThreadIndex >= 0)
             {
                 using (var view = OpenView(frame, renderThreadIndex))
+                {
                     return view != null && view.valid
                         ? view.GetItemColumnDataAsFloat(view.GetRootItemID(), HierarchyFrameDataView.columnTotalTime)
                         : 0f;
+                }
             }
 
             for (int ti = 1; ti < MaxThreadProbe; ti++)
@@ -106,9 +125,15 @@ namespace Bun3.Unity.Diagnostics
                 using (var view = OpenView(frame, ti))
                 {
                     if (view == null || !view.valid)
+                    {
                         return 0f;
+                    }
+
                     if (view.threadName != RenderThreadName)
+                    {
                         continue;
+                    }
+
                     renderThreadIndex = ti;
                     return view.GetItemColumnDataAsFloat(view.GetRootItemID(), HierarchyFrameDataView.columnTotalTime);
                 }

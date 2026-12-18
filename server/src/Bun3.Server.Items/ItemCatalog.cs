@@ -37,7 +37,8 @@ namespace Bun3.Server.Items
             long[] maxRegens,
             ItemId[] regenItems,
             Dictionary<string, int> lookup,
-            Dictionary<long, int> externalLookup)
+            Dictionary<long, int> externalLookup
+        )
         {
             _ids = ids;
             _maxCounts = maxCounts;

@@ -23,8 +23,8 @@ namespace Bun3.Unity.Agents
         public string n;
         public int st;
         public long ts;
-        public string p;   // parent worker id — set for subagent chicks
-        public int pid;    // session process id (informational)
+        public string p; // parent worker id — set for subagent chicks
+        public int pid; // session process id (informational)
 
         public bool IsCrashed(long nowMs) => nowMs - ts >= CrashedAfterMs;
 

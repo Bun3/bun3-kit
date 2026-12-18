@@ -45,9 +45,15 @@ namespace Bun3.Unity.Audio.Tests
             _locator.Add(key, new ResourceLocationBase(key, key, _provider.ProviderId, typeof(AudioClip)));
             Addressables.ResourceManager.ResourceProviders.Add(_provider);
             Addressables.AddResourceLocator(_locator);
-            _system = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            _system = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             _definition = ScriptableObject.CreateInstance<SoundDef>();
-            _definition.AddressableClips = new[] { new AssetReferenceT<AudioClip>(key) };
+            _definition.AddressableClips = new[]
+            {
+                new AssetReferenceT<AudioClip>(key)
+            };
         }
 
         [UnityTearDown]
@@ -60,7 +66,10 @@ namespace Bun3.Unity.Audio.Tests
                 foreach (var task in _pending)
                 {
                     while (!task.IsCompleted)
+                    {
                         yield return null;
+                    }
+
                     _ = task.Exception;
                 }
             }
@@ -71,14 +80,21 @@ namespace Bun3.Unity.Audio.Tests
                 _pending.Clear();
                 _system?.Dispose();
                 if (_definition != null)
+                {
                     Object.DestroyImmediate(_definition);
+                }
+
                 if (_locator != null)
+                {
                     Addressables.RemoveResourceLocator(_locator);
+                }
+
                 if (_provider != null)
                 {
                     Addressables.ResourceManager.ResourceProviders.Remove(_provider);
                     _provider.Dispose();
                 }
+
                 _system = null;
                 _definition = null;
                 _locator = null;
@@ -109,10 +125,15 @@ namespace Bun3.Unity.Audio.Tests
         public IEnumerator Preload_InvalidGuid_WarnsAndStaysUnpreloaded()
         {
             var missingKey = Guid.NewGuid().ToString("N");
-            _definition.AddressableClips = new[] { new AssetReferenceT<AudioClip>(missingKey) };
+            _definition.AddressableClips = new[]
+            {
+                new AssetReferenceT<AudioClip>(missingKey)
+            };
             using var expectedFailure = CaptureExpectedFailure(exception =>
-                exception is InvalidKeyException invalidKey &&
-                Equals(invalidKey.Key, missingKey) && invalidKey.Type == typeof(AudioClip));
+                exception is InvalidKeyException invalidKey
+                && Equals(invalidKey.Key, missingKey)
+                && invalidKey.Type == typeof(AudioClip)
+            );
             LogAssert.Expect(LogType.Warning, new Regex("SoundSystem.PreloadAsync: failed to load"));
             yield return Observe(StartPreload());
             Assert.That(expectedFailure.CaptureCount, Is.EqualTo(1));
@@ -124,7 +145,12 @@ namespace Bun3.Unity.Audio.Tests
         public IEnumerator Preload_LaterClipFails_ReleasesEarlierClips()
         {
             var failedKey = Guid.NewGuid().ToString("N");
-            var failedLocation = new ResourceLocationBase(failedKey, failedKey, _provider.ProviderId, typeof(AudioClip));
+            var failedLocation = new ResourceLocationBase(
+                failedKey,
+                failedKey,
+                _provider.ProviderId,
+                typeof(AudioClip)
+            );
             var failure = new InvalidOperationException("Controlled preload failure");
             failedLocation.Data = failure;
             _locator.Add(failedKey, failedLocation);
@@ -141,23 +167,37 @@ namespace Bun3.Unity.Audio.Tests
             Assert.That(expectedFailure.CaptureCount, Is.EqualTo(1));
             Assert.IsFalse(_system.IsPreloaded(_definition));
             Assert.IsNull(_definition.RuntimeClips);
-            Assert.That(_provider.ReleaseCount, Is.EqualTo(1), "A failed later clip must release the earlier successful load.");
+            Assert.That(
+                _provider.ReleaseCount,
+                Is.EqualTo(1),
+                "A failed later clip must release the earlier successful load."
+            );
             Assert.IsTrue(_provider.Clip == null);
         }
 
         [UnityTest]
         public IEnumerator Preload_InvalidReference_ReleasesEarlierClipsBeforePropagatingException()
         {
-            _definition.AddressableClips = new[] { _definition.AddressableClips[0], null };
+            _definition.AddressableClips = new[]
+            {
+                _definition.AddressableClips[0],
+                null
+            };
             var pending = StartPreload();
             _provider.CompletePending();
             while (!pending.IsCompleted)
+            {
                 yield return null;
+            }
 
             Assert.Throws<NullReferenceException>(() => pending.GetAwaiter().GetResult());
             Assert.IsFalse(_system.IsPreloaded(_definition));
             Assert.IsNull(_definition.RuntimeClips);
-            Assert.That(_provider.ReleaseCount, Is.EqualTo(1), "An unexpected exception must release earlier successful loads.");
+            Assert.That(
+                _provider.ReleaseCount,
+                Is.EqualTo(1),
+                "An unexpected exception must release earlier successful loads."
+            );
             Assert.IsTrue(_provider.Clip == null);
         }
 
@@ -204,7 +244,10 @@ namespace Bun3.Unity.Audio.Tests
             cancellation.Cancel();
             _provider.CompletePending();
             while (!pending.IsCompleted)
+            {
                 yield return null;
+            }
+
             Assert.Catch<OperationCanceledException>(() => pending.GetAwaiter().GetResult());
             Assert.IsNull(_definition.RuntimeClips);
             Assert.IsFalse(_system.IsPreloaded(_definition));
@@ -258,7 +301,10 @@ namespace Bun3.Unity.Audio.Tests
         private static IEnumerator Observe(Task pending)
         {
             while (!pending.IsCompleted)
+            {
                 yield return null;
+            }
+
             pending.GetAwaiter().GetResult();
         }
 
@@ -269,7 +315,11 @@ namespace Bun3.Unity.Audio.Tests
             private readonly Func<Exception, bool> _matches;
             private bool _disposed;
 
-            internal int CaptureCount { get; private set; }
+            internal int CaptureCount
+            {
+                get;
+                private set;
+            }
 
             internal ExpectedLoadFailureScope(Func<Exception, bool> matches)
             {
@@ -281,15 +331,22 @@ namespace Bun3.Unity.Audio.Tests
             private void HandleException(AsyncOperationHandle operation, Exception exception)
             {
                 if (_matches(exception))
+                {
                     CaptureCount++;
+                }
                 else
+                {
                     _previousHandler?.Invoke(operation, exception);
+                }
             }
 
             public void Dispose()
             {
                 if (_disposed)
+                {
                     return;
+                }
+
                 ResourceManager.ExceptionHandler = _previousHandler;
                 _disposed = true;
             }
@@ -298,8 +355,18 @@ namespace Bun3.Unity.Audio.Tests
         private sealed class ClipProvider : ResourceProviderBase, IDisposable
         {
             private readonly List<ProvideHandle> _pending = new List<ProvideHandle>();
-            internal AudioClip Clip { get; private set; }
-            internal int ReleaseCount { get; private set; }
+
+            internal AudioClip Clip
+            {
+                get;
+                private set;
+            }
+
+            internal int ReleaseCount
+            {
+                get;
+                private set;
+            }
 
             public override Type GetDefaultType(IResourceLocation location) => typeof(AudioClip);
 
@@ -310,6 +377,7 @@ namespace Bun3.Unity.Audio.Tests
                     provideHandle.Complete<AudioClip>(null, false, failure);
                     return;
                 }
+
                 Clip = AudioClip.Create("Addressables preload fixture", 4800, 1, 48000, false);
                 _pending.Add(provideHandle);
             }
@@ -317,7 +385,10 @@ namespace Bun3.Unity.Audio.Tests
             internal void CompletePending()
             {
                 foreach (var handle in _pending)
+                {
                     handle.Complete(Clip, true, null);
+                }
+
                 _pending.Clear();
             }
 
@@ -330,7 +401,9 @@ namespace Bun3.Unity.Audio.Tests
             public void Dispose()
             {
                 if (Clip != null)
+                {
                     Object.DestroyImmediate(Clip);
+                }
             }
         }
     }

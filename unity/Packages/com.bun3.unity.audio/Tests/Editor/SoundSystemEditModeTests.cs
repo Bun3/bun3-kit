@@ -11,28 +11,41 @@ namespace Bun3.Unity.Audio.Tests
         SoundDef definition;
         GameObject root;
 
-        [SetUp] public void Setup()
+        [SetUp]
+        public void Setup()
         {
             definition = ScriptableObject.CreateInstance<SoundDef>();
             catalog = ScriptableObject.CreateInstance<SoundCatalog>();
-            catalog.SetEntries(new[] { new SoundCatalogEntry("edit.mode", definition) });
+            catalog.SetEntries(new[]
+            {
+                new SoundCatalogEntry("edit.mode", definition)
+            });
         }
 
-        [TearDown] public void Cleanup()
+        [TearDown]
+        public void Cleanup()
         {
             SoundSystem.Shutdown();
-            if (root != null) Object.DestroyImmediate(root);
+            if (root != null)
+            {
+                Object.DestroyImmediate(root);
+            }
+
             Object.DestroyImmediate(catalog);
             Object.DestroyImmediate(definition);
         }
 
-        [Test] public void ShutdownOutsidePlayMode_DestroysRootWithoutError()
+        [Test]
+        public void ShutdownOutsidePlayMode_DestroysRootWithoutError()
         {
-            SoundSystem.Initialize(catalog, new SoundSystemConfig
-            {
-                SfxVoices = 1,
-                OnSourceCreated = source => root = source.transform.parent.gameObject,
-            });
+            SoundSystem.Initialize(
+                catalog,
+                new SoundSystemConfig
+                {
+                    SfxVoices = 1,
+                    OnSourceCreated = source => root = source.transform.parent.gameObject,
+                }
+            );
             Assert.That(root, Is.Not.Null);
 
             SoundSystem.Shutdown();

@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System;
 using System.Runtime.CompilerServices;
+using NUnit.Framework;
 
 namespace Bun3.State.Tests
 {
@@ -39,7 +39,10 @@ namespace Bun3.State.Tests
         private static (WeakReference, WeakReference, TestState, StateJournal) CreateCompletedCycle(bool rollback)
         {
             var root = new TestState();
-            var node = new TestState { Level = 2 };
+            var node = new TestState
+            {
+                Level = 2
+            };
             var owner = new ReusingOwner(root);
             if (rollback)
             {

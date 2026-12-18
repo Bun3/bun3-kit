@@ -9,7 +9,11 @@ public sealed class InMemoryConnector : IConnector
 
     public InMemoryConnector(IConnectionHandler serverHandler) => _serverHandler = serverHandler;
 
-    public DuplexConnection? ServerConnection { get; private set; }
+    public DuplexConnection? ServerConnection
+    {
+        get;
+        private set;
+    }
 
     public ValueTask<IConnection> ConnectAsync(IConnectionHandler clientHandler, CancellationToken ct = default)
     {
@@ -47,10 +51,19 @@ public sealed class DuplexConnection : IConnection
         _handler = handler;
     }
 
-    internal DuplexConnection? Peer { get; set; }
+    internal DuplexConnection? Peer
+    {
+        get;
+        set;
+    }
 
-    public long Id { get; }
+    public long Id
+    {
+        get;
+    }
+
     public string? RemoteAddress => "in-memory";
+
     public bool IsOpen => !_link.IsClosed;
 
     public ValueTask SendAsync(ReadOnlyMemory<byte> packet, CancellationToken ct = default)
@@ -60,6 +73,7 @@ public sealed class DuplexConnection : IConnection
             // ownership-transfer contract — the sender's buffer cannot be handed over, so transfer a copy
             Peer._handler.OnPacket(Peer, packet.ToArray());
         }
+
         return default;
     }
 

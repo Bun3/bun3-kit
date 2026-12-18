@@ -13,14 +13,42 @@ public sealed class GameplayDatabaseTests
     public void Build_compiles_every_catalog_from_definitions()
     {
         var kit = EffectTestKit.Create();
-        var effects = new List<EffectDef> { EffectTestKit.MinimalInstant("bolt") };
-        var slash = new AbilityDef { Name = "slash", MaxLevel = 1 };
-        slash.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
-        var warrior = new ArchetypeDef { Name = "warrior" };
-        warrior.Abilities.Add(new ArchetypeAbilityDef { AbilityName = "slash" });
+        var effects = new List<EffectDef>
+        {
+            EffectTestKit.MinimalInstant("bolt")
+        };
+        var slash = new AbilityDef
+        {
+            Name = "slash",
+            MaxLevel = 1
+        };
+        slash.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
+        var warrior = new ArchetypeDef
+        {
+            Name = "warrior"
+        };
+        warrior.Abilities.Add(new ArchetypeAbilityDef
+        {
+            AbilityName = "slash"
+        });
 
         var database = GameplayDatabase.Build(
-            kit.TagCatalog, kit.Seams, kit.Attributes, effects, new[] { slash }, new[] { warrior });
+            kit.TagCatalog,
+            kit.Seams,
+            kit.Attributes,
+            effects,
+            new[]
+            {
+                slash
+            },
+            new[]
+            {
+                warrior
+            }
+        );
 
         Assert.That(database.Effects.GetRequiredId("bolt"), Is.Zero);
         Assert.That(database.Abilities.GetRequiredId("slash"), Is.Zero);

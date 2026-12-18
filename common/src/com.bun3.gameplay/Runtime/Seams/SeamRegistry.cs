@@ -15,7 +15,8 @@ namespace Bun3.Gameplay.Seams
         internal SeamRegistry(
             IReadOnlyDictionary<ushort, IMagnitudeCalc> magnitudeCalcs,
             IReadOnlyDictionary<ushort, IExecutionCalc> executionCalcs,
-            IReadOnlyDictionary<ushort, ITargetSelector> targetSelectors)
+            IReadOnlyDictionary<ushort, ITargetSelector> targetSelectors
+        )
         {
             _magnitudeCalcs = magnitudeCalcs;
             _executionCalcs = executionCalcs;
@@ -29,7 +30,10 @@ namespace Bun3.Gameplay.Seams
         internal IMagnitudeCalc GetMagnitudeCalc(GameplayTag tag)
         {
             if (_magnitudeCalcs.TryGetValue(tag.Index, out var calc))
+            {
                 return calc;
+            }
+
             throw new KeyNotFoundException($"No magnitude calc registered for tag {tag.Index}.");
         }
 
@@ -40,7 +44,10 @@ namespace Bun3.Gameplay.Seams
         internal IExecutionCalc GetExecutionCalc(GameplayTag tag)
         {
             if (_executionCalcs.TryGetValue(tag.Index, out var exec))
+            {
                 return exec;
+            }
+
             throw new KeyNotFoundException($"No execution calc registered for tag {tag.Index}.");
         }
 
@@ -51,7 +58,10 @@ namespace Bun3.Gameplay.Seams
         internal ITargetSelector GetTargetSelector(GameplayTag tag)
         {
             if (_targetSelectors.TryGetValue(tag.Index, out var selector))
+            {
                 return selector;
+            }
+
             throw new KeyNotFoundException($"No target selector registered for tag {tag.Index}.");
         }
 

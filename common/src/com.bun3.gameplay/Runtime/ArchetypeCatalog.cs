@@ -11,7 +11,13 @@ namespace Bun3.Gameplay
     internal sealed class CompiledArchetype
     {
         internal CompiledArchetype(
-            string name, AttributeLayout layout, ushort[] attributeIds, BigNum[] bases, int[] abilityIds, int[] abilityLevels)
+            string name,
+            AttributeLayout layout,
+            ushort[] attributeIds,
+            BigNum[] bases,
+            int[] abilityIds,
+            int[] abilityLevels
+        )
         {
             Name = name;
             Layout = layout;
@@ -22,21 +28,42 @@ namespace Bun3.Gameplay
             Grants = AbilitySet.ForArchetype(abilityIds, abilityLevels);
         }
 
-        internal string Name { get; }
+        internal string Name
+        {
+            get;
+        }
 
         /// <summary>Slot layout every unit of this archetype shares.</summary>
-        internal AttributeLayout Layout { get; }
+        internal AttributeLayout Layout
+        {
+            get;
+        }
 
-        internal ushort[] AttributeIds { get; }
+        internal ushort[] AttributeIds
+        {
+            get;
+        }
 
-        internal BigNum[] Bases { get; }
+        internal BigNum[] Bases
+        {
+            get;
+        }
 
-        internal int[] AbilityIds { get; }
+        internal int[] AbilityIds
+        {
+            get;
+        }
 
-        internal int[] AbilityLevels { get; }
+        internal int[] AbilityLevels
+        {
+            get;
+        }
 
         /// <summary>Starting grants every unit of this archetype shares until its first grant change.</summary>
-        internal AbilitySet Grants { get; }
+        internal AbilitySet Grants
+        {
+            get;
+        }
     }
 
     /// <summary>Immutable catalog of compiled unit archetypes, addressed by dense id.</summary>
@@ -52,7 +79,10 @@ namespace Bun3.Gameplay
         }
 
         /// <summary>A catalog with no archetypes.</summary>
-        public static ArchetypeCatalog Empty { get; } =
+        public static ArchetypeCatalog Empty
+        {
+            get;
+        } =
             new ArchetypeCatalog(Array.Empty<CompiledArchetype>(), new Dictionary<string, int>());
 
         /// <summary>Number of compiled archetypes.</summary>
@@ -64,7 +94,11 @@ namespace Bun3.Gameplay
         /// <exception cref="KeyNotFoundException">Thrown when the name is not in the catalog.</exception>
         public int GetRequiredId(string name)
         {
-            if (_nameToId.TryGetValue(name, out var id)) return id;
+            if (_nameToId.TryGetValue(name, out var id))
+            {
+                return id;
+            }
+
             throw new KeyNotFoundException($"Archetype '{name}' is not in the catalog.");
         }
 

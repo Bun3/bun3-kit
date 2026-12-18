@@ -1,8 +1,8 @@
 using System;
 using Bun3.Unity.Core.Attributes;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Scripting.APIUpdating;
+using UnityEngine.UI;
 
 namespace Bun3.Unity.Core.UnifiedToggle
 {
@@ -49,7 +49,9 @@ namespace Bun3.Unity.Core.UnifiedToggle
         protected override void EnsureComponent()
         {
             if (_image == null)
+            {
                 _image = GetComponent<Image>();
+            }
         }
     }
 }

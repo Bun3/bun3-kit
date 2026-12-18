@@ -34,34 +34,41 @@ namespace Bun3.Gameplay.Tests
                 var (rightNumerator, rightDenominator) = Rational(rightMantissa, rightExponent);
 
                 AssertMatches(
-                    "add", left + right,
+                    "add",
+                    left + right,
                     leftNumerator * rightDenominator + rightNumerator * leftDenominator,
-                    leftDenominator * rightDenominator);
+                    leftDenominator * rightDenominator
+                );
                 AssertMatches(
-                    "subtract", left - right,
+                    "subtract",
+                    left - right,
                     leftNumerator * rightDenominator - rightNumerator * leftDenominator,
-                    leftDenominator * rightDenominator);
+                    leftDenominator * rightDenominator
+                );
                 AssertMatches(
-                    "multiply", left * right,
+                    "multiply",
+                    left * right,
                     leftNumerator * rightNumerator,
-                    leftDenominator * rightDenominator);
+                    leftDenominator * rightDenominator
+                );
                 if (rightMantissa != 0)
                 {
                     AssertMatches(
-                        "divide", left / right,
+                        "divide",
+                        left / right,
                         leftNumerator * rightDenominator,
-                        leftDenominator * rightNumerator);
+                        leftDenominator * rightNumerator
+                    );
                 }
 
-                var oracleOrder = (leftNumerator * rightDenominator)
-                    .CompareTo(rightNumerator * leftDenominator);
+                var oracleOrder = (leftNumerator * rightDenominator).CompareTo(rightNumerator * leftDenominator);
                 Assert.That(
-                    Math.Sign(left.CompareTo(right)), Is.EqualTo(Math.Sign(oracleOrder)),
-                    $"order mismatch: {leftMantissa}e{leftExponent} vs {rightMantissa}e{rightExponent}");
+                    Math.Sign(left.CompareTo(right)),
+                    Is.EqualTo(Math.Sign(oracleOrder)),
+                    $"order mismatch: {leftMantissa}e{leftExponent} vs {rightMantissa}e{rightExponent}"
+                );
 
-                Assert.That(
-                    (left + (-left)).IsZero, Is.True,
-                    $"a + (-a) is not zero: {leftMantissa}e{leftExponent}");
+                Assert.That((left + (-left)).IsZero, Is.True, $"a + (-a) is not zero: {leftMantissa}e{leftExponent}");
             }
         }
 
@@ -81,17 +88,27 @@ namespace Bun3.Gameplay.Tests
             AssertWithinTolerance("far-gap", numerator, denominator, oracle, BigInteger.One);
         }
 
-        private static (long Mantissa, int Exponent) NextOperand(
-            Random random, int minExponent, int maxExponent)
+        private static (long Mantissa, int Exponent) NextOperand(Random random, int minExponent, int maxExponent)
         {
             var digits = random.Next(1, 20);
             var lower = BigInteger.Pow(10, digits - 1);
             var value = lower + RandomBelow(random, BigInteger.Pow(10, digits) - lower);
-            if (value > long.MaxValue) value = long.MaxValue;
+            if (value > long.MaxValue)
+            {
+                value = long.MaxValue;
+            }
 
             var mantissa = (long)value;
-            if (random.Next(2) == 0) mantissa = -mantissa;
-            if (random.Next(20) == 0) mantissa = 0;
+            if (random.Next(2) == 0)
+            {
+                mantissa = -mantissa;
+            }
+
+            if (random.Next(20) == 0)
+            {
+                mantissa = 0;
+            }
+
             return (mantissa, random.Next(minExponent, maxExponent + 1));
         }
 
@@ -99,18 +116,16 @@ namespace Bun3.Gameplay.Tests
         {
             var bytes = exclusiveUpper.ToByteArray();
             random.NextBytes(bytes);
-            bytes[bytes.Length - 1] = 0;   // clear the sign bit to keep the value positive
+            bytes[bytes.Length - 1] = 0; // clear the sign bit to keep the value positive
             return new BigInteger(bytes) % exclusiveUpper;
         }
 
-        private static (BigInteger Numerator, BigInteger Denominator) Rational(
-            long mantissa, int exponent) =>
+        private static (BigInteger Numerator, BigInteger Denominator) Rational(long mantissa, int exponent) =>
             exponent >= 0
                 ? (new BigInteger(mantissa) * BigInteger.Pow(10, exponent), BigInteger.One)
                 : (new BigInteger(mantissa), BigInteger.Pow(10, -exponent));
 
-        private static void AssertMatches(
-            string label, BigNum actual, BigInteger numerator, BigInteger denominator)
+        private static void AssertMatches(string label, BigNum actual, BigInteger numerator, BigInteger denominator)
         {
             if (actual.IsZero)
             {
@@ -118,9 +133,7 @@ namespace Bun3.Gameplay.Tests
             }
             else
             {
-                Assert.That(
-                    actual.Mantissa % 10, Is.Not.Zero,
-                    $"{label}: mantissa has trailing zeros ({actual})");
+                Assert.That(actual.Mantissa % 10, Is.Not.Zero, $"{label}: mantissa has trailing zeros ({actual})");
             }
 
             var (actualNumerator, actualDenominator) = Rational(actual.Mantissa, actual.Exponent);
@@ -132,19 +145,23 @@ namespace Bun3.Gameplay.Tests
             BigInteger actualNumerator,
             BigInteger actualDenominator,
             BigInteger oracleNumerator,
-            BigInteger oracleDenominator)
+            BigInteger oracleDenominator
+        )
         {
             var left = actualNumerator * oracleDenominator;
             var right = oracleNumerator * actualDenominator;
             var difference = BigInteger.Abs(left - right);
-            if (difference.IsZero) return;
+            if (difference.IsZero)
+            {
+                return;
+            }
 
+            Assert.That(oracleNumerator.IsZero, Is.False, $"{label}: oracle is zero but result is not");
             Assert.That(
-                oracleNumerator.IsZero, Is.False,
-                $"{label}: oracle is zero but result is not");
-            Assert.That(
-                difference * Tolerance <= BigInteger.Abs(right), Is.True,
-                $"{label}: relative error exceeds 1e-17");
+                difference * Tolerance <= BigInteger.Abs(right),
+                Is.True,
+                $"{label}: relative error exceeds 1e-17"
+            );
         }
     }
 }

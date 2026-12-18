@@ -12,15 +12,24 @@ public sealed class EffectEventChainTests
     private static EffectDef Damage(string name, int amount, string? eventTag)
     {
         var def = EffectTestKit.MinimalInstant(name);
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-amount) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-amount)
+                },
+            }
+        );
         if (eventTag != null)
         {
-            def.RaiseEvents.Add(new RaiseEventDef { Tag = eventTag, AttributeId = EffectTestKit.Hp });
+            def.RaiseEvents.Add(new RaiseEventDef
+            {
+                Tag = eventTag,
+                AttributeId = EffectTestKit.Hp
+            });
         }
 
         return def;
@@ -194,7 +203,10 @@ public sealed class EffectEventChainTests
         Assert.That(kit.Defender.EventListenerCount, Is.EqualTo(1));
         Assert.That(kit.Attacker.EventListenerCount, Is.Zero);
 
-        for (var i = 0; i < 4; i++) pipeline.Tick();
+        for (var i = 0; i < 4; i++)
+        {
+            pipeline.Tick();
+        }
 
         Assert.That(kit.Defender.ActiveEffectCount, Is.EqualTo(1), "only the plain effect remains");
         Assert.That(kit.Defender.EventListenerCount, Is.Zero);
@@ -235,12 +247,14 @@ public sealed class EffectEventChainTests
         var edge = EventEdge("event.damage.taken", "retaliate", ChainListen.AsTarget);
         edge.SelectorTag = "selector.everyone";
         thorns.Chains.Add(edge);
-        thorns.OngoingConditions.Add(new ConditionDef
-        {
-            Left = Operand.Attribute(EffectTestKit.Mp),
-            Op = ComparisonOp.Greater,
-            Right = Operand.Constant(0),
-        });
+        thorns.OngoingConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.Attribute(EffectTestKit.Mp),
+                Op = ComparisonOp.Greater,
+                Right = Operand.Constant(0),
+            }
+        );
         kit.AddEffect(thorns);
         kit.RegisterSelector("selector.everyone", new AttackerSelector());
         var pipeline = kit.BuildPipeline();
@@ -251,7 +265,7 @@ public sealed class EffectEventChainTests
             target.Attributes.SetBase(EffectTestKit.Hp, 100);
         }
 
-        kit.Defender.Attributes.SetBase(EffectTestKit.Mp, 0);   // ongoing condition breaks → disabled
+        kit.Defender.Attributes.SetBase(EffectTestKit.Mp, 0); // ongoing condition breaks → disabled
         pipeline.EnqueueApply(kit.EffectId("thorns"), kit.Defender.Id, kit.Defender.Id);
         pipeline.Tick();
         pipeline.EnqueueApply(kit.EffectId("bolt"), kit.Attacker.Id, kit.Defender.Id);
@@ -340,12 +354,17 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 1, "event.damage.taken"));
 
         var retaliate = EffectTestKit.MinimalInstant("attributed_retaliate");
-        retaliate.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.SourceAttribute(EffectTestKit.Attack, (BigNum)(-1)) },
-        });
+        retaliate.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.SourceAttribute(EffectTestKit.Attack, (BigNum)(-1))
+                },
+            }
+        );
         kit.AddEffect(retaliate);
 
         var thorns = EffectTestKit.MinimalInfinite("thorns2");
@@ -382,12 +401,17 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 1, "event.damage.taken"));
 
         var leechHeal = EffectTestKit.MinimalInstant("leech_heal");
-        leechHeal.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.SourceAttribute(EffectTestKit.Attack) },
-        });
+        leechHeal.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.SourceAttribute(EffectTestKit.Attack)
+                },
+            }
+        );
         kit.AddEffect(leechHeal);
 
         var vampiric = EffectTestKit.MinimalInfinite("vampiric");
@@ -421,14 +445,19 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 100, "event.damage.taken"));
 
         var retaliate = EffectTestKit.MinimalInstant("retaliate");
-        retaliate.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            // BigNum has no decimal conversion operator — (BigNum)0.3m silently truncates through the
-            // decimal->long predefined conversion instead of the double one, so use FromParts.
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude(BigNum.FromParts(3, -1)) },
-        });
+        retaliate.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                // BigNum has no decimal conversion operator — (BigNum)0.3m silently truncates through the
+                // decimal->long predefined conversion instead of the double one, so use FromParts.
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude(BigNum.FromParts(3, -1))
+                },
+            }
+        );
         kit.AddEffect(retaliate);
 
         var thorns = EffectTestKit.MinimalInfinite("thorns");
@@ -465,12 +494,17 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 100, "event.damage.taken"));
 
         var leech = EffectTestKit.MinimalInstant("leech");
-        leech.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude(BigNum.FromParts(-1, -1)) },
-        });
+        leech.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude(BigNum.FromParts(-1, -1))
+                },
+            }
+        );
         kit.AddEffect(leech);
 
         var vampiric = EffectTestKit.MinimalInfinite("vampiric");
@@ -499,12 +533,17 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 100, "event.damage.taken"));
 
         var second = EffectTestKit.MinimalInstant("second");
-        second.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude((BigNum)1) },
-        });
+        second.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude((BigNum)1)
+                },
+            }
+        );
         kit.AddEffect(second);
 
         var first = EffectTestKit.MinimalInstant("first");
@@ -546,17 +585,23 @@ public sealed class EffectEventChainTests
     {
         var kit = EffectTestKit.Create();
         var orphan = EffectTestKit.MinimalInstant("orphan");
-        orphan.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude((BigNum)1) },
-        });
+        orphan.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude((BigNum)1)
+                },
+            }
+        );
         kit.AddEffect(orphan);
 
         Assert.That(
             () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude"));
+            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude")
+        );
     }
 
     [Test]
@@ -568,12 +613,17 @@ public sealed class EffectEventChainTests
         kit.AddEffect(Damage("bolt", 100, "event.damage.taken"));
 
         var second = EffectTestKit.MinimalInstant("second");
-        second.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude((BigNum)1) },
-        });
+        second.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude((BigNum)1)
+                },
+            }
+        );
         kit.AddEffect(second);
 
         var first = EffectTestKit.MinimalInstant("first");
@@ -588,7 +638,8 @@ public sealed class EffectEventChainTests
         // the (unrelated) OngoingConditions rejection message and would pass for the wrong reason.
         Assert.That(
             () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("no OnEvent chain applies it directly"));
+            Throws.InvalidOperationException.With.Message.Contains("no OnEvent chain applies it directly")
+        );
     }
 
     [Test]
@@ -608,12 +659,16 @@ public sealed class EffectEventChainTests
         // ApplicationConditions/ChanceToApply.
         var kit = EffectTestKit.Create();
         var scaledDuration = EffectTestKit.MinimalDuration("scaledDuration", ticks: 10);
-        scaledDuration.DurationScale = new MagnitudeDef { Base = Operand.EventMagnitude() };
+        scaledDuration.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.EventMagnitude()
+        };
         kit.AddEffect(scaledDuration);
 
         Assert.That(
             () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude"));
+            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude")
+        );
     }
 
     [Test]
@@ -628,12 +683,14 @@ public sealed class EffectEventChainTests
         var edge = EventEdge("event.damage.taken", "retaliate", ChainListen.AsTarget);
         edge.SelectorTag = "selector.everyone";
         // Damage magnitude is negative, so "exceeded 50" reads as "at or below -50".
-        edge.Conditions.Add(new ConditionDef
-        {
-            Left = Operand.EventMagnitude(),
-            Op = ComparisonOp.LessOrEqual,
-            Right = Operand.Constant(-50),
-        });
+        edge.Conditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.EventMagnitude(),
+                Op = ComparisonOp.LessOrEqual,
+                Right = Operand.Constant(-50),
+            }
+        );
         thorns.Chains.Add(edge);
         kit.AddEffect(thorns);
         kit.RegisterSelector("selector.everyone", new AttackerSelector());
@@ -668,18 +725,21 @@ public sealed class EffectEventChainTests
 
         var first = EffectTestKit.MinimalInstant("first");
         var edge = EffectTestKit.Edge(ChainTrigger.OnApplication, "second");
-        edge.Conditions.Add(new ConditionDef
-        {
-            Left = Operand.EventMagnitude(),
-            Op = ComparisonOp.Greater,
-            Right = Operand.Constant(0),
-        });
+        edge.Conditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.EventMagnitude(),
+                Op = ComparisonOp.Greater,
+                Right = Operand.Constant(0),
+            }
+        );
         first.Chains.Add(edge);
         kit.AddEffect(first);
 
         Assert.That(
             () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude"));
+            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude")
+        );
     }
 
     [Test]
@@ -688,17 +748,20 @@ public sealed class EffectEventChainTests
         var kit = EffectTestKit.Create();
         var periodic = EffectTestKit.MinimalDuration("periodicHeal", ticks: 30);
         periodic.PeriodTicks = 5;
-        periodic.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude() },
-        });
+        periodic.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude()
+                },
+            }
+        );
         kit.AddEffect(periodic);
 
-        Assert.That(
-            () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("periodic"));
+        Assert.That(() => kit.BuildPipeline(), Throws.InvalidOperationException.With.Message.Contains("periodic"));
     }
 
     [Test]
@@ -707,12 +770,14 @@ public sealed class EffectEventChainTests
         var kit = EffectTestKit.Create();
         var periodic = EffectTestKit.MinimalDuration("periodicGuarded", ticks: 30);
         periodic.PeriodTicks = 5;
-        periodic.ApplicationConditions.Add(new ConditionDef
-        {
-            Left = Operand.EventMagnitude(),
-            Op = ComparisonOp.LessOrEqual,
-            Right = Operand.Constant(0),
-        });
+        periodic.ApplicationConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.EventMagnitude(),
+                Op = ComparisonOp.LessOrEqual,
+                Right = Operand.Constant(0),
+            }
+        );
         kit.AddEffect(periodic);
 
         // Makes "periodicGuarded" a legal direct OnEvent target so reachability passes; never applied.
@@ -795,7 +860,8 @@ public sealed class EffectEventChainTests
 
         Assert.That(
             () => kit.BuildPipeline(),
-            Throws.InvalidOperationException.With.Message.Contains("only meaningful on an OnEvent"));
+            Throws.InvalidOperationException.With.Message.Contains("only meaningful on an OnEvent")
+        );
     }
 
     [Test]

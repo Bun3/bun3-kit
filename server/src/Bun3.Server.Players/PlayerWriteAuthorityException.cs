@@ -7,10 +7,22 @@ namespace Bun3.Server.Players
     {
         /// <summary>Creates a denial for a missing or incompatible control row.</summary>
         public PlayerWriteAuthorityException(string scopeKey, PlayerWriteAuthorityRecord? record)
-            : base("Player write authority is unavailable for this writer.") { ScopeKey = scopeKey; Record = record; }
+            : base("Player write authority is unavailable for this writer.")
+        {
+            ScopeKey = scopeKey;
+            Record = record;
+        }
+
         /// <summary>Gets the affected ownership scope.</summary>
-        public string ScopeKey { get; }
+        public string ScopeKey
+        {
+            get;
+        }
+
         /// <summary>Gets the observed control row, or null when absent.</summary>
-        public PlayerWriteAuthorityRecord? Record { get; }
+        public PlayerWriteAuthorityRecord? Record
+        {
+            get;
+        }
     }
 }

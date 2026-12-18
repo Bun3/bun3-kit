@@ -7,7 +7,10 @@ namespace Bun3.Gameplay.Effects
     public readonly struct TargetId : IEquatable<TargetId>, IComparable<TargetId>
     {
         /// <summary>Value of the target id.</summary>
-        public ulong Value { get; }
+        public ulong Value
+        {
+            get;
+        }
 
         /// <summary>Creates a target id from the given value.</summary>
         /// <param name="value">Value to store.</param>

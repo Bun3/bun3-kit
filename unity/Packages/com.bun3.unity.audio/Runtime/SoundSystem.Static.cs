@@ -14,7 +14,11 @@ namespace Bun3.Unity.Audio
         /// disposal. Use it for what the static API does not cover, such as a one-shot that follows a Transform,
         /// channel volumes and awaiting playback.
         /// </summary>
-        public static SoundSystem Current { get; private set; }
+        public static SoundSystem Current
+        {
+            get;
+            private set;
+        }
 
         /// <summary>
         /// Validates the catalog, creates <see cref="Current"/> and prepares every catalog definition, running
@@ -25,21 +29,37 @@ namespace Bun3.Unity.Audio
         /// <exception cref="ArgumentException">The catalog is invalid; nothing is created.</exception>
         public static void Initialize(SoundCatalog catalog, SoundSystemConfig config)
         {
-            if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-            if (config == null) throw new ArgumentNullException(nameof(config));
-            if (Current != null) throw new InvalidOperationException("SoundSystem is already initialized; call Shutdown first.");
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            if (Current != null)
+            {
+                throw new InvalidOperationException("SoundSystem is already initialized; call Shutdown first.");
+            }
+
             catalog.ValidateOrThrow();
             var system = new SoundSystem(config);
             try
             {
                 system.Prepare(catalog);
-                for (var i = 0; i < catalog.Entries.Count; i++) RunPrepareHook(config, catalog.Entries[i].Definition);
+                for (var i = 0; i < catalog.Entries.Count; i++)
+                {
+                    RunPrepareHook(config, catalog.Entries[i].Definition);
+                }
             }
             catch
             {
                 system.Dispose();
                 throw;
             }
+
             Current = system;
             _catalog = catalog;
             CaptureSnapshots(catalog);
@@ -62,7 +82,9 @@ namespace Bun3.Unity.Audio
 
         /// <summary>Plays <paramref name="key"/> like <see cref="Play(string)"/>, or <paramref name="fallbackKey"/> when the first key has nothing to play.</summary>
         public static SoundHandle Play(string key, string fallbackKey) =>
-            TryResolve(key, fallbackKey, out var def) ? Current.Play(def, Vector3.zero, SpatialMode.None) : SoundHandle.Invalid;
+            TryResolve(key, fallbackKey, out var def)
+                ? Current.Play(def, Vector3.zero, SpatialMode.None)
+                : SoundHandle.Invalid;
 
         /// <summary>
         /// Plays a catalog key at a fixed position, or in 2D when its definition's spatial mode is None.
@@ -73,7 +95,11 @@ namespace Bun3.Unity.Audio
         /// <summary>Plays <paramref name="key"/> like <see cref="PlayAt(string, Vector3)"/>, or <paramref name="fallbackKey"/> when the first key has nothing to play.</summary>
         public static SoundHandle PlayAt(string key, string fallbackKey, Vector3 position) =>
             TryResolve(key, fallbackKey, out var def)
-                ? Current.Play(def, position, def.EffectiveSpatial == SpatialMode.None ? SpatialMode.None : SpatialMode.Positional)
+                ? Current.Play(
+                    def,
+                    position,
+                    def.EffectiveSpatial == SpatialMode.None ? SpatialMode.None : SpatialMode.Positional
+                )
                 : SoundHandle.Invalid;
 
         /// <summary>
@@ -112,24 +138,53 @@ namespace Bun3.Unity.Audio
         /// </summary>
         public static void PlayMusic(string key)
         {
-            if (Current == null) { WarnUninitialized(); return; }
-            if (!TryGetPlayable(key, out var def)) { StopMusic(); return; }
-            if (Current.IsMusicPlaying && Current.MusicChannels[Current.ActiveMusic].Sound == def) return;
+            if (Current == null)
+            {
+                WarnUninitialized();
+                return;
+            }
+
+            if (!TryGetPlayable(key, out var def))
+            {
+                StopMusic();
+                return;
+            }
+
+            if (Current.IsMusicPlaying && Current.MusicChannels[Current.ActiveMusic].Sound == def)
+            {
+                return;
+            }
+
             Current.PlayMusic(def, Current._config.MusicFadeSeconds);
         }
 
         /// <summary>Stops the current music with <see cref="SoundSystemConfig.MusicFadeSeconds"/>.</summary>
         public static void StopMusic()
         {
-            if (Current == null) { WarnUninitialized(); return; }
+            if (Current == null)
+            {
+                WarnUninitialized();
+                return;
+            }
+
             Current.StopMusic(Current._config.MusicFadeSeconds);
         }
 
         private static void RunPrepareHook(SoundSystemConfig config, SoundDef def)
         {
-            if (config.PrepareDefinition == null) return;
-            try { config.PrepareDefinition(def); }
-            catch (Exception e) { Debug.LogException(e); }
+            if (config.PrepareDefinition == null)
+            {
+                return;
+            }
+
+            try
+            {
+                config.PrepareDefinition(def);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         private static bool TryResolve(string key, string fallbackKey, out SoundDef def)
@@ -140,30 +195,60 @@ namespace Bun3.Unity.Audio
                 def = null;
                 return false;
             }
+
             return TryGetPlayable(key, out def) || TryGetPlayable(fallbackKey, out def);
         }
 
-        private static ChargeSoundHandle PlayChargeKey(string key, string fallbackKey, Vector3 position, Transform follow, SpatialMode? spatial)
+        private static ChargeSoundHandle PlayChargeKey(
+            string key,
+            string fallbackKey,
+            Vector3 position,
+            Transform follow,
+            SpatialMode? spatial
+        )
         {
-            if (!TryResolve(key, fallbackKey, out var loop)) return ChargeSoundHandle.Invalid;
+            if (!TryResolve(key, fallbackKey, out var loop))
+            {
+                return ChargeSoundHandle.Invalid;
+            }
+
             _catalog.GetChargeParts(key, out var start, out var complete, out var cancel);
-            _catalog.GetChargeParts(fallbackKey, out var fallbackStart, out var fallbackComplete, out var fallbackCancel);
-            return Current.PlayChargeCore(loop, PlayableOr(start, fallbackStart), PlayableOr(complete, fallbackComplete),
-                PlayableOr(cancel, fallbackCancel), position, follow, spatial);
+            _catalog.GetChargeParts(
+                fallbackKey,
+                out var fallbackStart,
+                out var fallbackComplete,
+                out var fallbackCancel
+            );
+            return Current.PlayChargeCore(
+                loop,
+                PlayableOr(start, fallbackStart),
+                PlayableOr(complete, fallbackComplete),
+                PlayableOr(cancel, fallbackCancel),
+                position,
+                follow,
+                spatial
+            );
         }
 
         private static SoundDef PlayableOr(SoundDef def, SoundDef fallback) =>
-            IsPlayable(def) ? def : IsPlayable(fallback) ? fallback : null;
+            IsPlayable(def) ? def
+            : IsPlayable(fallback) ? fallback
+            : null;
 
         // A definition without loaded clips is a placeholder authored ahead of its audio and counts as missing.
-        private static bool TryGetPlayable(string key, out SoundDef def) => _catalog.TryGet(key, out def) && IsPlayable(def);
+        private static bool TryGetPlayable(string key, out SoundDef def) =>
+            _catalog.TryGet(key, out def) && IsPlayable(def);
 
         private static bool IsPlayable(SoundDef def) => def != null && def.EffectiveClips is { Length: > 0 };
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         private static void WarnUninitialized()
         {
-            if (_warnedUninitialized) return;
+            if (_warnedUninitialized)
+            {
+                return;
+            }
+
             _warnedUninitialized = true;
             Debug.LogWarning("SoundSystem: static playback requested before SoundSystem.Initialize; ignored.");
         }
@@ -186,7 +271,10 @@ namespace Bun3.Unity.Audio
 #if UNITY_EDITOR
             var entries = catalog.Entries;
             _snapshots = new DefSnapshot[entries.Count];
-            for (var i = 0; i < _snapshots.Length; i++) _snapshots[i] = new DefSnapshot(entries[i].Definition);
+            for (var i = 0; i < _snapshots.Length; i++)
+            {
+                _snapshots[i] = new DefSnapshot(entries[i].Definition);
+            }
 #endif
         }
 
@@ -213,12 +301,26 @@ namespace Bun3.Unity.Audio
 
             internal bool Changed()
             {
-                if (Def.EffectiveSpatial != _spatial) return true;
+                if (Def.EffectiveSpatial != _spatial)
+                {
+                    return true;
+                }
+
                 var clips = Def.EffectiveClips;
                 var length = clips == null ? 0 : clips.Length;
-                if (length != _clips.Length) return true;
+                if (length != _clips.Length)
+                {
+                    return true;
+                }
+
                 for (var i = 0; i < length; i++)
-                    if (!ReferenceEquals(clips[i], _clips[i])) return true;
+                {
+                    if (!ReferenceEquals(clips[i], _clips[i]))
+                    {
+                        return true;
+                    }
+                }
+
                 return false;
             }
         }
@@ -228,13 +330,28 @@ namespace Bun3.Unity.Audio
         private void CheckEditedDefinitions()
         {
             var snapshots = _snapshots;
-            if (snapshots == null || !ReferenceEquals(this, Current)) return;
+            if (snapshots == null || !ReferenceEquals(this, Current))
+            {
+                return;
+            }
+
             for (var i = 0; i < snapshots.Length; i++)
             {
                 var snapshot = snapshots[i];
-                if (snapshot.Def == null || !snapshot.Changed()) continue;
-                try { Prepare(snapshot.Def); }
-                catch (Exception e) { Debug.LogException(e); }
+                if (snapshot.Def == null || !snapshot.Changed())
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Prepare(snapshot.Def);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+
                 RunPrepareHook(_config, snapshot.Def);
                 snapshot.Capture(); // after the hook, which may assign RuntimeClips
             }

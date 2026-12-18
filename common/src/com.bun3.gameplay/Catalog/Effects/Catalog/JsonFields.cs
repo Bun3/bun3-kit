@@ -17,12 +17,26 @@ namespace Bun3.Gameplay.Effects.Catalog
     internal static class JsonFields
     {
         internal static List<T> LoadDocument<T>(
-            Stream utf8Json, IReadOnlyDictionary<string, ushort> attributeNames, string arrayName,
-            Func<JObject, IReadOnlyDictionary<string, ushort>, T> readItem)
+            Stream utf8Json,
+            IReadOnlyDictionary<string, ushort> attributeNames,
+            string arrayName,
+            Func<JObject, IReadOnlyDictionary<string, ushort>, T> readItem
+        )
         {
-            if (utf8Json is null) throw new ArgumentNullException(nameof(utf8Json));
-            if (!utf8Json.CanRead) throw new ArgumentException("A readable stream is required.", nameof(utf8Json));
-            if (attributeNames is null) throw new ArgumentNullException(nameof(attributeNames));
+            if (utf8Json is null)
+            {
+                throw new ArgumentNullException(nameof(utf8Json));
+            }
+
+            if (!utf8Json.CanRead)
+            {
+                throw new ArgumentException("A readable stream is required.", nameof(utf8Json));
+            }
+
+            if (attributeNames is null)
+            {
+                throw new ArgumentNullException(nameof(attributeNames));
+            }
 
             string text;
             try
@@ -46,11 +60,14 @@ namespace Bun3.Gameplay.Effects.Catalog
                     FloatParseHandling = FloatParseHandling.Decimal,
                     MaxDepth = 16,
                 };
-                var root = JObject.Load(reader, new JsonLoadSettings
-                {
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
-                    LineInfoHandling = LineInfoHandling.Load,
-                });
+                var root = JObject.Load(
+                    reader,
+                    new JsonLoadSettings
+                    {
+                        DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
+                        LineInfoHandling = LineInfoHandling.Load,
+                    }
+                );
                 if (reader.Read())
                 {
                     throw Error("Unexpected token after the root JSON value.", root);
@@ -65,14 +82,20 @@ namespace Bun3.Gameplay.Effects.Catalog
             catch (JsonReaderException exception)
             {
                 throw new TagCatalogException(
-                    exception.Message, string.Empty,
-                    Math.Max(1, exception.LineNumber), Math.Max(1, exception.LinePosition));
+                    exception.Message,
+                    string.Empty,
+                    Math.Max(1, exception.LineNumber),
+                    Math.Max(1, exception.LinePosition)
+                );
             }
         }
 
         private static List<T> ReadRoot<T>(
-            JObject root, IReadOnlyDictionary<string, ushort> attributeNames, string arrayName,
-            Func<JObject, IReadOnlyDictionary<string, ushort>, T> readItem)
+            JObject root,
+            IReadOnlyDictionary<string, ushort> attributeNames,
+            string arrayName,
+            Func<JObject, IReadOnlyDictionary<string, ushort>, T> readItem
+        )
         {
             RequireAllowedProperties(root, "schemaVersion", arrayName);
             RequireSchemaVersion(root);
@@ -150,8 +173,12 @@ namespace Bun3.Gameplay.Effects.Catalog
         internal static int RequireInt(JObject value, string propertyName)
         {
             var token = RequireProperty(value, propertyName);
-            if (token.Type != JTokenType.Integer || token is not JValue { Value: long longValue }
-                || longValue < int.MinValue || longValue > int.MaxValue)
+            if (
+                token.Type != JTokenType.Integer
+                || token is not JValue { Value: long longValue }
+                || longValue < int.MinValue
+                || longValue > int.MaxValue
+            )
             {
                 throw Error($"{propertyName} must be an integer.", token);
             }
@@ -174,7 +201,9 @@ namespace Bun3.Gameplay.Effects.Catalog
         }
 
         internal static bool ReadOptionalBool(JObject value, string propertyName, bool fallback) =>
-            value.Property(propertyName, StringComparison.Ordinal) != null ? RequireBool(value, propertyName) : fallback;
+            value.Property(propertyName, StringComparison.Ordinal) != null
+                ? RequireBool(value, propertyName)
+                : fallback;
 
         // BigNum literals must always be JSON strings — a JSON number (a detour through double) is an error.
         internal static BigNum RequireBigNum(JObject value, string propertyName) =>
@@ -201,7 +230,8 @@ namespace Bun3.Gameplay.Effects.Catalog
                 ? RequireBigNum(value, propertyName)
                 : fallback;
 
-        internal static T RequireEnum<T>(JObject value, string propertyName) where T : struct, Enum
+        internal static T RequireEnum<T>(JObject value, string propertyName)
+            where T : struct, Enum
         {
             var token = RequireProperty(value, propertyName);
             var text = RequireStringValue(token, propertyName);
@@ -213,7 +243,8 @@ namespace Bun3.Gameplay.Effects.Catalog
             return parsed;
         }
 
-        internal static JObject AsObject(JToken token, string message) => token as JObject ?? throw Error(message, token);
+        internal static JObject AsObject(JToken token, string message) =>
+            token as JObject ?? throw Error(message, token);
 
         internal static JArray AsArray(JToken token, string message) => token as JArray ?? throw Error(message, token);
 
@@ -223,7 +254,12 @@ namespace Bun3.Gameplay.Effects.Catalog
             var line = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1;
             var position = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1;
             var where = token.Path.Length > 0 ? $"at '{token.Path}', " : string.Empty;
-            return new TagCatalogException($"{message} ({where}line {line}, position {position})", token.Path, line, position);
+            return new TagCatalogException(
+                $"{message} ({where}line {line}, position {position})",
+                token.Path,
+                line,
+                position
+            );
         }
     }
 }

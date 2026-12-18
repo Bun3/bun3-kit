@@ -19,7 +19,12 @@ namespace Bun3.Gameplay.Effects
         /// <param name="magnitude">Signed Base change after clamping, across the whole application.</param>
         /// <param name="nominalMagnitude">Signed sum of the modifier magnitudes targeting this attribute, before clamping.</param>
         public GameplayEvent(
-            GameplayTag tag, TargetId source, TargetId target, BigNum magnitude, BigNum nominalMagnitude)
+            GameplayTag tag,
+            TargetId source,
+            TargetId target,
+            BigNum magnitude,
+            BigNum nominalMagnitude
+        )
         {
             Tag = tag;
             Source = source;
@@ -29,13 +34,22 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Event tag.</summary>
-        public GameplayTag Tag { get; }
+        public GameplayTag Tag
+        {
+            get;
+        }
 
         /// <summary>Caster of the effect that raised the event.</summary>
-        public TargetId Source { get; }
+        public TargetId Source
+        {
+            get;
+        }
 
         /// <summary>Target the effect was applied to.</summary>
-        public TargetId Target { get; }
+        public TargetId Target
+        {
+            get;
+        }
 
         /// <summary>
         /// Signed Base change that actually landed, after clamping, measured across the whole effect
@@ -45,7 +59,10 @@ namespace Bun3.Gameplay.Effects
         /// <see cref="Magnitude"/> reflects the combined effect and can differ from
         /// <see cref="NominalMagnitude"/>, which counts modifiers only.
         /// </summary>
-        public BigNum Magnitude { get; }
+        public BigNum Magnitude
+        {
+            get;
+        }
 
         /// <summary>
         /// Signed sum of the modifier magnitudes targeting this attribute, before clamping. Unlike
@@ -53,6 +70,9 @@ namespace Bun3.Gameplay.Effects
         /// (<see cref="IExecutionCalc"/>) — an effect whose modifiers evaluate to zero net magnitude
         /// reports zero here even if an execution on the same effect changed the attribute's Base.
         /// </summary>
-        public BigNum NominalMagnitude { get; }
+        public BigNum NominalMagnitude
+        {
+            get;
+        }
     }
 }

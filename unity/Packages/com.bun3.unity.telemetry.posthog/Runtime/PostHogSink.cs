@@ -22,12 +22,16 @@ namespace Bun3.Unity.Telemetry.PostHog
     {
         /// <summary>Accepted.</summary>
         Sent,
+
         /// <summary>Accepted but the project is over quota; sending stops for the run.</summary>
         QuotaLimited,
+
         /// <summary>The key was rejected; sending stops for the run.</summary>
         Unauthorized,
+
         /// <summary>Rejected for good; the batch is discarded.</summary>
         Drop,
+
         /// <summary>Failed transiently; the batch is requeued.</summary>
         Retry,
     }
@@ -51,6 +55,7 @@ namespace Bun3.Unity.Telemetry.PostHog
             {
                 return ((int)e.ResponseCode, e.Text ?? string.Empty);
             }
+
             return ((int)req.responseCode, req.downloadHandler.text ?? string.Empty);
         }
     }
@@ -62,48 +67,86 @@ namespace Bun3.Unity.Telemetry.PostHog
         {
             public readonly TelemetryRecord Record;
             public readonly string Uuid;
-            public Entry(TelemetryRecord record) { Record = record; Uuid = Guid.NewGuid().ToString("D"); }
+
+            public Entry(TelemetryRecord record)
+            {
+                Record = record;
+                Uuid = Guid.NewGuid().ToString("D");
+            }
         }
 
-        readonly string url, apiKey;
-        readonly int batchSize, maxQueue;
-        readonly float flushSeconds;
-        readonly IPostHogTransport transport;
-        readonly List<Entry> queue = new();
-        bool timerStarted, inFlight, stopped, retryWait;
-        double nextDue;
+        readonly string _url,
+            _apiKey;
+        readonly int _batchSize,
+            _maxQueue;
+        readonly float _flushSeconds;
+        readonly IPostHogTransport _transport;
+        readonly List<Entry> _queue = new();
+        bool _timerStarted,
+            _inFlight,
+            _stopped,
+            _retryWait;
+        double _nextDue;
 
         /// <summary>Creates a sink.</summary>
-        public PostHogSink(string host, string apiKey, int batchSize, float flushSeconds, int maxQueue, IPostHogTransport transport)
+        public PostHogSink(
+            string host,
+            string apiKey,
+            int batchSize,
+            float flushSeconds,
+            int maxQueue,
+            IPostHogTransport transport
+        )
         {
-            url = ZString.Concat(host.TrimEnd('/'), "/batch/");
-            this.apiKey = apiKey;
-            this.batchSize = Math.Max(1, batchSize);
-            this.flushSeconds = flushSeconds;
-            this.maxQueue = Math.Max(1, maxQueue);
-            this.transport = transport;
+            _url = ZString.Concat(host.TrimEnd('/'), "/batch/");
+            _apiKey = apiKey;
+            _batchSize = Math.Max(1, batchSize);
+            _flushSeconds = flushSeconds;
+            _maxQueue = Math.Max(1, maxQueue);
+            _transport = transport;
         }
 
         /// <inheritdoc />
         public bool Remote => true;
-        internal int QueuedCount => queue.Count;
+
+        internal int QueuedCount => _queue.Count;
 
         /// <inheritdoc />
         public void Write(TelemetryRecord record)
         {
-            if (stopped || record.Category == TelemetryCategory.EngineLog) return;
-            queue.Add(new Entry(record));
-            if (queue.Count > maxQueue) queue.RemoveRange(0, queue.Count - maxQueue);
+            if (_stopped || record.Category == TelemetryCategory.EngineLog)
+            {
+                return;
+            }
+
+            _queue.Add(new Entry(record));
+            if (_queue.Count > _maxQueue)
+            {
+                _queue.RemoveRange(0, _queue.Count - _maxQueue);
+            }
         }
 
         /// <inheritdoc />
         public void Tick(double now)
         {
-            if (!timerStarted) { timerStarted = true; nextDue = now + flushSeconds; }
-            if (stopped || inFlight || queue.Count == 0) return;
-            var due = now >= nextDue;
+            if (!_timerStarted)
+            {
+                _timerStarted = true;
+                _nextDue = now + _flushSeconds;
+            }
+
+            if (_stopped || _inFlight || _queue.Count == 0)
+            {
+                return;
+            }
+
+            var due = now >= _nextDue;
             // After a failure, wait for the next interval even when a full batch is queued.
-            if (retryWait ? !due : (queue.Count < batchSize && !due)) return;
+            if (_retryWait ? !due : (_queue.Count < _batchSize && !due))
+            {
+                return;
+            }
+
             SendOnce(CancellationToken.None, now).Forget();
         }
 
@@ -113,63 +156,107 @@ namespace Bun3.Unity.Telemetry.PostHog
             try
             {
                 using var cts = new CancellationTokenSource(timeout);
-                while (inFlight && !stopped) await UniTask.Yield(cts.Token);
-                while (!stopped && queue.Count > 0)
+                while (_inFlight && !_stopped)
                 {
-                    if (await SendOnce(cts.Token, 0) != PostHogOutcome.Sent) break;
+                    await UniTask.Yield(cts.Token);
+                }
+
+                while (!_stopped && _queue.Count > 0)
+                {
+                    if (await SendOnce(cts.Token, 0) != PostHogOutcome.Sent)
+                    {
+                        break;
+                    }
                 }
             }
-            catch (Exception) { /* Shutdown delivery is best effort. */ }
+            catch (Exception)
+            {
+                // Shutdown delivery is best effort.
+            }
         }
 
         async UniTask<PostHogOutcome> SendOnce(CancellationToken ct, double now)
         {
-            var count = Math.Min(batchSize, queue.Count);
-            var batch = queue.GetRange(0, count);
-            queue.RemoveRange(0, count);
-            inFlight = true;
+            var count = Math.Min(_batchSize, _queue.Count);
+            var batch = _queue.GetRange(0, count);
+            _queue.RemoveRange(0, count);
+            _inFlight = true;
             PostHogOutcome outcome;
             var status = 0;
             try
             {
-                var (s, body) = await transport.PostAsync(url, BuildBody(batch), ct);
+                var (s, body) = await _transport.PostAsync(_url, BuildBody(batch), ct);
                 status = s;
                 outcome = Classify(s, body);
             }
-            catch (Exception) { outcome = PostHogOutcome.Retry; }
-            inFlight = false;
+            catch (Exception)
+            {
+                outcome = PostHogOutcome.Retry;
+            }
 
-            nextDue = now + flushSeconds;
-            retryWait = outcome == PostHogOutcome.Retry;
+            _inFlight = false;
+
+            _nextDue = now + _flushSeconds;
+            _retryWait = outcome == PostHogOutcome.Retry;
             switch (outcome)
             {
                 case PostHogOutcome.Retry:
-                    queue.InsertRange(0, batch);
-                    if (queue.Count > maxQueue) queue.RemoveRange(0, queue.Count - maxQueue);
+                    _queue.InsertRange(0, batch);
+                    if (_queue.Count > _maxQueue)
+                    {
+                        _queue.RemoveRange(0, _queue.Count - _maxQueue);
+                    }
+
                     break;
                 case PostHogOutcome.QuotaLimited:
                 case PostHogOutcome.Unauthorized:
                     // The next batch would fail the same way.
-                    stopped = true;
-                    queue.Clear();
-                    Debug.LogWarning(outcome == PostHogOutcome.QuotaLimited
-                        ? "[Bun3.Telemetry] PostHog quota limited, sending stopped for this run"
-                        : "[Bun3.Telemetry] PostHog 401 unauthorized, sending stopped for this run");
+                    _stopped = true;
+                    _queue.Clear();
+                    Debug.LogWarning(
+                        outcome == PostHogOutcome.QuotaLimited
+                            ? "[Bun3.Telemetry] PostHog quota limited, sending stopped for this run"
+                            : "[Bun3.Telemetry] PostHog 401 unauthorized, sending stopped for this run"
+                    );
                     break;
                 case PostHogOutcome.Drop:
-                    Debug.LogWarning(ZString.Format("[Bun3.Telemetry] PostHog dropped a batch of {0} records, status={1}", count, status));
+                    Debug.LogWarning(
+                        ZString.Format(
+                            "[Bun3.Telemetry] PostHog dropped a batch of {0} records, status={1}",
+                            count,
+                            status
+                        )
+                    );
                     break;
             }
+
             return outcome;
         }
 
         internal static PostHogOutcome Classify(int status, string body)
         {
             if (status == 200)
-                return body != null && body.Contains("\"quota_limited\"") ? PostHogOutcome.QuotaLimited : PostHogOutcome.Sent;
-            if (status == 401) return PostHogOutcome.Unauthorized;
-            if (status == 400 || status == 413) return PostHogOutcome.Drop;
-            if (status == 0 || status == 408 || status == 429 || (status >= 500 && status <= 599)) return PostHogOutcome.Retry;
+            {
+                return body != null && body.Contains("\"quota_limited\"")
+                    ? PostHogOutcome.QuotaLimited
+                    : PostHogOutcome.Sent;
+            }
+
+            if (status == 401)
+            {
+                return PostHogOutcome.Unauthorized;
+            }
+
+            if (status == 400 || status == 413)
+            {
+                return PostHogOutcome.Drop;
+            }
+
+            if (status == 0 || status == 408 || status == 429 || (status >= 500 && status <= 599))
+            {
+                return PostHogOutcome.Retry;
+            }
+
             return PostHogOutcome.Drop;
         }
 
@@ -179,17 +266,25 @@ namespace Bun3.Unity.Telemetry.PostHog
             try
             {
                 sb.Append("{\"api_key\":");
-                TelemetryJson.WriteString(ref sb, apiKey);
+                TelemetryJson.WriteString(ref sb, _apiKey);
                 sb.Append(",\"batch\":[");
                 for (var i = 0; i < batch.Count; i++)
                 {
-                    if (i > 0) sb.Append(',');
+                    if (i > 0)
+                    {
+                        sb.Append(',');
+                    }
+
                     AppendEvent(ref sb, batch[i]);
                 }
+
                 sb.Append("]}");
                 return sb.ToString();
             }
-            finally { sb.Dispose(); }
+            finally
+            {
+                sb.Dispose();
+            }
         }
 
         static void AppendEvent(ref Utf16ValueStringBuilder sb, in Entry e)

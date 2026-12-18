@@ -6,12 +6,20 @@ namespace Bun3.BadWords.Editor.Tests
     {
         internal static class Valid
         {
-            [BadWordTesterSource] internal static readonly BadWordFilter Filter = new BadWordFilter(new[] { "badword" });
+            [BadWordTesterSource]
+            internal static readonly BadWordFilter Filter = new BadWordFilter(new[]
+            {
+                "badword"
+            });
         }
 
         internal static class Malformed
         {
-            [BadWordTesterSource] internal static readonly BadWordFilter Filter = new BadWordFilter(new[] { "123" });
+            [BadWordTesterSource]
+            internal static readonly BadWordFilter Filter = new BadWordFilter(new[]
+            {
+                "123"
+            });
         }
 
         [Test]

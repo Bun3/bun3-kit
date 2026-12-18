@@ -25,25 +25,43 @@ namespace Bun3.Server.Items
 
         /// <summary>Queues a grant. amount must be positive (non-stackables: integer, within the per-operation cap).</summary>
         public void Add(ItemId item, BigNum amount) =>
-            _inventory.TxRecord(_token, new ItemInventory<TState>.TxOp(
-                ItemInventory<TState>.TxOpKind.Add, item, 0, amount));
+            _inventory.TxRecord(
+                _token,
+                new ItemInventory<TState>.TxOp(ItemInventory<TState>.TxOpKind.Add, item, 0, amount)
+            );
 
         /// <summary>Queues a definition-level consume. Instances targeted elsewhere in the batch are excluded as candidates.</summary>
         public void Remove(ItemId item, BigNum amount) =>
-            _inventory.TxRecord(_token, new ItemInventory<TState>.TxOp(
-                ItemInventory<TState>.TxOpKind.RemoveByItem, item, 0, amount));
+            _inventory.TxRecord(
+                _token,
+                new ItemInventory<TState>.TxOp(ItemInventory<TState>.TxOpKind.RemoveByItem, item, 0, amount)
+            );
 
         /// <summary>Queues a full-instance consume — destroys the instance for non-stackables,
         /// drains the full amount for stack singletons.</summary>
         public void RemoveInstance(long instanceId) =>
-            _inventory.TxRecord(_token, new ItemInventory<TState>.TxOp(
-                ItemInventory<TState>.TxOpKind.RemoveInstanceAll, ItemId.None, instanceId, BigNum.Zero));
+            _inventory.TxRecord(
+                _token,
+                new ItemInventory<TState>.TxOp(
+                    ItemInventory<TState>.TxOpKind.RemoveInstanceAll,
+                    ItemId.None,
+                    instanceId,
+                    BigNum.Zero
+                )
+            );
 
         /// <summary>Queues an instance consume with an explicit amount — for partial stack-singleton
         /// consumption; non-stackables only allow 1.</summary>
         public void RemoveInstance(long instanceId, BigNum amount) =>
-            _inventory.TxRecord(_token, new ItemInventory<TState>.TxOp(
-                ItemInventory<TState>.TxOpKind.RemoveInstanceAmount, ItemId.None, instanceId, amount));
+            _inventory.TxRecord(
+                _token,
+                new ItemInventory<TState>.TxOp(
+                    ItemInventory<TState>.TxOpKind.RemoveInstanceAmount,
+                    ItemId.None,
+                    instanceId,
+                    amount
+                )
+            );
 
         /// <summary>Applies the batch all-or-nothing. On validation failure the inventory is fully unchanged
         /// and <paramref name="failedIndex"/> points at the offending operation. Created instances

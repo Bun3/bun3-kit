@@ -8,8 +8,9 @@ namespace Bun3.Gameplay.Tags.Catalog
     /// <summary>Immutable index of per-source authoring info for each merged canonical tag.</summary>
     public sealed class TagCatalogProvenance
     {
-        private static readonly IReadOnlyList<TagSourceContribution> EmptyContributions =
-            Array.AsReadOnly(Array.Empty<TagSourceContribution>());
+        private static readonly IReadOnlyList<TagSourceContribution> EmptyContributions = Array.AsReadOnly(
+            Array.Empty<TagSourceContribution>()
+        );
         private readonly Dictionary<string, IReadOnlyList<TagSourceContribution>> _byCanonicalName;
 
         internal TagCatalogProvenance(Dictionary<string, IReadOnlyList<TagSourceContribution>> byCanonicalName)

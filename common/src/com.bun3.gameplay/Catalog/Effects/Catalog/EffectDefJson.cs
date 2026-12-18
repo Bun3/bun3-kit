@@ -8,7 +8,6 @@ using Bun3.Gameplay.Numerics;
 using Bun3.Gameplay.Tags;
 using Bun3.Gameplay.Tags.Catalog;
 using Newtonsoft.Json.Linq;
-
 using static Bun3.Gameplay.Effects.Catalog.JsonFields;
 
 namespace Bun3.Gameplay.Effects.Catalog
@@ -33,16 +32,38 @@ namespace Bun3.Gameplay.Effects.Catalog
         /// <exception cref="TagCatalogException">The JSON syntax or effect shape is invalid.</exception>
         public static List<EffectDef> Load(Stream utf8Json, AttributeRegistry attributes) =>
             LoadDocument(
-                utf8Json, (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId, "effects", ReadEffect);
+                utf8Json,
+                (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId,
+                "effects",
+                ReadEffect
+            );
 
         private static EffectDef ReadEffect(JObject effect, IReadOnlyDictionary<string, ushort> attributeNames)
         {
             RequireAllowedProperties(
-                effect, "name", "maxLevel", "duration", "stack", "modifiers", "executions",
-                "applicationConditions", "ongoingConditions", "grantedTags", "assetTags",
-                "immunityTags", "chains", "removeOnApplyTags", "chanceToApply",
-                "durationPerLevel", "durationScale", "drCategory", "drWindowTicks", "drStageMultipliers",
-                "raiseEvents", "grantedAbilities");
+                effect,
+                "name",
+                "maxLevel",
+                "duration",
+                "stack",
+                "modifiers",
+                "executions",
+                "applicationConditions",
+                "ongoingConditions",
+                "grantedTags",
+                "assetTags",
+                "immunityTags",
+                "chains",
+                "removeOnApplyTags",
+                "chanceToApply",
+                "durationPerLevel",
+                "durationScale",
+                "drCategory",
+                "drWindowTicks",
+                "drStageMultipliers",
+                "raiseEvents",
+                "grantedAbilities"
+            );
 
             var name = RequireString(effect, "name");
             var maxLevel = ReadOptionalInt(effect, "maxLevel", 0);
@@ -67,14 +88,16 @@ namespace Bun3.Gameplay.Effects.Catalog
             foreach (var item in RequireArray(effect, "applicationConditions"))
             {
                 applicationConditions.Add(
-                    ReadCondition(AsObject(item, "applicationConditions items must be objects."), attributeNames));
+                    ReadCondition(AsObject(item, "applicationConditions items must be objects."), attributeNames)
+                );
             }
 
             var ongoingConditions = new List<ConditionDef>();
             foreach (var item in RequireArray(effect, "ongoingConditions"))
             {
                 ongoingConditions.Add(
-                    ReadCondition(AsObject(item, "ongoingConditions items must be objects."), attributeNames));
+                    ReadCondition(AsObject(item, "ongoingConditions items must be objects."), attributeNames)
+                );
             }
 
             var grantedTags = ReadStringArray(RequireArray(effect, "grantedTags"));
@@ -87,15 +110,18 @@ namespace Bun3.Gameplay.Effects.Catalog
                 chains.Add(ReadChain(AsObject(item, "chains items must be objects."), attributeNames));
             }
 
-            var removeOnApplyTags = effect.Property("removeOnApplyTags", StringComparison.Ordinal) != null
-                ? ReadStringArray(RequireArray(effect, "removeOnApplyTags"))
-                : new List<string>();
+            var removeOnApplyTags =
+                effect.Property("removeOnApplyTags", StringComparison.Ordinal) != null
+                    ? ReadStringArray(RequireArray(effect, "removeOnApplyTags"))
+                    : new List<string>();
 
             MagnitudeDef? chanceToApply = null;
             if (effect.Property("chanceToApply", StringComparison.Ordinal) is { } chanceToApplyProperty)
             {
                 chanceToApply = ReadMagnitude(
-                    AsObject(chanceToApplyProperty.Value, "chanceToApply must be an object."), attributeNames);
+                    AsObject(chanceToApplyProperty.Value, "chanceToApply must be an object."),
+                    attributeNames
+                );
             }
 
             List<BigNum>? durationPerLevel = null;
@@ -112,12 +138,15 @@ namespace Bun3.Gameplay.Effects.Catalog
             if (effect.Property("durationScale", StringComparison.Ordinal) is { } durationScaleProperty)
             {
                 durationScale = ReadMagnitude(
-                    AsObject(durationScaleProperty.Value, "durationScale must be an object."), attributeNames);
+                    AsObject(durationScaleProperty.Value, "durationScale must be an object."),
+                    attributeNames
+                );
             }
 
-            var drCategory = effect.Property("drCategory", StringComparison.Ordinal) != null
-                ? RequireString(effect, "drCategory")
-                : null;
+            var drCategory =
+                effect.Property("drCategory", StringComparison.Ordinal) != null
+                    ? RequireString(effect, "drCategory")
+                    : null;
             var drWindowTicks = ReadOptionalInt(effect, "drWindowTicks", 0);
 
             var drStageMultipliers = new List<BigNum>();
@@ -134,13 +163,16 @@ namespace Bun3.Gameplay.Effects.Catalog
             {
                 foreach (var item in RequireArray(effect, "raiseEvents"))
                 {
-                    raiseEvents.Add(ReadRaiseEvent(AsObject(item, "raiseEvents items must be objects."), attributeNames));
+                    raiseEvents.Add(
+                        ReadRaiseEvent(AsObject(item, "raiseEvents items must be objects."), attributeNames)
+                    );
                 }
             }
 
-            var grantedAbilities = effect.Property("grantedAbilities", StringComparison.Ordinal) != null
-                ? ReadStringArray(RequireArray(effect, "grantedAbilities"))
-                : new List<string>();
+            var grantedAbilities =
+                effect.Property("grantedAbilities", StringComparison.Ordinal) != null
+                    ? ReadStringArray(RequireArray(effect, "grantedAbilities"))
+                    : new List<string>();
 
             return new EffectDef
             {
@@ -170,12 +202,19 @@ namespace Bun3.Gameplay.Effects.Catalog
             };
         }
 
-        private static RaiseEventDef ReadRaiseEvent(JObject raiseEvent, IReadOnlyDictionary<string, ushort> attributeNames)
+        private static RaiseEventDef ReadRaiseEvent(
+            JObject raiseEvent,
+            IReadOnlyDictionary<string, ushort> attributeNames
+        )
         {
             RequireAllowedProperties(raiseEvent, "tag", "attribute");
             var tag = RequireString(raiseEvent, "tag");
             var attributeId = ResolveAttributeId(raiseEvent, "attribute", attributeNames);
-            return new RaiseEventDef { Tag = tag, AttributeId = attributeId };
+            return new RaiseEventDef
+            {
+                Tag = tag,
+                AttributeId = attributeId
+            };
         }
 
         private static (EffectDurationType Type, int Ticks, int PeriodTicks) ReadDuration(JObject duration)
@@ -190,9 +229,19 @@ namespace Bun3.Gameplay.Effects.Catalog
         private static StackPolicyDef ReadStack(JObject stack)
         {
             RequireAllowedProperties(
-                stack, "maxStack", "onReapply", "addStackCount", "refreshDurationOnReapply",
-                "resetPeriodOnReapply", "onExpiration", "onOverflow", "overflowEffect", "clearStacksOnOverflow",
-                "levelFromStack", "extendCapMultiplier");
+                stack,
+                "maxStack",
+                "onReapply",
+                "addStackCount",
+                "refreshDurationOnReapply",
+                "resetPeriodOnReapply",
+                "onExpiration",
+                "onOverflow",
+                "overflowEffect",
+                "clearStacksOnOverflow",
+                "levelFromStack",
+                "extendCapMultiplier"
+            );
 
             var result = new StackPolicyDef
             {
@@ -253,18 +302,27 @@ namespace Bun3.Gameplay.Effects.Catalog
             var scaleWithStack = ReadOptionalBool(modifier, "scaleWithStack", true);
             return new ModifierDef
             {
-                AttributeId = attributeId, Op = op, Magnitude = magnitude, ScaleWithStack = scaleWithStack,
+                AttributeId = attributeId,
+                Op = op,
+                Magnitude = magnitude,
+                ScaleWithStack = scaleWithStack,
             };
         }
 
         // magnitude JSON is discriminated into one of three shapes: calc | base(+perLevel?) | bare operand.
         // internal: shared with AbilityDefJson's CostDef.Magnitude parsing.
-        internal static MagnitudeDef ReadMagnitude(JObject magnitude, IReadOnlyDictionary<string, ushort> attributeNames)
+        internal static MagnitudeDef ReadMagnitude(
+            JObject magnitude,
+            IReadOnlyDictionary<string, ushort> attributeNames
+        )
         {
             if (magnitude.Property("calc", StringComparison.Ordinal) != null)
             {
                 RequireAllowedProperties(magnitude, "calc");
-                return new MagnitudeDef { CalcTag = RequireString(magnitude, "calc") };
+                return new MagnitudeDef
+                {
+                    CalcTag = RequireString(magnitude, "calc")
+                };
             }
 
             if (magnitude.Property("base", StringComparison.Ordinal) != null)
@@ -274,10 +332,17 @@ namespace Bun3.Gameplay.Effects.Catalog
                 Operand? perLevel = null;
                 if (magnitude.Property("perLevel", StringComparison.Ordinal) is { } perLevelProperty)
                 {
-                    perLevel = ReadOperand(AsObject(perLevelProperty.Value, "perLevel must be an object."), attributeNames);
+                    perLevel = ReadOperand(
+                        AsObject(perLevelProperty.Value, "perLevel must be an object."),
+                        attributeNames
+                    );
                 }
 
-                return new MagnitudeDef { Base = baseOperand, PerLevel = perLevel };
+                return new MagnitudeDef
+                {
+                    Base = baseOperand,
+                    PerLevel = perLevel
+                };
             }
 
             if (magnitude.Property("perLevelValues", StringComparison.Ordinal) != null)
@@ -290,7 +355,12 @@ namespace Bun3.Gameplay.Effects.Catalog
                 }
 
                 var (tail, increment) = ReadLevelTailOptions(magnitude);
-                return new MagnitudeDef { PerLevelValues = values, Tail = tail, ExtrapolateIncrement = increment };
+                return new MagnitudeDef
+                {
+                    PerLevelValues = values,
+                    Tail = tail,
+                    ExtrapolateIncrement = increment,
+                };
             }
 
             if (magnitude.Property("formula", StringComparison.Ordinal) != null)
@@ -298,7 +368,12 @@ namespace Bun3.Gameplay.Effects.Catalog
                 RequireAllowedProperties(magnitude, "formula", "tail", "extrapolateIncrement");
                 var formula = RequireString(magnitude, "formula");
                 var (tail, increment) = ReadLevelTailOptions(magnitude);
-                return new MagnitudeDef { Formula = formula, Tail = tail, ExtrapolateIncrement = increment };
+                return new MagnitudeDef
+                {
+                    Formula = formula,
+                    Tail = tail,
+                    ExtrapolateIncrement = increment,
+                };
             }
 
             if (magnitude.Property("curveKeys", StringComparison.Ordinal) != null)
@@ -309,25 +384,37 @@ namespace Bun3.Gameplay.Effects.Catalog
                 {
                     var keyObject = AsObject(item, "curveKeys items must be objects.");
                     RequireAllowedProperties(keyObject, "level", "value");
-                    keys.Add(new LevelKeyDef
-                    {
-                        Level = RequireInt(keyObject, "level"), Value = RequireBigNum(keyObject, "value"),
-                    });
+                    keys.Add(
+                        new LevelKeyDef
+                        {
+                            Level = RequireInt(keyObject, "level"),
+                            Value = RequireBigNum(keyObject, "value"),
+                        }
+                    );
                 }
 
                 var (curveTail, curveIncrement) = ReadLevelTailOptions(magnitude);
-                return new MagnitudeDef { CurveKeys = keys, Tail = curveTail, ExtrapolateIncrement = curveIncrement };
+                return new MagnitudeDef
+                {
+                    CurveKeys = keys,
+                    Tail = curveTail,
+                    ExtrapolateIncrement = curveIncrement,
+                };
             }
 
-            return new MagnitudeDef { Base = ReadOperand(magnitude, attributeNames) };
+            return new MagnitudeDef
+            {
+                Base = ReadOperand(magnitude, attributeNames)
+            };
         }
 
         // "tail" and "extrapolateIncrement" are optional fields shared by the level-table shapes.
         private static (LevelTail Tail, BigNum Increment) ReadLevelTailOptions(JObject magnitude)
         {
-            var tail = magnitude.Property("tail", StringComparison.Ordinal) != null
-                ? RequireEnum<LevelTail>(magnitude, "tail")
-                : LevelTail.Clamp;
+            var tail =
+                magnitude.Property("tail", StringComparison.Ordinal) != null
+                    ? RequireEnum<LevelTail>(magnitude, "tail")
+                    : LevelTail.Clamp;
             var increment = ReadOptionalBigNum(magnitude, "extrapolateIncrement", BigNum.Zero);
             return (tail, increment);
         }
@@ -342,23 +429,44 @@ namespace Bun3.Gameplay.Effects.Catalog
                 inputs.Add(ReadOperand(AsObject(item, "inputs items must be objects."), attributeNames));
             }
 
-            return new ExecutionDef { CalcTag = calcTag, Inputs = inputs };
+            return new ExecutionDef
+            {
+                CalcTag = calcTag,
+                Inputs = inputs
+            };
         }
 
         // internal: shared with AbilityDefJson's ActivationConditions parsing.
-        internal static ConditionDef ReadCondition(JObject condition, IReadOnlyDictionary<string, ushort> attributeNames)
+        internal static ConditionDef ReadCondition(
+            JObject condition,
+            IReadOnlyDictionary<string, ushort> attributeNames
+        )
         {
             RequireAllowedProperties(condition, "left", "op", "right");
             var left = ReadOperand(RequireObject(condition, "left"), attributeNames);
             var op = RequireEnum<ComparisonOp>(condition, "op");
             var right = ReadOperand(RequireObject(condition, "right"), attributeNames);
-            return new ConditionDef { Left = left, Op = op, Right = right };
+            return new ConditionDef
+            {
+                Left = left,
+                Op = op,
+                Right = right,
+            };
         }
 
         private static ChainEdgeDef ReadChain(JObject chain, IReadOnlyDictionary<string, ushort> attributeNames)
         {
             RequireAllowedProperties(
-                chain, "trigger", "effect", "selector", "selectorParams", "conditions", "level", "eventTag", "listen");
+                chain,
+                "trigger",
+                "effect",
+                "selector",
+                "selectorParams",
+                "conditions",
+                "level",
+                "eventTag",
+                "listen"
+            );
             var trigger = RequireEnum<ChainTrigger>(chain, "trigger");
             var effectName = RequireString(chain, "effect");
 
@@ -368,7 +476,8 @@ namespace Bun3.Gameplay.Effects.Catalog
                 selectorTag = RequireString(chain, "selector");
             }
 
-            var selectorParams = chain.Property("selectorParams", StringComparison.Ordinal) is { } selectorParamsProperty
+            var selectorParams = chain.Property("selectorParams", StringComparison.Ordinal)
+                is { } selectorParamsProperty
                 ? ReadBigNumArray(AsArray(selectorParamsProperty.Value, "selectorParams must be an array."))
                 : new List<BigNum>();
 
@@ -394,9 +503,10 @@ namespace Bun3.Gameplay.Effects.Catalog
                 eventTag = RequireString(chain, "eventTag");
             }
 
-            var listen = chain.Property("listen", StringComparison.Ordinal) != null
-                ? RequireEnum<ChainListen>(chain, "listen")
-                : ChainListen.AsTarget;
+            var listen =
+                chain.Property("listen", StringComparison.Ordinal) != null
+                    ? RequireEnum<ChainListen>(chain, "listen")
+                    : ChainListen.AsTarget;
 
             return new ChainEdgeDef
             {
@@ -427,8 +537,12 @@ namespace Bun3.Gameplay.Effects.Catalog
                 throw Error("The only allowed level string is \"Inherit\".", token);
             }
 
-            if (token.Type == JTokenType.Integer && token is JValue { Value: long fixedValue }
-                && fixedValue >= int.MinValue && fixedValue <= int.MaxValue)
+            if (
+                token.Type == JTokenType.Integer
+                && token is JValue { Value: long fixedValue }
+                && fixedValue >= int.MinValue
+                && fixedValue <= int.MaxValue
+            )
             {
                 return (ChainLevelRule.Fixed, (int)fixedValue);
             }
@@ -470,7 +584,10 @@ namespace Bun3.Gameplay.Effects.Catalog
 
         // internal: shared with AbilityDefJson's CostDef.AttributeId / RaiseEventDef.AttributeId parsing.
         internal static ushort ResolveAttributeId(
-            JObject value, string propertyName, IReadOnlyDictionary<string, ushort> attributeNames)
+            JObject value,
+            string propertyName,
+            IReadOnlyDictionary<string, ushort> attributeNames
+        )
         {
             var token = RequireProperty(value, propertyName);
             var name = RequireStringValue(token, propertyName);

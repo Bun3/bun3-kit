@@ -19,7 +19,10 @@ namespace Bun3.Gameplay
     public interface IRestorableRng : IRng
     {
         /// <summary>Size of the saved state in bytes; constant for a generator.</summary>
-        int StateSize { get; }
+        int StateSize
+        {
+            get;
+        }
 
         /// <summary>Writes the current state.</summary>
         /// <param name="destination">Buffer of at least <see cref="StateSize"/> bytes.</param>
@@ -46,7 +49,10 @@ namespace Bun3.Gameplay
         public XorShiftRng(ulong seed)
         {
             if (seed == 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(seed), "Seed cannot be zero.");
+            }
+
             _state = seed;
         }
 
@@ -76,7 +82,10 @@ namespace Bun3.Gameplay
         public void SaveState(Span<byte> destination)
         {
             if (destination.Length < StateSize)
+            {
                 throw new ArgumentException("Destination is shorter than StateSize.", nameof(destination));
+            }
+
             BinaryPrimitives.WriteUInt64LittleEndian(destination, _state);
         }
 
@@ -87,9 +96,16 @@ namespace Bun3.Gameplay
         public void RestoreState(ReadOnlySpan<byte> source)
         {
             if (source.Length != StateSize)
+            {
                 throw new ArgumentException("State must be exactly StateSize bytes.", nameof(source));
+            }
+
             var state = BinaryPrimitives.ReadUInt64LittleEndian(source);
-            if (state == 0) throw new ArgumentException("State cannot be zero.", nameof(source));
+            if (state == 0)
+            {
+                throw new ArgumentException("State cannot be zero.", nameof(source));
+            }
+
             _state = state;
         }
     }

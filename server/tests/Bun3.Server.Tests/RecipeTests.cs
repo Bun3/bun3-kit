@@ -10,10 +10,10 @@ public class RecipeTests
     private sealed class ItemState;
 
     private ItemCatalog<string> _catalog = null!;
-    private ItemId _gold;      // stackable
-    private ItemId _ore;       // stackable
-    private ItemId _potion;    // stackable, maxCount 10
-    private ItemId _sword;     // unstackable
+    private ItemId _gold; // stackable
+    private ItemId _ore; // stackable
+    private ItemId _potion; // stackable, maxCount 10
+    private ItemId _sword; // unstackable
     private long _nextId;
     private ItemInventory<ItemState> _inventory = null!;
 
@@ -31,8 +31,7 @@ public class RecipeTests
         _potion = _catalog.GetRequired("potion");
         _sword = _catalog.GetRequired("sword");
         _nextId = 0;
-        _inventory = new ItemInventory<ItemState>(
-            _catalog, () => ++_nextId, _ => new ItemState());
+        _inventory = new ItemInventory<ItemState>(_catalog, () => ++_nextId, _ => new ItemState());
     }
 
     [Test]
@@ -41,8 +40,16 @@ public class RecipeTests
         _inventory.TryAdd(_gold, 100);
         _inventory.TryAdd(_ore, 5);
         var recipe = new Recipe(
-            new[] { new RecipeEntry(_gold, 30), new RecipeEntry(_ore, 3) },
-            new[] { new RecipeEntry(_sword, 1) });
+            new[]
+            {
+                new RecipeEntry(_gold, 30),
+                new RecipeEntry(_ore, 3)
+            },
+            new[]
+            {
+                new RecipeEntry(_sword, 1)
+            }
+        );
         var created = new List<ItemInstance<ItemState>>();
 
         Assert.That(_inventory.TryCraft(recipe, out _, created), Is.EqualTo(InventoryError.None));
@@ -55,10 +62,18 @@ public class RecipeTests
     [Test]
     public void Craft_failure_points_at_entry_and_leaves_inventory_untouched()
     {
-        _inventory.TryAdd(_gold, 100);   // no ore
+        _inventory.TryAdd(_gold, 100); // no ore
         var recipe = new Recipe(
-            new[] { new RecipeEntry(_gold, 30), new RecipeEntry(_ore, 3) },
-            new[] { new RecipeEntry(_sword, 1) });
+            new[]
+            {
+                new RecipeEntry(_gold, 30),
+                new RecipeEntry(_ore, 3)
+            },
+            new[]
+            {
+                new RecipeEntry(_sword, 1)
+            }
+        );
 
         Assert.That(_inventory.TryCraft(recipe, out var failedIndex), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(failedIndex, Is.EqualTo(1), "ingredient index");
@@ -68,9 +83,13 @@ public class RecipeTests
         // Result cap overflow also leaves no changes — failedIndex is the result index after ingredients
         _inventory.TryAdd(_ore, 3);
         _inventory.TryAdd(_potion, 9);
-        var potionRecipe = new Recipe(
-            new[] { new RecipeEntry(_ore, 1) },
-            new[] { new RecipeEntry(_potion, 5) });   // 9+5 > 10
+        var potionRecipe = new Recipe(new[]
+        {
+            new RecipeEntry(_ore, 1)
+        }, new[]
+        {
+            new RecipeEntry(_potion, 5)
+        }); // 9+5 > 10
         Assert.That(_inventory.TryCraft(potionRecipe, out failedIndex), Is.EqualTo(InventoryError.ExceedsMaxCount));
         Assert.That(failedIndex, Is.EqualTo(1));
         Assert.That(_inventory.GetQuantity(_ore), Is.EqualTo((BigNum)3));
@@ -80,9 +99,13 @@ public class RecipeTests
     public void Craft_count_multiplies_ingredients_and_results()
     {
         _inventory.TryAdd(_ore, 10);
-        var recipe = new Recipe(
-            new[] { new RecipeEntry(_ore, 2) },
-            new[] { new RecipeEntry(_potion, 1) });
+        var recipe = new Recipe(new[]
+        {
+            new RecipeEntry(_ore, 2)
+        }, new[]
+        {
+            new RecipeEntry(_potion, 1)
+        });
 
         Assert.That(_inventory.TryCraft(recipe, out _, count: 4), Is.EqualTo(InventoryError.None));
         Assert.That(_inventory.GetQuantity(_ore), Is.EqualTo((BigNum)2));
@@ -95,9 +118,13 @@ public class RecipeTests
     {
         // 3 swords → 1 sword fusion — ingredients settle before results are granted
         _inventory.TryAdd(_sword, 3);
-        var recipe = new Recipe(
-            new[] { new RecipeEntry(_sword, 3) },
-            new[] { new RecipeEntry(_sword, 1) });
+        var recipe = new Recipe(new[]
+        {
+            new RecipeEntry(_sword, 3)
+        }, new[]
+        {
+            new RecipeEntry(_sword, 1)
+        });
 
         Assert.That(_inventory.TryCraft(recipe, out _), Is.EqualTo(InventoryError.None));
         Assert.That(_inventory.GetQuantity(_sword), Is.EqualTo(BigNum.One));

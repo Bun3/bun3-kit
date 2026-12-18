@@ -26,8 +26,15 @@ public sealed class GameplayCatalogBinaryTests
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         kit.AddEffect(EffectTestKit.MinimalDuration("burn", ticks: 4));
 
-        var ability = new AbilityDef { Name = "fireball", MaxLevel = 2 };
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+        var ability = new AbilityDef
+        {
+            Name = "fireball",
+            MaxLevel = 2
+        };
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
         return (kit, builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog));
@@ -38,7 +45,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildSource();
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(stream, kit.Database(abilities));
         stream.Position = 0;
 
         var loaded = GameplayCatalogBinary.Load(stream, kit.TagCatalog, kit.Seams, kit.Attributes);
@@ -56,7 +63,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildSource();
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(stream, kit.Database(abilities));
         stream.Position = 0;
 
         var otherKit = EffectTestKit.CreateWithExtraTag("state.extra");
@@ -71,7 +78,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildSource();
         using var full = new MemoryStream();
-        GameplayCatalogBinary.Write(full, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(full, kit.Database(abilities));
         var bytes = full.ToArray();
 
         using var truncated = new MemoryStream(bytes, 0, bytes.Length - 4);
@@ -86,7 +93,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildSource();
         using var full = new MemoryStream();
-        GameplayCatalogBinary.Write(full, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(full, kit.Database(abilities));
         var bytes = full.ToArray();
         bytes[bytes.Length - 1] ^= 0xFF;
 
@@ -102,7 +109,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildSource();
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(stream, kit.Database(abilities));
         stream.Position = 0;
 
         var otherAttributes = new AttributeRegistryBuilder();
@@ -161,7 +168,7 @@ public sealed class GameplayCatalogBinaryTests
     {
         var (kit, abilities) = BuildRichSource();
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(stream, kit.Database(abilities));
         stream.Position = 0;
 
         var emptySeams = new SeamRegistryBuilder().Build(kit.TagCatalog);
@@ -192,20 +199,27 @@ public sealed class GameplayCatalogBinaryTests
     {
         var kit = EffectTestKit.Create();
         var values = new List<BigNum>(levels);
-        for (var level = 1; level <= levels; level++) values.Add(level);
+        for (var level = 1; level <= levels; level++)
+        {
+            values.Add(level);
+        }
+
         var deep = EffectTestKit.MinimalInfinite("deep");
         deep.MaxLevel = levels;
         deep.Modifiers.Add(new ModifierDef
         {
             AttributeId = EffectTestKit.Attack,
             Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { PerLevelValues = values },
+            Magnitude = new MagnitudeDef
+            {
+                PerLevelValues = values
+            },
         });
         kit.AddEffect(deep);
 
         var abilities = new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog, abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(stream, kit.Database(abilities));
         return (stream.ToArray(), kit);
     }
 
@@ -222,7 +236,17 @@ public sealed class GameplayCatalogBinaryTests
     {
         var kit = EffectScenario.ScenarioKit();
         using var stream = new MemoryStream();
-        GameplayCatalogBinary.Write(stream, new GameplayDatabase(kit.Tags, kit.Seams, kit.Attributes, kit.Effects, kit.Abilities, ArchetypeCatalog.Empty));
+        GameplayCatalogBinary.Write(
+            stream,
+            new GameplayDatabase(
+                kit.Tags,
+                kit.Seams,
+                kit.Attributes,
+                kit.Effects,
+                kit.Abilities,
+                ArchetypeCatalog.Empty
+            )
+        );
         stream.Position = 0;
 
         var loaded = GameplayCatalogBinary.Load(stream, kit.Tags, kit.Seams, kit.Attributes);
@@ -335,7 +359,10 @@ public sealed class GameplayCatalogBinaryTests
         {
             AttributeId = EffectTestKit.Hp,
             Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
+            Magnitude = new MagnitudeDef
+            {
+                CalcTag = "calc.magnitude.x"
+            },
             ScaleWithStack = false,
         });
         bolt.ApplicationConditions.Add(new ConditionDef
@@ -345,7 +372,11 @@ public sealed class GameplayCatalogBinaryTests
             Right = Operand.Constant(1),
         });
         bolt.AssetTags.Add("effect.fire.bolt");
-        bolt.RaiseEvents.Add(new RaiseEventDef { Tag = "event.damage", AttributeId = EffectTestKit.Hp });
+        bolt.RaiseEvents.Add(new RaiseEventDef
+        {
+            Tag = "event.damage",
+            AttributeId = EffectTestKit.Hp
+        });
         kit.AddEffect(bolt);
 
         var cooldown = EffectTestKit.MinimalDuration("cooldown", ticks: 30);
@@ -354,13 +385,19 @@ public sealed class GameplayCatalogBinaryTests
         {
             AttributeId = EffectTestKit.Attack,
             Op = AttributeModifierOp.Multiply,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(-5, -1)) },
+            Magnitude = new MagnitudeDef
+            {
+                Base = Operand.Constant(BigNum.FromParts(-5, -1))
+            },
         });
         cooldown.Modifiers.Add(new ModifierDef
         {
             AttributeId = EffectTestKit.Mp,
             Op = AttributeModifierOp.Override,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(0) },
+            Magnitude = new MagnitudeDef
+            {
+                Base = Operand.Constant(0)
+            },
         });
         kit.AddEffect(cooldown);
 
@@ -370,20 +407,34 @@ public sealed class GameplayCatalogBinaryTests
             MaxLevel = 3,
             DurationType = EffectDurationType.Duration,
             PeriodTicks = 2,
-            DurationPerLevel = new List<BigNum> { 10, 20, 30 },
-            DurationScale = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(15, -1)) },
+            DurationPerLevel = new List<BigNum>
+            {
+                10,
+                20,
+                30
+            },
+            DurationScale = new MagnitudeDef
+            {
+                Base = Operand.Constant(BigNum.FromParts(15, -1))
+            },
             ChanceToApply = new MagnitudeDef
             {
                 PerLevelValues = new List<BigNum>
                 {
-                    BigNum.FromParts(5, -1), BigNum.FromParts(75, -2), BigNum.One,
+                    BigNum.FromParts(5, -1),
+                    BigNum.FromParts(75, -2),
+                    BigNum.One,
                 },
                 Tail = LevelTail.Extrapolate,
                 ExtrapolateIncrement = BigNum.FromParts(1, -1),
             },
             DrCategory = "state.frozen",
             DrWindowTicks = 100,
-            DrStageMultipliers = new List<BigNum> { BigNum.FromParts(5, -1), BigNum.Zero },
+            DrStageMultipliers = new List<BigNum>
+            {
+                BigNum.FromParts(5, -1),
+                BigNum.Zero
+            },
         };
         burn.Stack.MaxStack = 3;
         burn.Stack.OnReapply = StackReapply.AddStack;
@@ -401,7 +452,12 @@ public sealed class GameplayCatalogBinaryTests
             ScaleWithStack = true,
             Magnitude = new MagnitudeDef
             {
-                PerLevelValues = new List<BigNum> { 1, 2, 3 },
+                PerLevelValues = new List<BigNum>
+                {
+                    1,
+                    2,
+                    3
+                },
                 Tail = LevelTail.Extrapolate,
                 ExtrapolateIncrement = 2,
             },
@@ -419,7 +475,11 @@ public sealed class GameplayCatalogBinaryTests
         burn.Executions.Add(new ExecutionDef
         {
             CalcTag = "calc.execution.dmg",
-            Inputs = new List<Operand> { Operand.Constant(3), Operand.SourceAttribute(EffectTestKit.Attack) },
+            Inputs = new List<Operand>
+            {
+                Operand.Constant(3),
+                Operand.SourceAttribute(EffectTestKit.Attack)
+            },
         });
         burn.OngoingConditions.Add(new ConditionDef
         {
@@ -437,7 +497,11 @@ public sealed class GameplayCatalogBinaryTests
             Trigger = ChainTrigger.OnApplication,
             EffectName = "bolt",
             SelectorTag = "selector.everyone",
-            SelectorParams = new List<BigNum> { 1, BigNum.FromParts(25, -2) },
+            SelectorParams = new List<BigNum>
+            {
+                1,
+                BigNum.FromParts(25, -2)
+            },
             LevelRule = ChainLevelRule.Fixed,
             FixedLevel = 2,
             Conditions =
@@ -472,7 +536,10 @@ public sealed class GameplayCatalogBinaryTests
 
         var fireball = new AbilityDef
         {
-            Name = "fireball", MaxLevel = 2, CooldownEffect = "cooldown", Target = AbilityTargetMode.Required,
+            Name = "fireball",
+            MaxLevel = 2,
+            CooldownEffect = "cooldown",
+            Target = AbilityTargetMode.Required,
         };
         fireball.TargetRequiredTags.Add("state.armed");
         fireball.TargetBlockedTags.Add("state.silenced");
@@ -494,22 +561,39 @@ public sealed class GameplayCatalogBinaryTests
         fireball.Costs.Add(new CostDef
         {
             AttributeId = EffectTestKit.Mp,
-            Magnitude = new MagnitudeDef { PerLevelValues = new List<BigNum> { 10, 20 } },
+            Magnitude = new MagnitudeDef
+            {
+                PerLevelValues = new List<BigNum>
+                {
+                    10,
+                    20
+                }
+            },
         });
         fireball.Costs.Add(new CostDef
         {
             AttributeId = EffectTestKit.Hp,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
+            Magnitude = new MagnitudeDef
+            {
+                CalcTag = "calc.magnitude.x"
+            },
         });
         fireball.Effects.Add(new AbilityEffectDef
         {
             EffectName = "burn",
             SelectorTag = "selector.team",
-            SelectorParams = new List<BigNum> { 4 },
+            SelectorParams = new List<BigNum>
+            {
+                4
+            },
             LevelRule = ChainLevelRule.Fixed,
             FixedLevel = 1,
         });
-        fireball.Effects.Add(new AbilityEffectDef { EffectName = "bolt", Origin = AbilityEffectOrigin.Target });
+        fireball.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt",
+            Origin = AbilityEffectOrigin.Target
+        });
 
         var builder = new AbilityCatalogBuilder();
         builder.Add(fireball);
@@ -518,13 +602,31 @@ public sealed class GameplayCatalogBinaryTests
 
     private static ArchetypeCatalog BuildRichArchetypes(EffectTestKit kit, AbilityCatalog abilities)
     {
-        var warrior = new ArchetypeDef { Name = "warrior" };
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.Hp, Base = BigNum.FromParts(75, -1) });
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.MaxHp, Base = 100 });
-        warrior.Abilities.Add(new ArchetypeAbilityDef { AbilityName = "fireball", Level = 2 });
+        var warrior = new ArchetypeDef
+        {
+            Name = "warrior"
+        };
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.Hp,
+            Base = BigNum.FromParts(75, -1)
+        });
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.MaxHp,
+            Base = 100
+        });
+        warrior.Abilities.Add(new ArchetypeAbilityDef
+        {
+            AbilityName = "fireball",
+            Level = 2
+        });
         var builder = new ArchetypeCatalogBuilder();
         builder.Add(warrior);
-        builder.Add(new ArchetypeDef { Name = "dummy" });
+        builder.Add(new ArchetypeDef
+        {
+            Name = "dummy"
+        });
         return builder.Build(kit.Attributes, abilities);
     }
 
@@ -537,13 +639,19 @@ public sealed class GameplayCatalogBinaryTests
     private static object Invoke(object target, string method, int id)
     {
         var info = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!;
-        return info.Invoke(target, new object[] { id })!;
+        return info.Invoke(target, new object[]
+        {
+            id
+        })!;
     }
 
     // Types compared by value; everything else is walked property by property.
     private static readonly Type[] LeafTypes =
     {
-        typeof(string), typeof(BigNum), typeof(Operand), typeof(GameplayTag),
+        typeof(string),
+        typeof(BigNum),
+        typeof(Operand),
+        typeof(GameplayTag),
     };
 
     // Boundary of the guard: it walks properties only. Compiled types expose every member as a

@@ -17,7 +17,13 @@ public class GeneratedOptionInventoryTests
         holder.TryLoadInstance(1, sword, 1, 0, root);
         var tx = new Transaction();
         var original = new object();
-        var inventory = new ItemInventory<object>(catalog, () => 4, _ => new object(), transaction: tx, snapshotState: x => x);
+        var inventory = new ItemInventory<object>(
+            catalog,
+            () => 4,
+            _ => new object(),
+            transaction: tx,
+            snapshotState: x => x
+        );
         inventory.TryLoadInstance(2, sword, 1, 0, original);
         inventory.TryGetInstance(2, out var item);
         using (tx.Begin())
@@ -26,8 +32,12 @@ public class GeneratedOptionInventoryTests
             Assert.That(item.State, Is.SameAs(original));
             Assert.That(item.TxSnapshotIndex, Is.EqualTo(-1));
             Assert.That(inventory.HasChanges, Is.False);
-            Assert.DoesNotThrow(() => { using var edit = item.BeginStateChange(); });
+            Assert.DoesNotThrow(() =>
+            {
+                using var edit = item.BeginStateChange();
+            });
         }
+
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(holder.HasChanges, Is.False);
     }
@@ -50,6 +60,7 @@ public class GeneratedOptionInventoryTests
             Assert.DoesNotThrow(() => item.State = root);
             root.Level = 9;
         }
+
         Assert.That(item.State, Is.SameAs(original));
         Assert.That(root.Level, Is.EqualTo(1));
         Assert.That(inventory.HasChanges, Is.False);
@@ -60,7 +71,13 @@ public class GeneratedOptionInventoryTests
     {
         var catalog = new ItemCatalogBuilder<string>().Register("sword", "Sword", unstackable: true).Build();
         var tx = new Transaction();
-        var inventory = new ItemInventory<object>(catalog, () => 2, _ => new object(), transaction: tx, snapshotState: _ => new object());
+        var inventory = new ItemInventory<object>(
+            catalog,
+            () => 2,
+            _ => new object(),
+            transaction: tx,
+            snapshotState: _ => new object()
+        );
         inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, new object());
         inventory.TryGetInstance(1, out var item);
         var root = new GeneratedOptionState();
@@ -71,12 +88,16 @@ public class GeneratedOptionInventoryTests
                 Assert.That(() => item.State = root, Throws.InvalidOperationException);
             }
         }
+
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(() => item.State = root, Throws.InvalidOperationException);
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(item.TxSnapshotIndex, Is.EqualTo(-1));
         var receiver = new ItemInventory<GeneratedOptionState>(catalog, () => 3, _ => new());
-        Assert.That(receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, root), Is.EqualTo(InventoryError.None));
+        Assert.That(
+            receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, root),
+            Is.EqualTo(InventoryError.None)
+        );
     }
 
     [TestCase(false)]
@@ -85,7 +106,13 @@ public class GeneratedOptionInventoryTests
     {
         var catalog = new ItemCatalogBuilder<string>().Register("sword", "Sword", unstackable: true).Build();
         var tx = new Transaction();
-        var inventory = new ItemInventory<object?>(catalog, () => 1, _ => new GeneratedOptionState(), transaction: tx, snapshotState: x => x);
+        var inventory = new ItemInventory<object?>(
+            catalog,
+            () => 1,
+            _ => new GeneratedOptionState(),
+            transaction: tx,
+            snapshotState: x => x
+        );
         inventory.TryAdd(catalog.GetRequired("sword"), 1);
         inventory.TryGetInstance(1, out var item);
         using (var scope = tx.Begin())
@@ -94,6 +121,7 @@ public class GeneratedOptionInventoryTests
             Assert.That(() => item.BeginStateChange(), Throws.InvalidOperationException);
             scope.Commit();
         }
+
         Assert.That(() => item.BeginStateChange(), Throws.InvalidOperationException);
     }
 
@@ -103,12 +131,22 @@ public class GeneratedOptionInventoryTests
     {
         var catalog = new ItemCatalogBuilder<string>().Register("sword", "Sword", unstackable: true).Build();
         var tx = new Transaction();
-        var inventory = new ItemInventory<object?>(catalog, () => 1, _ => new object(), transaction: tx, snapshotState: x => x);
+        var inventory = new ItemInventory<object?>(
+            catalog,
+            () => 1,
+            _ => new object(),
+            transaction: tx,
+            snapshotState: x => x
+        );
         inventory.TryAdd(catalog.GetRequired("sword"), 1);
         inventory.TryGetInstance(1, out var item);
         var original = item.State;
         var edit = item.BeginStateChange();
-        if (!keepScopeOpen) edit.Dispose();
+        if (!keepScopeOpen)
+        {
+            edit.Dispose();
+        }
+
         inventory.DrainChanges(new List<ItemChange<object?>>());
         var root = new GeneratedOptionState();
         using (tx.Begin())
@@ -118,9 +156,13 @@ public class GeneratedOptionInventoryTests
             Assert.That(inventory.HasChanges, Is.False);
             Assert.That(item.TxSnapshotIndex, Is.EqualTo(-1));
         }
+
         root.Level = 4;
         Assert.That(inventory.HasChanges, Is.False);
-        if (keepScopeOpen) edit.Dispose();
+        if (keepScopeOpen)
+        {
+            edit.Dispose();
+        }
     }
 
     [Test]
@@ -144,10 +186,14 @@ public class GeneratedOptionInventoryTests
             Assert.That(item.State, Is.SameAs(other));
             Assert.That(inventory.HasChanges, Is.False);
         }
+
         root.Option.Level = 6;
         var changes = new List<ItemChange<GeneratedOptionState>>();
         inventory.DrainChanges(changes);
-        Assert.That(changes.Select(x => x.InstanceId), Is.EqualTo(new[] { 1L }));
+        Assert.That(changes.Select(x => x.InstanceId), Is.EqualTo(new[]
+        {
+            1L
+        }));
     }
 
     [Test]
@@ -159,7 +205,12 @@ public class GeneratedOptionInventoryTests
         var target = new ItemInventory<GeneratedOptionState>(catalog, () => 2, _ => new(), transaction: tx);
         source.TryAdd(catalog.GetRequired("sword"), 1);
         source.TryGetInstance(1, out var item);
-        using (var scope = tx.Begin()) { item.State.Level = 3; scope.Commit(); }
+        using (var scope = tx.Begin())
+        {
+            item.State.Level = 3;
+            scope.Commit();
+        }
+
         Assert.That(source.TryTransferByInstance(target, 1), Is.EqualTo(InventoryError.None));
         source.DrainChanges(new List<ItemChange<GeneratedOptionState>>());
         target.DrainChanges(new List<ItemChange<GeneratedOptionState>>());
@@ -168,6 +219,7 @@ public class GeneratedOptionInventoryTests
             item.State.Level = 8;
             Assert.That(() => target.TryTransferByInstance(source, 1), Throws.InvalidOperationException);
         }
+
         Assert.That(item.State.Level, Is.EqualTo(3));
         Assert.That(source.HasChanges, Is.False);
         Assert.That(target.HasChanges, Is.False);
@@ -185,8 +237,18 @@ public class GeneratedOptionInventoryTests
         var dirty = 0;
         var snapshots = 0;
         var transaction = withTransaction ? new Transaction() : null;
-        var inventory = new ItemInventory<GeneratedOptionState>(catalog, () => 2, _ => new(),
-            onDirty: () => dirty++, transaction: transaction, snapshotState: state => { snapshots++; return state; });
+        var inventory = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => 2,
+            _ => new(),
+            onDirty: () => dirty++,
+            transaction: transaction,
+            snapshotState: state =>
+            {
+                snapshots++;
+                return state;
+            }
+        );
         var state = new GeneratedOptionState();
         Assert.That(inventory.TryLoadInstance(1, id, 1, 0, state), Is.EqualTo(InventoryError.None));
         Assert.That(inventory.HasChanges, Is.False);
@@ -194,7 +256,10 @@ public class GeneratedOptionInventoryTests
         state.Option.Level = 9;
         var changes = new List<ItemChange<GeneratedOptionState>>();
         inventory.DrainChanges(changes);
-        Assert.That(changes.Select(c => c.Kind), Is.EqualTo(new[] { ItemChangeKind.Updated }));
+        Assert.That(changes.Select(c => c.Kind), Is.EqualTo(new[]
+        {
+            ItemChangeKind.Updated
+        }));
         Assert.That(snapshots, Is.Zero);
         Assert.That(dirty, Is.EqualTo(1));
     }

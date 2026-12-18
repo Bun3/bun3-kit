@@ -1,5 +1,5 @@
-using NUnit.Framework;
 using System;
+using NUnit.Framework;
 
 namespace Bun3.State.Tests
 {
@@ -9,7 +9,10 @@ namespace Bun3.State.Tests
         public void Duplicate_positions_and_cycles_fail_before_preparing_owner()
         {
             var child = new TestState();
-            var root = new TestState { Child = child };
+            var root = new TestState
+            {
+                Child = child
+            };
             var owner = new TestStateOwner(root);
             owner.Begin();
             Assert.Throws<InvalidOperationException>(() => root.Other = child);
@@ -58,7 +61,10 @@ namespace Bun3.State.Tests
         public void Unbound_ownership_and_cycles_are_enforced_and_scalar_writes_do_not_visit_graph()
         {
             var child = new TestState();
-            var root = new TestState { Child = child };
+            var root = new TestState
+            {
+                Child = child
+            };
             Assert.Throws<InvalidOperationException>(() => root.Other = child);
             Assert.Throws<InvalidOperationException>(() => child.Child = root);
             var owner = new TestStateOwner(root);
@@ -106,7 +112,10 @@ namespace Bun3.State.Tests
         public void Unbound_removed_child_can_move_to_another_parent()
         {
             var child = new TestState();
-            var first = new TestState { Child = child };
+            var first = new TestState
+            {
+                Child = child
+            };
             var second = new TestState();
             first.Child = null;
             second.Children.Add(child);
@@ -118,7 +127,10 @@ namespace Bun3.State.Tests
         public void Replacing_an_invalid_initialized_child_does_not_detach_another_tree()
         {
             var child = new TestState();
-            var owned = new TestState { Child = child };
+            var owned = new TestState
+            {
+                Child = child
+            };
             var owner = new TestStateOwner(owned);
             var invalid = new TestState();
             invalid.InitializeChildren(child, null);
@@ -153,7 +165,10 @@ namespace Bun3.State.Tests
         public void Public_initialization_owns_readonly_lists_without_a_binding()
         {
             var child = new TestState();
-            var list = new TrackedList<TestState?> { child };
+            var list = new TrackedList<TestState?>
+            {
+                child
+            };
             var root = new InitializedListState(list);
             var alias = new InitializedListState(list);
             var tracking = ((ITrackedNode)root).Tracking;
@@ -221,7 +236,11 @@ namespace Bun3.State.Tests
 
             Assert.Throws<InvalidOperationException>(() => root.Tracking.InitializeChildren());
 
-            var independent = new TestState { Child = grandchild, Other = shared };
+            var independent = new TestState
+            {
+                Child = grandchild,
+                Other = shared
+            };
             Assert.That(independent.Child, Is.SameAs(grandchild));
             Assert.That(independent.Other, Is.SameAs(shared));
             first.InitializeChildren(null, null);
@@ -235,7 +254,10 @@ namespace Bun3.State.Tests
             var root = new TestState();
             var child = ancestorCycle ? new TestState() : root;
             root.InitializeChildren(child, null);
-            if (ancestorCycle) child.InitializeChildren(root, null);
+            if (ancestorCycle)
+            {
+                child.InitializeChildren(root, null);
+            }
 
             Assert.Throws<InvalidOperationException>(() => root.Tracking.InitializeChildren());
 
@@ -243,7 +265,9 @@ namespace Bun3.State.Tests
             root.Tracking.InitializeChildren();
             Assert.Throws<InvalidOperationException>(() => root.Other = root);
             if (ancestorCycle)
+            {
                 Assert.Throws<InvalidOperationException>(() => root.Other = child);
+            }
         }
 
         [Test]
@@ -286,11 +310,22 @@ namespace Bun3.State.Tests
             var child = new TestState();
             var root = new TestState();
             root.InitializeChildren(child, null);
-            var owner = new ReusingOwner(root) { Active = active };
-            for (var i = 0; i < 100; i++) InitializeAndWrite(root, child, owner, i);
+            var owner = new ReusingOwner(root)
+            {
+                Active = active
+            };
+            for (var i = 0; i < 100; i++)
+            {
+                InitializeAndWrite(root, child, owner, i);
+            }
+
             var visits = root.Visits + child.Visits;
             var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 1000; i++) InitializeAndWrite(root, child, owner, i);
+            for (var i = 0; i < 1000; i++)
+            {
+                InitializeAndWrite(root, child, owner, i);
+            }
+
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(allocated, Is.Zero);
             Assert.That(root.Visits + child.Visits, Is.EqualTo(visits));
@@ -309,9 +344,18 @@ namespace Bun3.State.Tests
             private readonly TrackedList<TestState?> _values;
             private StateNode? _tracking;
 
-            internal InitializedListState(TrackedList<TestState?> values) { _values = values; }
+            internal InitializedListState(TrackedList<TestState?> values)
+            {
+                _values = values;
+            }
+
             internal TrackedList<TestState?> Values => _values;
-            internal int Visits { get; private set; }
+
+            internal int Visits
+            {
+                get;
+                private set;
+            }
 
             StateNode ITrackedNode.Tracking => _tracking ??= new StateNode(this);
 

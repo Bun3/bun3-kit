@@ -18,7 +18,10 @@ public sealed class AttributeSetBasicTests
         builder.Register(11, "MaxHealth");
         var registry = builder.Build();
 
-        var declared = new ushort[] { 10 };
+        var declared = new ushort[]
+        {
+            10
+        };
         var ex = Assert.Throws<ArgumentException>(() => new AttributeSet(registry, declared));
         Assert.That(ex!.Message, Does.Contain("'Health'").And.Contain("'MaxHealth'"));
     }
@@ -39,7 +42,12 @@ public sealed class AttributeSetBasicTests
     private static AttributeSet CreateSet()
     {
         var registry = BuildRegistry();
-        Span<ushort> ids = stackalloc ushort[] { Attack, Hp, MaxHp };   // any order — canonicalized internally
+        Span<ushort> ids = stackalloc ushort[]
+        {
+            Attack,
+            Hp,
+            MaxHp
+        }; // any order — canonicalized internally
         return new AttributeSet(registry, ids);
     }
 
@@ -50,13 +58,13 @@ public sealed class AttributeSetBasicTests
         set.SetBase(MaxHp, 1000);
         set.SetBase(Hp, 800);
 
-        set.AddBase(Hp, 500);                       // overheal
+        set.AddBase(Hp, 500); // overheal
         Assert.That(set.GetBase(Hp), Is.EqualTo((BigNum)1000));
 
-        set.AddBase(Hp, -1300);                     // lethal damage
+        set.AddBase(Hp, -1300); // lethal damage
         Assert.That(set.GetBase(Hp), Is.EqualTo(BigNum.Zero));
 
-        set.SetBase(Attack, -50);                   // unclamped attributes are unrestricted
+        set.SetBase(Attack, -50); // unclamped attributes are unrestricted
         Assert.That(set.GetCurrent(Attack), Is.EqualTo((BigNum)(-50)));
     }
 
@@ -64,12 +72,12 @@ public sealed class AttributeSetBasicTests
     public void Change_events_carry_old_and_new_and_skip_no_ops()
     {
         var set = CreateSet();
-        set.SetBase(MaxHp, 1000);                   // not attached yet — not recorded
+        set.SetBase(MaxHp, 1000); // not attached yet — not recorded
         var log = new AttributeChangeLog();
         set.AttachChangeLog(log, new TargetId(7));
 
         set.SetBase(Hp, 800);
-        set.SetBase(Hp, 800);                       // same value — no event
+        set.SetBase(Hp, 800); // same value — no event
         Assert.That(log.Pending.Length, Is.EqualTo(1));
         Assert.That(log.Pending[0].Target, Is.EqualTo(new TargetId(7)));
         Assert.That(log.Pending[0].AttributeId, Is.EqualTo(Hp));
@@ -101,7 +109,10 @@ public sealed class AttributeSetBasicTests
         var registry = builder.Build();
 
         // creation fails when the set omits MaxHp
-        var ids = new ushort[] { Hp };
+        var ids = new ushort[]
+        {
+            Hp
+        };
         Assert.Throws<ArgumentException>(() => new AttributeSet(registry, ids));
     }
 }

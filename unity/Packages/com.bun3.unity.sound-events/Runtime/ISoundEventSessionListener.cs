@@ -6,7 +6,10 @@ namespace Bun3.Unity.SoundEvents
     public interface ISoundEventSessionListener : ISoundEventListener
     {
         /// <summary>Gets the listener position used by the next reach calculation.</summary>
-        Vector3 SoundPosition { get; }
+        Vector3 SoundPosition
+        {
+            get;
+        }
 
         /// <summary>Begins a complete event delivery tick.</summary>
         void BeginSoundTick();

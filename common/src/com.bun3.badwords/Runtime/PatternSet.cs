@@ -8,27 +8,31 @@ namespace Bun3.BadWords
     {
         const PatternFlags boundaries = PatternFlags.BoundaryStart | PatternFlags.BoundaryEnd;
 
-        readonly Dictionary<string, PatternFlags> patterns = new Dictionary<string, PatternFlags>(StringComparer.Ordinal);
+        readonly Dictionary<string, PatternFlags> _patterns = new Dictionary<string, PatternFlags>(
+            StringComparer.Ordinal
+        );
 
         internal void Add(string key, PatternFlags flags)
         {
-            if (!patterns.TryGetValue(key, out PatternFlags existing))
+            if (!_patterns.TryGetValue(key, out PatternFlags existing))
             {
-                patterns.Add(key, flags);
+                _patterns.Add(key, flags);
                 return;
             }
-            patterns[key] = ((existing | flags) & ~boundaries) | (existing & flags & boundaries);
+
+            _patterns[key] = ((existing | flags) & ~boundaries) | (existing & flags & boundaries);
         }
 
         internal AhoCorasick Build()
         {
-            var keys = new List<string>(patterns.Count);
-            var flags = new List<PatternFlags>(patterns.Count);
-            foreach (var pair in patterns)
+            var keys = new List<string>(_patterns.Count);
+            var flags = new List<PatternFlags>(_patterns.Count);
+            foreach (var pair in _patterns)
             {
                 keys.Add(pair.Key);
                 flags.Add(pair.Value);
             }
+
             return new AhoCorasick(keys, flags);
         }
     }

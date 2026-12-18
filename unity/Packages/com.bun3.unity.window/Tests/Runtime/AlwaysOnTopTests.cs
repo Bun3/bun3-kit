@@ -17,9 +17,7 @@ namespace Bun3.Unity.Window.Tests
         [Test]
         public void IsSupported_InEditor_TrueOnlyOnWindows()
         {
-            Assert.That(
-                AlwaysOnTop.IsSupported,
-                Is.EqualTo(Application.platform == RuntimePlatform.WindowsEditor));
+            Assert.That(AlwaysOnTop.IsSupported, Is.EqualTo(Application.platform == RuntimePlatform.WindowsEditor));
         }
 #endif
 

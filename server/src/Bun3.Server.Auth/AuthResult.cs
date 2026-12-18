@@ -4,16 +4,28 @@ namespace Bun3.Server.Auth
     public class AuthResult
     {
         /// <summary>Whether verification succeeded.</summary>
-        public bool Succeeded { get; }
+        public bool Succeeded
+        {
+            get;
+        }
 
         /// <summary>The verified identity — valid only on success.</summary>
-        public ProviderIdentity Identity { get; }
+        public ProviderIdentity Identity
+        {
+            get;
+        }
 
         /// <summary>Failure reason — valid only on failure.</summary>
-        public AuthFailure Failure { get; }
+        public AuthFailure Failure
+        {
+            get;
+        }
 
         /// <summary>Log-only description — never put it on the wire.</summary>
-        public string? Error { get; }
+        public string? Error
+        {
+            get;
+        }
 
         /// <summary>Constructor for derived result types (provider-specific details).</summary>
         protected AuthResult(bool succeeded, ProviderIdentity identity, AuthFailure failure, string? error)

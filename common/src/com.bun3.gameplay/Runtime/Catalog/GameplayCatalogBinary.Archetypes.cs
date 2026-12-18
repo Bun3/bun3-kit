@@ -51,7 +51,13 @@ namespace Bun3.Gameplay.Catalog
             try
             {
                 return new CompiledArchetype(
-                    name, new AttributeLayout(attributes, attributeIds), attributeIds, bases, abilityIds, abilityLevels);
+                    name,
+                    new AttributeLayout(attributes, attributeIds),
+                    attributeIds,
+                    bases,
+                    abilityIds,
+                    abilityLevels
+                );
             }
             catch (ArgumentException e)
             {

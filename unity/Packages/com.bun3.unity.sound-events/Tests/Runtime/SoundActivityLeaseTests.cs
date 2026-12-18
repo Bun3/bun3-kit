@@ -1,9 +1,9 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.SoundEvents.Tests
 {
@@ -14,16 +14,23 @@ namespace Bun3.Unity.SoundEvents.Tests
             internal readonly List<SoundEventPhase> Phases = new List<SoundEventPhase>();
             internal SoundEventSnapshot Last;
             internal Action Callback;
+
             public void OnSoundEvent(in SoundEventSnapshot snapshot, SoundEventPhase phase)
-            { Phases.Add(phase); Last = snapshot; Callback?.Invoke(); }
+            {
+                Phases.Add(phase);
+                Last = snapshot;
+                Callback?.Invoke();
+            }
         }
+
         private static SoundActivityData Data => new SoundActivityData(3, Vector3.zero, 2, 4, 5);
 
         [Test]
         public void BeginRenewAndStopPreserveIdentityAndHostPayload()
         {
             using var world = new SoundEventWorld(1, 1);
-            var receiver = new Receiver(); world.RegisterListener(Vector3.zero, 0, receiver);
+            var receiver = new Receiver();
+            world.RegisterListener(Vector3.zero, 0, receiver);
             using var lease = new SoundActivityLease(world, 7, 9, 2, () => 11);
             Assert.That(lease.Report(0, true, true, 0, Data), Is.EqualTo(SoundActivityReportResult.Started));
             world.Tick(0);
@@ -41,7 +48,15 @@ namespace Bun3.Unity.SoundEvents.Tests
             Assert.That(lease.CurrentEventId, Is.EqualTo(11));
             Assert.That(lease.Report(2, false, true, 2, Data), Is.EqualTo(SoundActivityReportResult.Stopped));
             Assert.That(lease.IsActive, Is.False);
-            Assert.That(receiver.Phases, Is.EqualTo(new[] { SoundEventPhase.Enter, SoundEventPhase.Update, SoundEventPhase.End }));
+            Assert.That(
+                receiver.Phases,
+                Is.EqualTo(new[]
+                {
+                    SoundEventPhase.Enter,
+                    SoundEventPhase.Update,
+                    SoundEventPhase.End
+                })
+            );
         }
 
         [Test]
@@ -80,15 +95,29 @@ namespace Bun3.Unity.SoundEvents.Tests
         public void ExpiryRequiresFreshIdentityWhetherWorldOrLeaseTicksFirst(bool worldFirst)
         {
             using var world = new SoundEventWorld(1, 1);
-            var receiver = new Receiver(); world.RegisterListener(Vector3.zero, 0, receiver);
+            var receiver = new Receiver();
+            world.RegisterListener(Vector3.zero, 0, receiver);
             ulong id = 0;
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => ++id);
-            lease.Report(1, true, true, 0, Data); world.Tick(0);
-            if (worldFirst) world.Tick(2);
+            lease.Report(1, true, true, 0, Data);
+            world.Tick(0);
+            if (worldFirst)
+            {
+                world.Tick(2);
+            }
+
             Assert.That(lease.Report(2, true, true, 2, Data), Is.EqualTo(SoundActivityReportResult.Started));
             Assert.That(lease.CurrentEventId, Is.EqualTo(2));
             world.Tick(2);
-            Assert.That(receiver.Phases, Is.EqualTo(new[] { SoundEventPhase.Enter, SoundEventPhase.End, SoundEventPhase.Enter }));
+            Assert.That(
+                receiver.Phases,
+                Is.EqualTo(new[]
+                {
+                    SoundEventPhase.Enter,
+                    SoundEventPhase.End,
+                    SoundEventPhase.Enter
+                })
+            );
         }
 
         [Test]
@@ -111,7 +140,10 @@ namespace Bun3.Unity.SoundEvents.Tests
             world.TryStart(new SoundEventData(), 10, out var blocker);
             ulong id = 0;
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => ++id);
-            Assert.That(lease.Report(1, true, true, 0, Data), Is.EqualTo(SoundActivityReportResult.CapacityUnavailable));
+            Assert.That(
+                lease.Report(1, true, true, 0, Data),
+                Is.EqualTo(SoundActivityReportResult.CapacityUnavailable)
+            );
             blocker.Stop();
             lease.Tick(1);
             Assert.That(lease.IsActive, Is.False);
@@ -127,8 +159,9 @@ namespace Bun3.Unity.SoundEvents.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new SoundActivityLease(world, 1, 2, 0, () => 3));
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => 3);
             Assert.Throws<ArgumentOutOfRangeException>(() => lease.Report(1, true, true, double.NaN, Data));
-            Assert.Throws<ArgumentOutOfRangeException>(() => lease.Report(1, true, true, 0,
-                new SoundActivityData(0, Vector3.zero, -1, 1, 0)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                lease.Report(1, true, true, 0, new SoundActivityData(0, Vector3.zero, -1, 1, 0))
+            );
             Assert.That(lease.HasAcceptedReport, Is.False);
             lease.Report(1, true, true, 1, Data);
             Assert.Throws<ArgumentOutOfRangeException>(() => lease.Tick(0));
@@ -142,16 +175,32 @@ namespace Bun3.Unity.SoundEvents.Tests
         {
             using var world = new SoundEventWorld(1, 1);
             int allocations = 0;
-            using var lease = new SoundActivityLease(world, 1, 2, 2, () => { allocations++; return 3; });
-            lease.Report(0, true, true, 0, Data);
-            for (ulong i = 1; i < 100; i++) lease.Report(i, true, true, i * 0.01, Data);
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]),
-                UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
-            Assert.That(() =>
+            using var lease = new SoundActivityLease(world, 1, 2, 2, () =>
             {
-                for (ulong i = 100; i < 1100; i++) lease.Report(i, true, true, i * 0.01, Data);
-            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                allocations++;
+                return 3;
+            });
+            lease.Report(0, true, true, 0, Data);
+            for (ulong i = 1; i < 100; i++)
+            {
+                lease.Report(i, true, true, i * 0.01, Data);
+            }
+
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
+                UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
+            Assert.That(
+                () =>
+                {
+                    for (ulong i = 100; i < 1100; i++)
+                    {
+                        lease.Report(i, true, true, i * 0.01, Data);
+                    }
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
             Assert.That(allocations, Is.EqualTo(1));
         }
 
@@ -161,9 +210,15 @@ namespace Bun3.Unity.SoundEvents.Tests
             using var world = new SoundEventWorld(1, 1);
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => 3);
             lease.Report(1, true, true, 0, Data);
-            Assert.That(lease.Report(1, true, false, double.MaxValue, Data), Is.EqualTo(SoundActivityReportResult.Denied));
+            Assert.That(
+                lease.Report(1, true, false, double.MaxValue, Data),
+                Is.EqualTo(SoundActivityReportResult.Denied)
+            );
             Assert.That(lease.IsActive, Is.False);
-            Assert.That(lease.Report(2, false, true, double.MaxValue, Data), Is.EqualTo(SoundActivityReportResult.Stopped));
+            Assert.That(
+                lease.Report(2, false, true, double.MaxValue, Data),
+                Is.EqualTo(SoundActivityReportResult.Stopped)
+            );
             Assert.Throws<ArgumentOutOfRangeException>(() => lease.Report(3, true, true, double.MaxValue, Data));
             Assert.That(lease.LastSequence, Is.EqualTo(2));
         }
@@ -172,10 +227,12 @@ namespace Bun3.Unity.SoundEvents.Tests
         public void CallbackCannotMutateLeaseAndExceptionDoesNotLeakItsEvent()
         {
             using var world = new SoundEventWorld(1, 1);
-            var receiver = new Receiver(); world.RegisterListener(Vector3.zero, 0, receiver);
+            var receiver = new Receiver();
+            world.RegisterListener(Vector3.zero, 0, receiver);
             ulong id = 0;
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => ++id);
-            lease.Report(1, true, true, 0, Data); world.Tick(0);
+            lease.Report(1, true, true, 0, Data);
+            world.Tick(0);
             receiver.Callback = () =>
             {
                 Assert.Throws<InvalidOperationException>(() => lease.Report(3, true, true, 1, Data));
@@ -193,13 +250,19 @@ namespace Bun3.Unity.SoundEvents.Tests
         public void DisposalEndsActivityOnceAndWorksAfterWorldDisposal()
         {
             using var world = new SoundEventWorld(1, 1);
-            var receiver = new Receiver(); world.RegisterListener(Vector3.zero, 0, receiver);
+            var receiver = new Receiver();
+            world.RegisterListener(Vector3.zero, 0, receiver);
             using var lease = new SoundActivityLease(world, 1, 2, 2, () => 3);
-            lease.Report(ulong.MaxValue, true, true, 0, Data); world.Tick(0);
+            lease.Report(ulong.MaxValue, true, true, 0, Data);
+            world.Tick(0);
             Assert.That(lease.Report(0, true, true, 0, Data), Is.EqualTo(SoundActivityReportResult.Stale));
             world.Dispose();
             Assert.DoesNotThrow(() => lease.Dispose());
-            Assert.That(receiver.Phases, Is.EqualTo(new[] { SoundEventPhase.Enter, SoundEventPhase.End }));
+            Assert.That(receiver.Phases, Is.EqualTo(new[]
+            {
+                SoundEventPhase.Enter,
+                SoundEventPhase.End
+            }));
             Assert.Throws<ObjectDisposedException>(() => lease.Tick(1));
         }
     }

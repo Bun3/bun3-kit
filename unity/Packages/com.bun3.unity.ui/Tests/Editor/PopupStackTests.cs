@@ -237,23 +237,29 @@ namespace Bun3.Unity.UI.Editor.Tests
             Stack.Clear();
             Created[0].OpenSource.TrySetResult();
 
-            Assert.IsNull(pushTask.GetAwaiter().GetResult(),
-                "Clear during the open transition must return null, not an already-released instance.");
+            Assert.IsNull(
+                pushTask.GetAwaiter().GetResult(),
+                "Clear during the open transition must return null, not an already-released instance."
+            );
         }
 
         [Test]
         public void Enqueue_FactoryThrow_ContinuesDraining()
         {
             // A subscriber replaces UniTask's default exception logging — keeps the test log clean.
-            static void Swallow(System.Exception _) { }
+            static void Swallow(System.Exception _)
+            {
+            }
             UniTaskScheduler.UnobservedTaskException += Swallow;
             try
             {
                 var stack = new PopupStack(
-                    (key, ct) => key.Name == "p1"
-                        ? throw new System.InvalidOperationException("load fail")
-                        : CreatePopup(key, ct),
-                    ReleasePopup);
+                    (key, ct) =>
+                        key.Name == "p1"
+                            ? throw new System.InvalidOperationException("load fail")
+                            : CreatePopup(key, ct),
+                    ReleasePopup
+                );
 
                 stack.Push("p9");
                 stack.Enqueue("p1"); // Key whose load throws.
@@ -277,9 +283,7 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             var source = new UniTaskCompletionSource<Popup>();
             var released = 0;
-            var stack = new PopupStack(
-                (key, ct) => source.Task,
-                popup => released++);
+            var stack = new PopupStack((key, ct) => source.Task, popup => released++);
 
             stack.Push("p1");
             stack.Clear();

@@ -59,9 +59,11 @@ namespace Bun3.Gameplay.Editor.Tags
             if (_result.IsComplete)
             {
                 EditorGUILayout.HelpBox(
-                    _result.Matches.Count + " text match(es) found. "
+                    _result.Matches.Count
+                        + " text match(es) found. "
                         + GameplayTagRedirectMaintenance.ExternalDataScopeWarning,
-                    MessageType.Info);
+                    MessageType.Info
+                );
                 return;
             }
 
@@ -69,7 +71,8 @@ namespace Bun3.Gameplay.Editor.Tags
                 _result.IsCancelled
                     ? "The search was cancelled, so no redirect can be classified as obsolete."
                     : "Some files could not be read, so no redirect can be classified as obsolete.",
-                MessageType.Warning);
+                MessageType.Warning
+            );
 
             var errors = _result.Errors;
             for (var index = 0; index < errors.Count; index++)

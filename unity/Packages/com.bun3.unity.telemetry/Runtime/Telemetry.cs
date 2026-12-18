@@ -9,7 +9,11 @@ namespace Bun3.Unity.Telemetry
     public static class Telemetry
     {
         /// <summary>The active hub, or null.</summary>
-        public static TelemetryHub Hub { get; set; }
+        public static TelemetryHub Hub
+        {
+            get;
+            set;
+        }
 
         /// <summary>Raised when the consent answer may have changed.</summary>
         public static event Action ConsentChanged;
@@ -42,6 +46,7 @@ namespace Bun3.Unity.Telemetry
                 c.Install();
                 captures.Add(c);
             }
+
             host = new GameObject("Bun3.Telemetry");
             UnityEngine.Object.DontDestroyOnLoad(host);
             host.AddComponent<TelemetryRunner>();
@@ -53,9 +58,17 @@ namespace Bun3.Unity.Telemetry
         public static void Uninstall()
         {
             Application.quitting -= Quitting;
-            if (host != null) UnityEngine.Object.DestroyImmediate(host);
+            if (host != null)
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+
             host = null;
-            for (var i = captures.Count - 1; i >= 0; i--) captures[i].Uninstall();
+            for (var i = captures.Count - 1; i >= 0; i--)
+            {
+                captures[i].Uninstall();
+            }
+
             captures.Clear();
             SceneCapture.Uninstall();
             EngineLogCapture.Uninstall();

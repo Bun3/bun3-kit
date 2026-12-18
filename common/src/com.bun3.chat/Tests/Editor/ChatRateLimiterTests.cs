@@ -20,7 +20,11 @@ namespace Bun3.Chat.Tests
         public void RecoversOnceTheOldestLeavesTheWindow()
         {
             var limiter = new ChatRateLimiter(3, 1000);
-            for (long t = 0; t < 3; t++) limiter.TryAcquire(1, t);
+            for (long t = 0; t < 3; t++)
+            {
+                limiter.TryAcquire(1, t);
+            }
+
             Assert.That(limiter.TryAcquire(1, 999), Is.False);
             Assert.That(limiter.TryAcquire(1, 1000), Is.True);
         }
@@ -29,8 +33,16 @@ namespace Bun3.Chat.Tests
         public void RejectedAttemptsDoNotConsumeBudget()
         {
             var limiter = new ChatRateLimiter(3, 1000);
-            for (long t = 0; t < 3; t++) limiter.TryAcquire(1, t);
-            for (int i = 0; i < 10; i++) Assert.That(limiter.TryAcquire(1, 500), Is.False);
+            for (long t = 0; t < 3; t++)
+            {
+                limiter.TryAcquire(1, t);
+            }
+
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.That(limiter.TryAcquire(1, 500), Is.False);
+            }
+
             Assert.That(limiter.TryAcquire(1, 1000), Is.True);
             Assert.That(limiter.TryAcquire(1, 1001), Is.True);
             Assert.That(limiter.TryAcquire(1, 1002), Is.True);

@@ -8,6 +8,8 @@ namespace Bun3.Unity.UI.Loading
     public abstract class LoadingView : UIView
     {
         /// <summary>Progress update (0-1). Ignore if there is no progress UI. Default does nothing.</summary>
-        protected internal virtual void OnProgress(float progress01) { }
+        protected internal virtual void OnProgress(float progress01)
+        {
+        }
     }
 }

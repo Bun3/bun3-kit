@@ -11,9 +11,9 @@ public class ItemInventoryExtrasTests
     private sealed class ItemState;
 
     private ItemCatalog<string> _catalog = null!;
-    private ItemId _gold;      // stackable, unbounded
-    private ItemId _potion;    // stackable, maxCount 10
-    private ItemId _sword;     // unstackable, max 3
+    private ItemId _gold; // stackable, unbounded
+    private ItemId _potion; // stackable, maxCount 10
+    private ItemId _sword; // unstackable, max 3
     private long _nextId;
 
     [SetUp]
@@ -31,8 +31,7 @@ public class ItemInventoryExtrasTests
     }
 
     private ItemInventory<ItemState> NewInventory(InventoryAppliedHandler? onApplied = null) =>
-        new(_catalog, () => ++_nextId, _ => new ItemState(),
-            removeBlockingFlags: 1u << 0, onApplied: onApplied);
+        new(_catalog, () => ++_nextId, _ => new ItemState(), removeBlockingFlags: 1u << 0, onApplied: onApplied);
 
     // ---- TryAddUpTo ----
 
@@ -49,7 +48,7 @@ public class ItemInventoryExtrasTests
         // Full — zero-grant success, no change
         Assert.That(inventory.TryAddUpTo(_potion, 5, out granted), Is.EqualTo(InventoryError.None));
         Assert.That(granted, Is.EqualTo(BigNum.Zero));
-        Assert.That(inventory.HasChanges, Is.True);   // only the earlier grant
+        Assert.That(inventory.HasChanges, Is.True); // only the earlier grant
 
         // Unbounded grants in full
         Assert.That(inventory.TryAddUpTo(_gold, 100, out granted), Is.EqualTo(InventoryError.None));
@@ -83,7 +82,7 @@ public class ItemInventoryExtrasTests
         var drain = new List<ItemChange<ItemState>>();
         inventory.DrainChanges(drain);
 
-        created[0].ExpiresAtTicksUtc = 1000;    // setter → tracked as Updated
+        created[0].ExpiresAtTicksUtc = 1000; // setter → tracked as Updated
         drain.Clear();
         inventory.DrainChanges(drain);
         Assert.That(drain, Has.Count.EqualTo(1));
@@ -100,8 +99,10 @@ public class ItemInventoryExtrasTests
     public void Expiry_loads_and_survives_roundtrip()
     {
         var inventory = NewInventory();
-        Assert.That(inventory.TryLoadInstance(7, _sword, 1, 0, new ItemState(), expiresAtTicksUtc: 500),
-            Is.EqualTo(InventoryError.None));
+        Assert.That(
+            inventory.TryLoadInstance(7, _sword, 1, 0, new ItemState(), expiresAtTicksUtc: 500),
+            Is.EqualTo(InventoryError.None)
+        );
 
         Assert.That(inventory.TryGetInstance(7, out var instance), Is.True);
         Assert.That(instance.ExpiresAtTicksUtc, Is.EqualTo(500));
@@ -137,11 +138,15 @@ public class ItemInventoryExtrasTests
         var bonus = catalog.GetRequired("ticket.bonus");
         long nextId = 0;
         var inventory = new ItemInventory<ItemState>(catalog, () => ++nextId, _ => new ItemState());
-        Span<ItemId> pools = stackalloc ItemId[] { bonus, regen };   // bonus consumed first
+        Span<ItemId> pools = stackalloc ItemId[]
+        {
+            bonus,
+            regen
+        }; // bonus consumed first
 
-        inventory.SettleRegen(100);                    // initialize baseline
-        inventory.SettleRegen(160);                    // regen 5 (hits cap)
-        inventory.TryAdd(bonus, 7);                    // bonus accrues regardless of cap
+        inventory.SettleRegen(100); // initialize baseline
+        inventory.SettleRegen(160); // regen 5 (hits cap)
+        inventory.TryAdd(bonus, 7); // bonus accrues regardless of cap
         Assert.That(inventory.GetQuantityAcross(pools), Is.EqualTo((BigNum)12));
 
         // Drain bonus (7) first, then 2 from regen — all-or-nothing
@@ -164,16 +169,27 @@ public class ItemInventoryExtrasTests
         var inventory = NewInventory();
         var created = new List<ItemInstance<ItemState>>();
         inventory.TryAdd(_gold, 10, created);
-        created[0].Flags = 1u << 0;   // locked — 0 available
+        created[0].Flags = 1u << 0; // locked — 0 available
         inventory.TryAdd(_potion, 5);
-        Span<ItemId> sources = stackalloc ItemId[] { _gold, _potion };
+        Span<ItemId> sources = stackalloc ItemId[]
+        {
+            _gold,
+            _potion
+        };
 
         Assert.That(inventory.GetRemovableQuantity(_gold), Is.EqualTo(BigNum.Zero));
-        Assert.That(inventory.TryRemoveAcross(sources, 6), Is.EqualTo(InventoryError.Insufficient), "locked gold excluded");
+        Assert.That(
+            inventory.TryRemoveAcross(sources, 6),
+            Is.EqualTo(InventoryError.Insufficient),
+            "locked gold excluded"
+        );
         Assert.That(inventory.TryRemoveAcross(sources, 5), Is.EqualTo(InventoryError.None), "potion only");
         Assert.That(inventory.GetQuantity(_gold), Is.EqualTo((BigNum)10));
         Assert.That(inventory.TryRemoveAcross(sources, 0), Is.EqualTo(InventoryError.InvalidAmount));
-        Span<ItemId> bad = stackalloc ItemId[] { ItemId.None };
+        Span<ItemId> bad = stackalloc ItemId[]
+        {
+            ItemId.None
+        };
         Assert.That(inventory.TryRemoveAcross(bad, 1), Is.EqualTo(InventoryError.UnknownItem));
     }
 
@@ -193,7 +209,7 @@ public class ItemInventoryExtrasTests
             }
         });
         var created = new List<ItemInstance<ItemState>>();
-        inventory.TryAdd(_sword, 2, created);   // commit 1
+        inventory.TryAdd(_sword, 2, created); // commit 1
 
         var tx = inventory.BeginTransaction();
         tx.Remove(_gold, 0);
@@ -210,6 +226,10 @@ public class ItemInventoryExtrasTests
         // (delta, balance after change)
         Assert.That(log[0], Is.EqualTo((_sword, (BigNum)2, (BigNum)2)));
         Assert.That(log[1], Is.EqualTo((_gold, (BigNum)100, (BigNum)100)));
-        Assert.That(log[2], Is.EqualTo((_sword, -BigNum.One, BigNum.One)), "targeted instance removal also reports net delta and balance");
+        Assert.That(
+            log[2],
+            Is.EqualTo((_sword, -BigNum.One, BigNum.One)),
+            "targeted instance removal also reports net delta and balance"
+        );
     }
 }

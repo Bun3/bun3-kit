@@ -53,11 +53,20 @@ namespace Bun3.Unity.Audio.SteamAudio
         }
 
         [DllImport(Library, EntryPoint = "iplPathEffectCreate", CallingConvention = CallingConvention.Winapi)]
-        internal static extern SA.Error Create(IntPtr context, ref SA.AudioSettings audioSettings,
-            ref Settings settings, out IntPtr effect);
+        internal static extern SA.Error Create(
+            IntPtr context,
+            ref SA.AudioSettings audioSettings,
+            ref Settings settings,
+            out IntPtr effect
+        );
 
         [DllImport(Library, EntryPoint = "iplPathEffectApply", CallingConvention = CallingConvention.Winapi)]
-        internal static extern int Apply(IntPtr effect, ref Parameters parameters, ref AudioBuffer input, ref AudioBuffer output);
+        internal static extern int Apply(
+            IntPtr effect,
+            ref Parameters parameters,
+            ref AudioBuffer input,
+            ref AudioBuffer output
+        );
 
         [DllImport(Library, EntryPoint = "iplPathEffectGetTailSize", CallingConvention = CallingConvention.Winapi)]
         internal static extern int GetTailSize(IntPtr effect);
@@ -72,7 +81,12 @@ namespace Bun3.Unity.Audio.SteamAudio
         internal static extern void Release(ref IntPtr effect);
 
         [DllImport(Library, EntryPoint = "iplAudioBufferAllocate", CallingConvention = CallingConvention.Winapi)]
-        internal static extern SA.Error AllocateBuffer(IntPtr context, int channels, int samples, out AudioBuffer buffer);
+        internal static extern SA.Error AllocateBuffer(
+            IntPtr context,
+            int channels,
+            int samples,
+            out AudioBuffer buffer
+        );
 
         [DllImport(Library, EntryPoint = "iplAudioBufferFree", CallingConvention = CallingConvention.Winapi)]
         internal static extern void FreeBuffer(IntPtr context, ref AudioBuffer buffer);

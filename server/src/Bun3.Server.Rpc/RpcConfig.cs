@@ -7,18 +7,27 @@ using Google.Protobuf;
 namespace Bun3.Server.Rpc
 {
     /// <summary>Server-level handler registration table. Built once at boot and fully validated by RpcSchema.Validate.</summary>
-    public sealed class RpcConfig<TSession> where TSession : Session
+    public sealed class RpcConfig<TSession>
+        where TSession : Session
     {
         internal sealed class Registration
         {
-            public Type RequestType { get; }
-            public Type ResponseType { get; }
-            public RpcRequestHandler Invoke { get; }
+            public Type RequestType
+            {
+                get;
+            }
 
-            public Registration(
-                Type requestType,
-                Type responseType,
-                RpcRequestHandler invoke)
+            public Type ResponseType
+            {
+                get;
+            }
+
+            public RpcRequestHandler Invoke
+            {
+                get;
+            }
+
+            public Registration(Type requestType, Type responseType, RpcRequestHandler invoke)
             {
                 RequestType = requestType;
                 ResponseType = responseType;
@@ -26,7 +35,10 @@ namespace Bun3.Server.Rpc
             }
         }
 
-        internal Dictionary<Type, Registration> Registrations { get; } = new Dictionary<Type, Registration>();
+        internal Dictionary<Type, Registration> Registrations
+        {
+            get;
+        } = new Dictionary<Type, Registration>();
 
         /// <summary>Registers the handler for one request type. Duplicate registration of the same TReq throws immediately.</summary>
         public void OnRequest<TReq, TRes>(Func<TSession, TReq, ValueTask<Reply<TRes>>> handler)
@@ -40,13 +52,13 @@ namespace Bun3.Server.Rpc
 
             if (Registrations.ContainsKey(typeof(TReq)))
             {
-                throw new RpcValidationException(new[] { $"Duplicate registration: {typeof(TReq).Name}" });
+                throw new RpcValidationException(new[]
+                {
+                    $"Duplicate registration: {typeof(TReq).Name}"
+                });
             }
 
-            Registrations.Add(typeof(TReq), new Registration(
-                typeof(TReq),
-                typeof(TRes),
-                async (session, message) =>
+            Registrations.Add(typeof(TReq), new Registration(typeof(TReq), typeof(TRes), async (session, message) =>
                 {
                     var reply = await handler((TSession)(object)session, (TReq)message).ConfigureAwait(false);
                     return (reply.Status, (IMessage?)reply.Value);

@@ -34,13 +34,25 @@ namespace Bun3.Unity.Rooms.Ngo
     public sealed class NgoRoomSessionOptions
     {
         /// <summary>Whether the room survives losing its NGO host right now. Default: never.</summary>
-        public Func<bool> CanMigrate { get; set; } = () => false;
+        public Func<bool> CanMigrate
+        {
+            get;
+            set;
+        } = () => false;
 
         /// <summary>Time allowed to reach <see cref="RoomSessionState.Connected"/> after starting or after losing the host.</summary>
-        public TimeSpan MigrationTimeout { get; set; } = TimeSpan.FromSeconds(30);
+        public TimeSpan MigrationTimeout
+        {
+            get;
+            set;
+        } = TimeSpan.FromSeconds(30);
 
         /// <summary>Picks the next host from the members, given the departed host's id.</summary>
-        public Func<IReadOnlyList<RoomMember>, string, string> ElectHost { get; set; } = RoomOwnerElection.Oldest;
+        public Func<IReadOnlyList<RoomMember>, string, string> ElectHost
+        {
+            get;
+            set;
+        } = RoomOwnerElection.Oldest;
     }
 
     /// <summary>
@@ -63,29 +75,41 @@ namespace Bun3.Unity.Rooms.Ngo
         /// <summary>Room data key holding the member id of the NGO host.</summary>
         public const string HostMemberKey = "bun3.hostMember";
 
-        private readonly NetworkManager manager;
-        private readonly INgoRoomTransport transport;
-        private readonly NgoRoomSessionOptions options;
-        private string hostMember;
-        private int epoch;
-        private bool clientStopped;
-        private bool checkScheduled;
-        private bool left;
+        private readonly NetworkManager _manager;
+        private readonly INgoRoomTransport _transport;
+        private readonly NgoRoomSessionOptions _options;
+        private string _hostMember;
+        private int _epoch;
+        private bool _clientStopped;
+        private bool _checkScheduled;
+        private bool _left;
 
         /// <summary>Creates a session; nothing starts until <see cref="StartAsync"/>.</summary>
-        public NgoRoomSession(NetworkManager manager, IRoom room, INgoRoomTransport transport, NgoRoomSessionOptions options = null)
+        public NgoRoomSession(
+            NetworkManager manager,
+            IRoom room,
+            INgoRoomTransport transport,
+            NgoRoomSessionOptions options = null
+        )
         {
-            this.manager = manager != null ? manager : throw new ArgumentNullException(nameof(manager));
+            _manager = manager != null ? manager : throw new ArgumentNullException(nameof(manager));
             Room = room ?? throw new ArgumentNullException(nameof(room));
-            this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
-            this.options = options ?? new NgoRoomSessionOptions();
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            _options = options ?? new NgoRoomSessionOptions();
         }
 
         /// <summary>The room this session runs NGO for.</summary>
-        public IRoom Room { get; }
+        public IRoom Room
+        {
+            get;
+        }
 
         /// <summary>Current lifecycle state.</summary>
-        public RoomSessionState State { get; private set; }
+        public RoomSessionState State
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Raised whenever <see cref="State"/> changes.</summary>
         public event Action<RoomSessionState> StateChanged;
@@ -102,7 +126,11 @@ namespace Bun3.Unity.Rooms.Ngo
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         public async UniTask StartAsync(CancellationToken cancellationToken = default)
         {
-            if (State != RoomSessionState.Idle) throw new InvalidOperationException("The session has already started.");
+            if (State != RoomSessionState.Idle)
+            {
+                throw new InvalidOperationException("The session has already started.");
+            }
+
             SetState(RoomSessionState.Starting);
             Subscribe();
             double deadline = Deadline();
@@ -116,11 +144,16 @@ namespace Bun3.Unity.Rooms.Ngo
                 }
                 else
                 {
-                    connected = await WaitAsync(() => ReadEpoch() > 0, deadline, cancellationToken) &&
-                        await ConnectClientAsync(deadline, cancellationToken);
+                    connected =
+                        await WaitAsync(() => ReadEpoch() > 0, deadline, cancellationToken)
+                        && await ConnectClientAsync(deadline, cancellationToken);
                 }
+
                 if (!connected || State != RoomSessionState.Starting)
+                {
                     throw new InvalidOperationException("The room's NGO host could not be reached.");
+                }
+
                 SetState(RoomSessionState.Connected);
             }
             catch
@@ -138,64 +171,88 @@ namespace Bun3.Unity.Rooms.Ngo
         /// </summary>
         public async UniTask LeaveAsync()
         {
-            if (left) return;
-            left = true;
-            bool handOff = Room.IsOwner && Room.Members.Count > 1 && options.CanMigrate();
+            if (_left)
+            {
+                return;
+            }
+
+            _left = true;
+            bool handOff = Room.IsOwner && Room.Members.Count > 1 && _options.CanMigrate();
             Close();
             if (handOff)
             {
-                string next = options.ElectHost(Room.Members, Room.LocalMemberId);
+                string next = _options.ElectHost(Room.Members, Room.LocalMemberId);
                 if (next != null)
                 {
-                    try { await Room.TransferOwnershipAsync(next); }
-                    catch (Exception error) { Debug.LogException(error); }
+                    try
+                    {
+                        await Room.TransferOwnershipAsync(next);
+                    }
+                    catch (Exception error)
+                    {
+                        Debug.LogException(error);
+                    }
                 }
             }
+
             await Room.LeaveAsync();
             await StopNgoAsync();
         }
 
         private async UniTask StartHostAsync(int newEpoch)
         {
-            string endpoint = transport.PrepareHost(manager, Room);
-            if (!manager.StartHost()) throw new InvalidOperationException("NetworkManager.StartHost failed.");
-            hostMember = Room.LocalMemberId;
-            epoch = newEpoch;
-            await Room.SetDataAsync(HostMemberKey, hostMember);
+            string endpoint = _transport.PrepareHost(_manager, Room);
+            if (!_manager.StartHost())
+            {
+                throw new InvalidOperationException("NetworkManager.StartHost failed.");
+            }
+
+            _hostMember = Room.LocalMemberId;
+            _epoch = newEpoch;
+            await Room.SetDataAsync(HostMemberKey, _hostMember);
             await Room.SetDataAsync(HostKey, endpoint);
             await Room.SetDataAsync(HostEpochKey, newEpoch.ToString(CultureInfo.InvariantCulture));
         }
 
         private async UniTask<bool> ConnectClientAsync(double deadline, CancellationToken cancellationToken)
         {
-            hostMember = Room.GetData(HostMemberKey);
-            epoch = ReadEpoch();
-            transport.PrepareClient(manager, Room, Room.GetData(HostKey));
-            clientStopped = false;
-            if (!manager.StartClient()) return false;
-            bool connected = await WaitAsync(() => manager.IsConnectedClient || clientStopped, deadline, cancellationToken) &&
-                manager.IsConnectedClient;
-            if (!connected) await StopNgoAsync();
+            _hostMember = Room.GetData(HostMemberKey);
+            _epoch = ReadEpoch();
+            _transport.PrepareClient(_manager, Room, Room.GetData(HostKey));
+            _clientStopped = false;
+            if (!_manager.StartClient())
+            {
+                return false;
+            }
+
+            bool connected =
+                await WaitAsync(() => _manager.IsConnectedClient || _clientStopped, deadline, cancellationToken)
+                && _manager.IsConnectedClient;
+            if (!connected)
+            {
+                await StopNgoAsync();
+            }
+
             return connected;
         }
 
         private void Subscribe()
         {
-            manager.OnClientStopped += OnClientStopped;
+            _manager.OnClientStopped += OnClientStopped;
             Room.MembersChanged += ScheduleHostCheck;
             Room.Closed += OnRoomClosed;
         }
 
         private void Unsubscribe()
         {
-            manager.OnClientStopped -= OnClientStopped;
+            _manager.OnClientStopped -= OnClientStopped;
             Room.MembersChanged -= ScheduleHostCheck;
             Room.Closed -= OnRoomClosed;
         }
 
         private void OnClientStopped(bool wasHost)
         {
-            clientStopped = true;
+            _clientStopped = true;
             ScheduleHostCheck();
         }
 
@@ -208,32 +265,45 @@ namespace Bun3.Unity.Rooms.Ngo
         // Deferred one frame so a backend without migration can report its own closure first.
         private void ScheduleHostCheck()
         {
-            if (checkScheduled || State != RoomSessionState.Connected) return;
-            checkScheduled = true;
+            if (_checkScheduled || State != RoomSessionState.Connected)
+            {
+                return;
+            }
+
+            _checkScheduled = true;
             CheckHostAsync().Forget();
         }
 
         private async UniTaskVoid CheckHostAsync()
         {
             await UniTask.Yield();
-            checkScheduled = false;
-            if (State != RoomSessionState.Connected || manager == null || manager.IsHost) return;
-            if (manager.IsConnectedClient && IsMember(hostMember)) return;
-            if (!options.CanMigrate())
+            _checkScheduled = false;
+            if (State != RoomSessionState.Connected || _manager == null || _manager.IsHost)
+            {
+                return;
+            }
+
+            if (_manager.IsConnectedClient && IsMember(_hostMember))
+            {
+                return;
+            }
+
+            if (!_options.CanMigrate())
             {
                 Close();
                 await StopNgoAsync();
                 return;
             }
+
             await MigrateAsync();
         }
 
         private async UniTask MigrateAsync()
         {
             SetState(RoomSessionState.Migrating);
-            string departed = hostMember;
-            int knownEpoch = epoch;
-            int attemptedEpoch = epoch;
+            string departed = _hostMember;
+            int knownEpoch = _epoch;
+            int attemptedEpoch = _epoch;
             double deadline = Deadline();
             bool handedOver = false;
             try
@@ -246,7 +316,8 @@ namespace Bun3.Unity.Rooms.Ngo
                         Fail();
                         return;
                     }
-                    string elected = options.ElectHost(Room.Members, departed);
+
+                    string elected = _options.ElectHost(Room.Members, departed);
                     if (elected != null && elected == Room.LocalMemberId)
                     {
                         if (Room.IsOwner)
@@ -261,6 +332,7 @@ namespace Bun3.Unity.Rooms.Ngo
                         handedOver = true;
                         await Room.TransferOwnershipAsync(elected);
                     }
+
                     int published = ReadEpoch();
                     if (published > attemptedEpoch && Room.GetData(HostMemberKey) != departed)
                     {
@@ -271,13 +343,18 @@ namespace Bun3.Unity.Rooms.Ngo
                             return;
                         }
                     }
+
                     await UniTask.Yield();
                 }
             }
             catch (Exception error)
             {
                 Debug.LogException(error);
-                if (State == RoomSessionState.Migrating) Fail();
+                if (State == RoomSessionState.Migrating)
+                {
+                    Fail();
+                }
+
                 await StopNgoAsync();
             }
         }
@@ -289,9 +366,16 @@ namespace Bun3.Unity.Rooms.Ngo
                 await StopNgoAsync();
                 return;
             }
+
             SetState(RoomSessionState.Connected);
-            try { HostMigrated?.Invoke(); }
-            catch (Exception error) { Debug.LogException(error); }
+            try
+            {
+                HostMigrated?.Invoke();
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
         }
 
         private void Fail()
@@ -303,46 +387,88 @@ namespace Bun3.Unity.Rooms.Ngo
 
         private void Close()
         {
-            if (State == RoomSessionState.Closed) return;
+            if (State == RoomSessionState.Closed)
+            {
+                return;
+            }
+
             Unsubscribe();
             SetState(RoomSessionState.Closed);
         }
 
         private async UniTask StopNgoAsync()
         {
-            if (manager == null) return;
-            if (manager.IsListening && !manager.ShutdownInProgress) manager.Shutdown();
-            while (manager != null && manager.ShutdownInProgress) await UniTask.Yield();
+            if (_manager == null)
+            {
+                return;
+            }
+
+            if (_manager.IsListening && !_manager.ShutdownInProgress)
+            {
+                _manager.Shutdown();
+            }
+
+            while (_manager != null && _manager.ShutdownInProgress)
+            {
+                await UniTask.Yield();
+            }
         }
 
         private void SetState(RoomSessionState value)
         {
-            if (State == value) return;
+            if (State == value)
+            {
+                return;
+            }
+
             State = value;
-            try { StateChanged?.Invoke(value); }
-            catch (Exception error) { Debug.LogException(error); }
+            try
+            {
+                StateChanged?.Invoke(value);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
         }
 
-        private double Deadline() => Time.realtimeSinceStartupAsDouble + options.MigrationTimeout.TotalSeconds;
+        private double Deadline() => Time.realtimeSinceStartupAsDouble + _options.MigrationTimeout.TotalSeconds;
 
-        private async UniTask<bool> WaitAsync(Func<bool> condition, double deadline, CancellationToken cancellationToken)
+        private async UniTask<bool> WaitAsync(
+            Func<bool> condition,
+            double deadline,
+            CancellationToken cancellationToken
+        )
         {
             while (!condition())
             {
-                if (State == RoomSessionState.Closed || Time.realtimeSinceStartupAsDouble >= deadline) return false;
+                if (State == RoomSessionState.Closed || Time.realtimeSinceStartupAsDouble >= deadline)
+                {
+                    return false;
+                }
+
                 await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
+
             return true;
         }
 
         private int ReadEpoch() =>
-            int.TryParse(Room.GetData(HostEpochKey), NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : 0;
+            int.TryParse(Room.GetData(HostEpochKey), NumberStyles.None, CultureInfo.InvariantCulture, out int value)
+                ? value
+                : 0;
 
         private bool IsMember(string memberId)
         {
             var members = Room.Members;
             for (int i = 0; i < members.Count; i++)
-                if (members[i].Id == memberId) return true;
+            {
+                if (members[i].Id == memberId)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
     }

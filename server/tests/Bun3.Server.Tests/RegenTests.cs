@@ -28,7 +28,7 @@ public class RegenTests
     public void Clamps_at_max_and_resets_bank_when_full()
     {
         long refresh = 0;
-        Regen.SettlePeriodic(0, 5, 10, 100, ref refresh);   // initialize basis
+        Regen.SettlePeriodic(0, 5, 10, 100, ref refresh); // initialize basis
 
         // 1000 elapsed -> worth 90 units but cap is 5 — on reaching full, basis resets to now (no banking)
         Assert.That(Regen.SettlePeriodic(0, 5, 10, 1100, ref refresh), Is.EqualTo(5));
@@ -60,7 +60,11 @@ public class RegenTests
         long nextId = 0;
         var applied = 0;
         var inventory = new ItemInventory<ItemState>(
-            catalog, () => ++nextId, _ => new ItemState(), onApplied: _ => applied++);
+            catalog,
+            () => ++nextId,
+            _ => new ItemState(),
+            onApplied: _ => applied++
+        );
 
         Assert.That(inventory.SettleRegen(1000), Is.EqualTo(0), "uninitialized — only sets basis");
         Assert.That(inventory.SettleRegen(1035), Is.EqualTo(1), "3 tickets (period 10), energy below one period");
@@ -71,7 +75,11 @@ public class RegenTests
         inventory.TryRemove(ticket, 3);
         Assert.That(inventory.InstanceCount, Is.EqualTo(0));
         Assert.That(inventory.SettleRegen(1100), Is.EqualTo(2), "ticket recharge + 1 energy");
-        Assert.That(inventory.GetQuantity(ticket), Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)5), "70 elapsed since 1030 -> 7 units, clamped to cap 5");
+        Assert.That(
+            inventory.GetQuantity(ticket),
+            Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)5),
+            "70 elapsed since 1030 -> 7 units, clamped to cap 5"
+        );
         Assert.That(inventory.GetQuantity(energy), Is.EqualTo(Bun3.Gameplay.Numerics.BigNum.One));
     }
 
@@ -91,14 +99,14 @@ public class RegenTests
         long nextId = 0;
         var inventory = new ItemInventory<ItemState>(catalog, () => ++nextId, _ => new ItemState());
 
-        inventory.SettleRegen(100);                 // initialize basis
-        inventory.SettleRegen(160);                 // regen 5 (reaches target)
+        inventory.SettleRegen(100); // initialize basis
+        inventory.SettleRegen(160); // regen 5 (reaches target)
         Assert.That(inventory.TryAdd(ticket, 7), Is.EqualTo(InventoryError.None), "rewards stack past target");
         Assert.That(inventory.GetQuantity(ticket), Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)12));
 
         Assert.That(inventory.SettleRegen(500), Is.EqualTo(0), "at/above target — regen stops, no banking");
 
-        inventory.TryRemove(ticket, 9);             // total 3 < target — regen resumes
+        inventory.TryRemove(ticket, 9); // total 3 < target — regen resumes
         Assert.That(inventory.SettleRegen(530), Is.EqualTo(1), "30 elapsed since 500 -> 2 tickets");
         Assert.That(inventory.GetQuantity(ticket), Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)5));
 
@@ -125,7 +133,7 @@ public class RegenTests
         var inventory = new ItemInventory<ItemState>(catalog, () => ++nextId, _ => new ItemState());
 
         inventory.SettleRegen(1000);
-        inventory.SettleRegen(1025);   // 2 units, basis 1020
+        inventory.SettleRegen(1025); // 2 units, basis 1020
         Assert.That(inventory.GetRegenBasis(ticket), Is.EqualTo(1020));
 
         // save->load replay: restore basis into a fresh inventory and keep settling
@@ -139,18 +147,34 @@ public class RegenTests
     [Test]
     public void Regen_definitions_enforce_integer_quantities_and_valid_meta()
     {
-        Assert.That(() => new ItemCatalogBuilder<string>()
-                .Register("x", "x", maxCount: 5, unstackable: true, regenPeriodTicks: 10, maxRegen: 5),
-            Throws.TypeOf<ItemCatalogException>(), "unstackable regen unsupported");
-        Assert.That(() => new ItemCatalogBuilder<string>()
-                .Register("x", "x", regenPeriodTicks: 10),
-            Throws.TypeOf<ItemCatalogException>(), "regen definition requires maxRegen");
-        Assert.That(() => new ItemCatalogBuilder<string>()
-                .Register("x", "x", maxRegen: 5),
-            Throws.TypeOf<ItemCatalogException>(), "maxRegen is meaningless without a regen period");
-        Assert.That(() => new ItemCatalogBuilder<string>()
-                .Register("x", "x", maxCount: 3, regenPeriodTicks: 10, maxRegen: 5),
-            Throws.TypeOf<ItemCatalogException>(), "maxRegen > maxCount forbidden");
+        Assert.That(
+            () =>
+                new ItemCatalogBuilder<string>().Register(
+                    "x",
+                    "x",
+                    maxCount: 5,
+                    unstackable: true,
+                    regenPeriodTicks: 10,
+                    maxRegen: 5
+                ),
+            Throws.TypeOf<ItemCatalogException>(),
+            "unstackable regen unsupported"
+        );
+        Assert.That(
+            () => new ItemCatalogBuilder<string>().Register("x", "x", regenPeriodTicks: 10),
+            Throws.TypeOf<ItemCatalogException>(),
+            "regen definition requires maxRegen"
+        );
+        Assert.That(
+            () => new ItemCatalogBuilder<string>().Register("x", "x", maxRegen: 5),
+            Throws.TypeOf<ItemCatalogException>(),
+            "maxRegen is meaningless without a regen period"
+        );
+        Assert.That(
+            () => new ItemCatalogBuilder<string>().Register("x", "x", maxCount: 3, regenPeriodTicks: 10, maxRegen: 5),
+            Throws.TypeOf<ItemCatalogException>(),
+            "maxRegen > maxCount forbidden"
+        );
 
         var catalog = new ItemCatalogBuilder<string>()
             .Register("ticket", "Ticket", regenPeriodTicks: 10, maxRegen: 5)
@@ -159,24 +183,35 @@ public class RegenTests
         long nextId = 0;
         var inventory = new ItemInventory<ItemState>(catalog, () => ++nextId, _ => new ItemState());
 
-        Assert.That(inventory.TryAdd(ticket, (Bun3.Gameplay.Numerics.BigNum)0.5),
-            Is.EqualTo(InventoryError.InvalidAmount), "regen definitions are integer-only");
-        Assert.That(inventory.TryLoadInstance(1, ticket, (Bun3.Gameplay.Numerics.BigNum)1.5, 0, new ItemState()),
-            Is.EqualTo(InventoryError.InvalidAmount));
+        Assert.That(
+            inventory.TryAdd(ticket, (Bun3.Gameplay.Numerics.BigNum)0.5),
+            Is.EqualTo(InventoryError.InvalidAmount),
+            "regen definitions are integer-only"
+        );
+        Assert.That(
+            inventory.TryLoadInstance(1, ticket, (Bun3.Gameplay.Numerics.BigNum)1.5, 0, new ItemState()),
+            Is.EqualTo(InventoryError.InvalidAmount)
+        );
     }
 
     [Test]
     public void Guards_uninitialized_and_backwards_clock()
     {
         long refresh = 0;
-        Assert.That(Regen.SettlePeriodic(0, 100, 10, 500, ref refresh), Is.EqualTo(0), "uninitialized initializes basis instead of granting full");
+        Assert.That(
+            Regen.SettlePeriodic(0, 100, 10, 500, ref refresh),
+            Is.EqualTo(0),
+            "uninitialized initializes basis instead of granting full"
+        );
         Assert.That(refresh, Is.EqualTo(500));
 
         refresh = 900;
         Assert.That(Regen.SettlePeriodic(0, 100, 10, 800, ref refresh), Is.EqualTo(0), "backwards clock guard");
         Assert.That(refresh, Is.EqualTo(800));
 
-        Assert.That(() => Regen.SettlePeriodic(0, 100, 0, 800, ref refresh),
-            Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(
+            () => Regen.SettlePeriodic(0, 100, 0, 800, ref refresh),
+            Throws.TypeOf<ArgumentOutOfRangeException>()
+        );
     }
 }

@@ -12,18 +12,33 @@ namespace Bun3.Gameplay.Tests;
 [TestFixture]
 public sealed class AbilityCatalogBuilderTests
 {
-    private static AbilityDef Minimal(string name) => new AbilityDef { Name = name };
+    private static AbilityDef Minimal(string name) => new AbilityDef
+    {
+        Name = name
+    };
 
     // Effect with a real leveled magnitude — MaxLevel 5, one PerLevelValues entry per level.
     private static EffectDef LeveledBolt(string name)
     {
         var def = EffectTestKit.MinimalInstant(name);
         def.MaxLevel = 5;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack,
-            Magnitude = new MagnitudeDef { PerLevelValues = new List<BigNum> { 1, 2, 3, 4, 5 } },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Magnitude = new MagnitudeDef
+                {
+                    PerLevelValues = new List<BigNum>
+                    {
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                    },
+                },
+            }
+        );
         return def;
     }
 
@@ -53,7 +68,8 @@ public sealed class AbilityCatalogBuilderTests
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("dup"));
+            Throws.InvalidOperationException.With.Message.Contains("dup")
+        );
     }
 
     [Test]
@@ -65,7 +81,8 @@ public sealed class AbilityCatalogBuilderTests
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("name"));
+            Throws.InvalidOperationException.With.Message.Contains("name")
+        );
     }
 
     [Test]
@@ -73,13 +90,17 @@ public sealed class AbilityCatalogBuilderTests
     {
         var kit = EffectTestKit.Create();
         var ability = Minimal("caster");
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "missing" });
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "missing"
+        });
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("missing"));
+            Throws.InvalidOperationException.With.Message.Contains("missing")
+        );
     }
 
     [Test]
@@ -87,13 +108,19 @@ public sealed class AbilityCatalogBuilderTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalDuration("cooldown.silent", ticks: 5));
-        var ability = new AbilityDef { Name = "silent", MaxLevel = 1, CooldownEffect = "cooldown.silent" };
+        var ability = new AbilityDef
+        {
+            Name = "silent",
+            MaxLevel = 1,
+            CooldownEffect = "cooldown.silent",
+        };
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("silent").And.Message.Contains("GrantedTags"));
+            Throws.InvalidOperationException.With.Message.Contains("silent").And.Message.Contains("GrantedTags")
+        );
     }
 
     [Test]
@@ -102,13 +129,18 @@ public sealed class AbilityCatalogBuilderTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var ability = Minimal("snipe");
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt", Origin = AbilityEffectOrigin.Target });
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt",
+            Origin = AbilityEffectOrigin.Target
+        });
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("snipe").And.Message.Contains("Required"));
+            Throws.InvalidOperationException.With.Message.Contains("snipe").And.Message.Contains("Required")
+        );
     }
 
     [Test]
@@ -122,7 +154,8 @@ public sealed class AbilityCatalogBuilderTests
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("snipe").And.Message.Contains("Required"));
+            Throws.InvalidOperationException.With.Message.Contains("snipe").And.Message.Contains("Required")
+        );
     }
 
     [Test]
@@ -136,7 +169,8 @@ public sealed class AbilityCatalogBuilderTests
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("nope"));
+            Throws.InvalidOperationException.With.Message.Contains("nope")
+        );
     }
 
     [Test]
@@ -144,17 +178,23 @@ public sealed class AbilityCatalogBuilderTests
     {
         var kit = EffectTestKit.Create();
         var ability = Minimal("caster");
-        ability.Costs.Add(new CostDef
-        {
-            AttributeId = 250,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(1) },
-        });
+        ability.Costs.Add(
+            new CostDef
+            {
+                AttributeId = 250,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(1)
+                },
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException);
+            Throws.InvalidOperationException
+        );
     }
 
     [Test]
@@ -165,16 +205,21 @@ public sealed class AbilityCatalogBuilderTests
         var ability = Minimal("caster");
         // The ability's own MaxLevel is irrelevant here — the bound is the referenced effect's MaxLevel (5).
         ability.MaxLevel = 30;
-        ability.Effects.Add(new AbilityEffectDef
-        {
-            EffectName = "bolt", LevelRule = ChainLevelRule.Fixed, FixedLevel = 9,
-        });
+        ability.Effects.Add(
+            new AbilityEffectDef
+            {
+                EffectName = "bolt",
+                LevelRule = ChainLevelRule.Fixed,
+                FixedLevel = 9,
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("FixedLevel"));
+            Throws.InvalidOperationException.With.Message.Contains("FixedLevel")
+        );
     }
 
     [Test]
@@ -183,10 +228,14 @@ public sealed class AbilityCatalogBuilderTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(LeveledBolt("bolt"));
         var ability = Minimal("caster");
-        ability.Effects.Add(new AbilityEffectDef
-        {
-            EffectName = "bolt", LevelRule = ChainLevelRule.Fixed, FixedLevel = 5,
-        });
+        ability.Effects.Add(
+            new AbilityEffectDef
+            {
+                EffectName = "bolt",
+                LevelRule = ChainLevelRule.Fixed,
+                FixedLevel = 5,
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
@@ -201,16 +250,21 @@ public sealed class AbilityCatalogBuilderTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var ability = Minimal("caster");
-        ability.Effects.Add(new AbilityEffectDef
-        {
-            EffectName = "bolt", LevelRule = ChainLevelRule.Fixed, FixedLevel = 0,
-        });
+        ability.Effects.Add(
+            new AbilityEffectDef
+            {
+                EffectName = "bolt",
+                LevelRule = ChainLevelRule.Fixed,
+                FixedLevel = 0,
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("FixedLevel"));
+            Throws.InvalidOperationException.With.Message.Contains("FixedLevel")
+        );
     }
 
     [Test]
@@ -219,13 +273,18 @@ public sealed class AbilityCatalogBuilderTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var ability = Minimal("caster");
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt", SelectorTag = "selector.nope" });
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt",
+            SelectorTag = "selector.nope"
+        });
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("selector.nope"));
+            Throws.InvalidOperationException.With.Message.Contains("selector.nope")
+        );
     }
 
     [Test]
@@ -234,13 +293,20 @@ public sealed class AbilityCatalogBuilderTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var ability = Minimal("caster");
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt", SelectorTag = BuiltInSelectors.EventSourceTag });
+        ability.Effects.Add(
+            new AbilityEffectDef
+            {
+                EffectName = "bolt",
+                SelectorTag = BuiltInSelectors.EventSourceTag
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("only meaningful on an OnEvent"));
+            Throws.InvalidOperationException.With.Message.Contains("only meaningful on an OnEvent")
+        );
     }
 
     // Ability activation is never an event path -- there is no GameplayEvent to carry a magnitude, so
@@ -251,17 +317,23 @@ public sealed class AbilityCatalogBuilderTests
     {
         var kit = EffectTestKit.Create();
         var ability = Minimal("caster");
-        ability.Costs.Add(new CostDef
-        {
-            AttributeId = EffectTestKit.Mp,
-            Magnitude = new MagnitudeDef { Base = Operand.EventMagnitude(BigNum.FromParts(3, -1)) },
-        });
+        ability.Costs.Add(
+            new CostDef
+            {
+                AttributeId = EffectTestKit.Mp,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.EventMagnitude(BigNum.FromParts(3, -1))
+                },
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude"));
+            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude")
+        );
     }
 
     [Test]
@@ -269,17 +341,20 @@ public sealed class AbilityCatalogBuilderTests
     {
         var kit = EffectTestKit.Create();
         var ability = Minimal("caster");
-        ability.ActivationConditions.Add(new ConditionDef
-        {
-            Left = Operand.EventMagnitude(),
-            Op = ComparisonOp.Greater,
-            Right = Operand.Constant(0),
-        });
+        ability.ActivationConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.EventMagnitude(),
+                Op = ComparisonOp.Greater,
+                Right = Operand.Constant(0),
+            }
+        );
         var builder = new AbilityCatalogBuilder();
         builder.Add(ability);
 
         Assert.That(
             () => builder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude"));
+            Throws.InvalidOperationException.With.Message.Contains("EventMagnitude")
+        );
     }
 }

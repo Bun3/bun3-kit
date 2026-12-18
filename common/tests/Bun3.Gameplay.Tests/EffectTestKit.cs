@@ -134,10 +134,16 @@ internal sealed class EffectTestKit
     }
 
     /// <summary>The attacker target.</summary>
-    public EffectTarget Attacker { get; }
+    public EffectTarget Attacker
+    {
+        get;
+    }
 
     /// <summary>The defender target.</summary>
-    public EffectTarget Defender { get; }
+    public EffectTarget Defender
+    {
+        get;
+    }
 
     /// <summary>All registered targets, in registration order — Attacker, Defender.</summary>
     public IReadOnlyList<EffectTarget> AllTargets => _targetIds.ConvertAll(id => _targetsById[id.Value]);
@@ -156,7 +162,14 @@ internal sealed class EffectTestKit
 
     private EffectTarget CreateTarget(ulong id)
     {
-        Span<ushort> ids = stackalloc ushort[] { Hp, MaxHp, Mp, Attack, Resistance };
+        Span<ushort> ids = stackalloc ushort[]
+        {
+            Hp,
+            MaxHp,
+            Mp,
+            Attack,
+            Resistance
+        };
         var target = new EffectTarget(new TargetId(id), _attributeRegistry, ids, _tagCatalog);
         _targetsById.Add(id, target);
         _targetIds.Add(target.Id);
@@ -178,7 +191,11 @@ internal sealed class EffectTestKit
     /// target list as of registration time. Call before BuildPipeline.</summary>
     public void RegisterSelector(string selectorTag, ITargetSelector selector)
     {
-        if (selector is AllTargetsSelector allTargets) allTargets.Bind(_targetIds);
+        if (selector is AllTargetsSelector allTargets)
+        {
+            allTargets.Bind(_targetIds);
+        }
+
         _seamRegistryBuilder.RegisterTargetSelector(_tagCatalog.GetRequired(selectorTag), selector);
     }
 
@@ -209,7 +226,14 @@ internal sealed class EffectTestKit
 
     /// <summary>Bundles the kit's catalogs with an ability catalog (and optionally archetypes) for a World.</summary>
     public GameplayDatabase Database(AbilityCatalog abilities, ArchetypeCatalog? archetypes = null) =>
-        new GameplayDatabase(TagCatalog, Seams, Attributes, BuiltCatalog, abilities, archetypes ?? ArchetypeCatalog.Empty);
+        new GameplayDatabase(
+            TagCatalog,
+            Seams,
+            Attributes,
+            BuiltCatalog,
+            abilities,
+            archetypes ?? ArchetypeCatalog.Empty
+        );
 
     /// <summary>Freezes the catalog with everything registered so far and creates a pipeline.</summary>
     public EffectPipeline BuildPipeline(int applyBudgetPerTick = 64) =>
@@ -252,7 +276,11 @@ internal sealed class EffectTestKit
         {
             var ids = _allTargetIds ?? throw new InvalidOperationException("Bind via RegisterSelector first.");
             var count = Math.Min(ids.Count, results.Length);
-            for (var i = 0; i < count; i++) results[i] = ids[i];
+            for (var i = 0; i < count; i++)
+            {
+                results[i] = ids[i];
+            }
+
             return ids.Count;
         }
     }

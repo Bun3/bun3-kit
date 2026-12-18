@@ -19,7 +19,10 @@ namespace Bun3.Gameplay.Effects
             SyncTime();
             var declaredCount = Attributes.DeclaredCount;
             var bases = new BigNum[declaredCount];
-            for (var i = 0; i < declaredCount; i++) bases[i] = Attributes.DeclaredBaseAt(i);
+            for (var i = 0; i < declaredCount; i++)
+            {
+                bases[i] = Attributes.DeclaredBaseAt(i);
+            }
 
             var instances = new EffectTargetSnapshot.InstanceRow[_activeEffects.Count];
             var scratch = new List<AttributeSet.ModifierSnapshotRow>(4);
@@ -33,13 +36,27 @@ namespace Bun3.Gameplay.Effects
                 {
                     var row = scratch[m];
                     modifiers[m] = new EffectTargetSnapshot.ModifierRow(
-                        row.AttributeId, row.RowIndex, row.Op, row.Magnitude, row.ScaleWithStack);
+                        row.AttributeId,
+                        row.RowIndex,
+                        row.Op,
+                        row.Magnitude,
+                        row.ScaleWithStack
+                    );
                 }
 
                 instances[i] = new EffectTargetSnapshot.InstanceRow(
-                    instance.Id, instance.EffectId, instance.Source, instance.Level, instance.Stack,
-                    instance.RemainingTicks, instance.DurationTicks, instance.PeriodCountdown, instance.Enabled,
-                    instance.CreatedTick, modifiers);
+                    instance.Id,
+                    instance.EffectId,
+                    instance.Source,
+                    instance.Level,
+                    instance.Stack,
+                    instance.RemainingTicks,
+                    instance.DurationTicks,
+                    instance.PeriodCountdown,
+                    instance.Enabled,
+                    instance.CreatedTick,
+                    modifiers
+                );
             }
 
             var drHistory = new EffectTargetSnapshot.DrHistoryRow[_drHistoryCount];
@@ -47,7 +64,10 @@ namespace Bun3.Gameplay.Effects
             {
                 var entry = _drHistory[i];
                 drHistory[i] = new EffectTargetSnapshot.DrHistoryRow(
-                    entry.CategoryTagIndex, entry.AppliedCount, entry.LastAppliedTick);
+                    entry.CategoryTagIndex,
+                    entry.AppliedCount,
+                    entry.LastAppliedTick
+                );
             }
 
             return new EffectTargetSnapshot(Id, bases, instances, drHistory);
@@ -67,21 +87,34 @@ namespace Bun3.Gameplay.Effects
         /// <param name="catalog">Effect catalog used to reclaim/regrant GrantedTags (must be the same catalog as at snapshot time).</param>
         public void RestoreSnapshot(EffectTargetSnapshot snapshot, EffectCatalog catalog)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
             if (snapshot.TargetId != Id)
-                throw new ArgumentException("Cannot restore a snapshot taken from a different target.", nameof(snapshot));
+            {
+                throw new ArgumentException(
+                    "Cannot restore a snapshot taken from a different target.",
+                    nameof(snapshot)
+                );
+            }
 
             for (var i = 0; i < _activeEffects.Count; i++)
             {
                 var instance = _activeEffects[i];
                 Attributes.DetachModifiers(instance);
-                if (instance.Enabled)   // Disabled instances hold no tags — removing would double-decrement.
+                if (instance.Enabled) // Disabled instances hold no tags — removing would double-decrement.
                 {
                     RevokeTags(catalog.GetEffect(instance.EffectId).GrantedTags);
                 }
 
-                instance.Enabled = false;   // Dropped, not pooled: a restore is rare and owns no pipeline pool.
+                instance.Enabled = false; // Dropped, not pooled: a restore is rare and owns no pipeline pool.
             }
 
             _activeEffects.Clear();
@@ -91,15 +124,26 @@ namespace Bun3.Gameplay.Effects
             ResetTimeBaseline();
 
             var bases = snapshot.AttributeBases;
-            for (var i = 0; i < bases.Length; i++) Attributes.RestoreDeclaredBase(i, bases[i]);
+            for (var i = 0; i < bases.Length; i++)
+            {
+                Attributes.RestoreDeclaredBase(i, bases[i]);
+            }
 
             var rows = snapshot.Instances;
             for (var i = 0; i < rows.Length; i++)
             {
                 var row = rows[i];
                 var instance = EffectInstance.Rent(
-                    null, row.Id, row.EffectId, row.Source, row.Level, row.Stack,
-                    row.RemainingTicks, row.PeriodCountdown, row.CreatedTick);
+                    null,
+                    row.Id,
+                    row.EffectId,
+                    row.Source,
+                    row.Level,
+                    row.Stack,
+                    row.RemainingTicks,
+                    row.PeriodCountdown,
+                    row.CreatedTick
+                );
                 instance.Enabled = row.Enabled;
                 instance.DurationTicks = row.DurationTicks;
                 InsertActive(instance, catalog.GetEffect(row.EffectId));
@@ -109,11 +153,16 @@ namespace Bun3.Gameplay.Effects
                 {
                     var modifier = modifiers[m];
                     Attributes.AttachModifier(
-                        instance, modifier.RowIndex, modifier.AttributeId, modifier.Op,
-                        modifier.Magnitude, modifier.ScaleWithStack);
+                        instance,
+                        modifier.RowIndex,
+                        modifier.AttributeId,
+                        modifier.Op,
+                        modifier.Magnitude,
+                        modifier.ScaleWithStack
+                    );
                 }
 
-                if (row.Enabled)   // Disabled instances grant no tags — adding would leak permanently.
+                if (row.Enabled) // Disabled instances grant no tags — adding would leak permanently.
                 {
                     GrantTags(catalog.GetEffect(row.EffectId).GrantedTags);
                 }

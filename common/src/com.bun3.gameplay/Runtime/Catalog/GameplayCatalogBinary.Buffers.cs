@@ -17,7 +17,11 @@ namespace Bun3.Gameplay.Catalog
 
             internal BufferWriter(int capacity) => _buffer = new byte[capacity];
 
-            internal int Length { get; private set; }
+            internal int Length
+            {
+                get;
+                private set;
+            }
 
             internal void WriteByte(byte value)
             {
@@ -73,13 +77,19 @@ namespace Bun3.Gameplay.Catalog
             internal void WriteNullableOperand(Operand? operand)
             {
                 WriteBool(operand.HasValue);
-                if (operand.HasValue) WriteOperand(operand.Value);
+                if (operand.HasValue)
+                {
+                    WriteOperand(operand.Value);
+                }
             }
 
             internal void WriteBigNums(BigNum[] values)
             {
                 WriteInt32(values.Length);
-                foreach (var value in values) WriteBigNum(value);
+                foreach (var value in values)
+                {
+                    WriteBigNum(value);
+                }
             }
 
             internal void WriteNullableBigNums(BigNum[]? values)
@@ -133,9 +143,17 @@ namespace Bun3.Gameplay.Catalog
             private void Ensure(int additional)
             {
                 var required = checked(Length + additional);
-                if (required <= _buffer.Length) return;
+                if (required <= _buffer.Length)
+                {
+                    return;
+                }
+
                 var capacity = _buffer.Length;
-                while (capacity < required) capacity = checked(capacity * 2);
+                while (capacity < required)
+                {
+                    capacity = checked(capacity * 2);
+                }
+
                 Array.Resize(ref _buffer, capacity);
             }
         }
@@ -164,7 +182,11 @@ namespace Bun3.Gameplay.Catalog
             internal bool ReadBool(string field)
             {
                 var value = ReadByte(field);
-                if (value > 1) throw Fail(field, "is not a boolean");
+                if (value > 1)
+                {
+                    throw Fail(field, "is not a boolean");
+                }
+
                 return value == 1;
             }
 
@@ -202,8 +224,8 @@ namespace Bun3.Gameplay.Catalog
                 {
                     return BigNum.FromParts(mantissa, exponent);
                 }
-                catch (Exception exception) when (exception is ArgumentOutOfRangeException
-                                                  || exception is BigNumOverflowException)
+                catch (Exception exception)
+                    when (exception is ArgumentOutOfRangeException || exception is BigNumOverflowException)
                 {
                     throw new TagCatalogFormatException(At(field, "is not a representable BigNum"), exception);
                 }
@@ -216,11 +238,16 @@ namespace Bun3.Gameplay.Catalog
                 var value = ReadBigNum(field);
                 switch (kind)
                 {
-                    case OperandKind.Constant: return Operand.Constant(value);
-                    case OperandKind.Attribute: return Operand.Attribute(attributeId, value);
-                    case OperandKind.SourceAttribute: return Operand.SourceAttribute(attributeId, value);
-                    case OperandKind.EventMagnitude: return Operand.EventMagnitude(value);
-                    default: throw Fail(field, "has an unknown operand kind");
+                    case OperandKind.Constant:
+                        return Operand.Constant(value);
+                    case OperandKind.Attribute:
+                        return Operand.Attribute(attributeId, value);
+                    case OperandKind.SourceAttribute:
+                        return Operand.SourceAttribute(attributeId, value);
+                    case OperandKind.EventMagnitude:
+                        return Operand.EventMagnitude(value);
+                    default:
+                        throw Fail(field, "has an unknown operand kind");
                 }
             }
 
@@ -230,24 +257,44 @@ namespace Bun3.Gameplay.Catalog
             internal BigNum[] ReadBigNums(string field)
             {
                 var values = new BigNum[ReadLength(field)];
-                for (var i = 0; i < values.Length; i++) values[i] = ReadBigNum(field);
+                for (var i = 0; i < values.Length; i++)
+                {
+                    values[i] = ReadBigNum(field);
+                }
+
                 return values;
             }
 
             internal BigNum[]? ReadNullableBigNums(string field)
             {
                 var count = ReadInt32(field);
-                if (count == -1) return null;
-                if (count < 0 || count > Remaining) throw Fail(field, "count exceeds the payload boundary");
+                if (count == -1)
+                {
+                    return null;
+                }
+
+                if (count < 0 || count > Remaining)
+                {
+                    throw Fail(field, "count exceeds the payload boundary");
+                }
+
                 var values = new BigNum[count];
-                for (var i = 0; i < count; i++) values[i] = ReadBigNum(field);
+                for (var i = 0; i < count; i++)
+                {
+                    values[i] = ReadBigNum(field);
+                }
+
                 return values;
             }
 
             internal string? ReadString(string field)
             {
                 var length = ReadInt32(field);
-                if (length == -1) return null;
+                if (length == -1)
+                {
+                    return null;
+                }
+
                 Require(length, field);
                 string value;
                 try
@@ -268,7 +315,11 @@ namespace Bun3.Gameplay.Catalog
             internal int ReadLength(string field)
             {
                 var count = ReadInt32(field);
-                if (count < 0 || count > Remaining) throw Fail(field, "exceeds the payload boundary");
+                if (count < 0 || count > Remaining)
+                {
+                    throw Fail(field, "exceeds the payload boundary");
+                }
+
                 return count;
             }
 

@@ -14,7 +14,8 @@ namespace Bun3.Unity.Window.Editor.Tests
             bool useFlipModelSwapchain = false,
             bool allowHdrDisplaySupport = false,
             bool resizableWindow = false,
-            GraphicsDeviceType firstGraphicsApi = GraphicsDeviceType.Direct3D11)
+            GraphicsDeviceType firstGraphicsApi = GraphicsDeviceType.Direct3D11
+        )
         {
             return new OverlaySettingsValidator.Snapshot
             {
@@ -53,7 +54,8 @@ namespace Bun3.Unity.Window.Editor.Tests
                 useFlipModelSwapchain: true,
                 allowHdrDisplaySupport: true,
                 resizableWindow: true,
-                firstGraphicsApi: GraphicsDeviceType.Vulkan);
+                firstGraphicsApi: GraphicsDeviceType.Vulkan
+            );
             Assert.That(OverlaySettingsValidator.CollectWarnings(snapshot), Has.Count.EqualTo(6));
         }
 
@@ -62,9 +64,9 @@ namespace Bun3.Unity.Window.Editor.Tests
         {
             var method = typeof(OverlaySettingsValidator).GetMethod(
                 nameof(OverlaySettingsValidator.Validate),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-            var menu = (UnityEditor.MenuItem)System.Attribute.GetCustomAttribute(
-                method, typeof(UnityEditor.MenuItem))!;
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static
+            )!;
+            var menu = (UnityEditor.MenuItem)System.Attribute.GetCustomAttribute(method, typeof(UnityEditor.MenuItem))!;
 
             Assert.That(menu.menuItem, Is.EqualTo("Window/Validate Overlay Settings"));
         }

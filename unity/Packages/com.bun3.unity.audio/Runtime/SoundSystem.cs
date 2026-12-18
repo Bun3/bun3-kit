@@ -37,7 +37,12 @@ namespace Bun3.Unity.Audio
         private readonly AnimationCurve _flatRolloff = AnimationCurve.Linear(0f, 1f, 1f, 1f);
         private readonly ISoundVoiceOutput[] _outputs;
         private readonly bool[] _outputActive;
-        private readonly List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> _completedScratch;
+        private readonly List<(
+            int Slot,
+            uint Generation,
+            Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+            Action<SoundHandle> Callback
+        )> _completedScratch;
         private readonly SoundSystemConfig _config;
         private readonly AudioMixer _mixer;
         private readonly System.Random _rng;
@@ -57,6 +62,7 @@ namespace Bun3.Unity.Audio
             {
                 throw new ArgumentNullException(nameof(config));
             }
+
             if (config.SfxVoices <= 0)
             {
                 throw new ArgumentException("SfxVoices must be positive.", nameof(config));
@@ -76,6 +82,7 @@ namespace Bun3.Unity.Audio
                     config.SfxGroup = sfxGroups[0];
                 }
             }
+
             if (config.MusicGroup == null && _mixer != null)
             {
                 var musicGroups = _mixer.FindMatchingGroups("Music");
@@ -84,11 +91,10 @@ namespace Bun3.Unity.Audio
                     config.MusicGroup = musicGroups[0];
                 }
             }
+
             // Private variation stream: cosmetic randomness must never consume
             // UnityEngine.Random state (seeded gameplay would desync otherwise).
-            _rng = config.RandomSeed.HasValue
-                ? new System.Random(config.RandomSeed.Value)
-                : new System.Random();
+            _rng = config.RandomSeed.HasValue ? new System.Random(config.RandomSeed.Value) : new System.Random();
             Table = new VoiceTable(config.SfxVoices, _rng, config.OcclusionSmoothingSeconds);
             _sources = new AudioSource[config.SfxVoices];
             _sourceRolloffModes = new AudioRolloffMode[config.SfxVoices];
@@ -104,6 +110,7 @@ namespace Bun3.Unity.Audio
             {
                 UnityEngine.Object.DontDestroyOnLoad(_root);
             }
+
             try
             {
                 CreateVoicePool();
@@ -113,8 +120,15 @@ namespace Bun3.Unity.Audio
             catch
             {
                 DisposeVoiceOutputs();
-                if (Application.isPlaying) { UnityEngine.Object.Destroy(_root); }
-                else { UnityEngine.Object.DestroyImmediate(_root); }
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(_root);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(_root);
+                }
+
                 _root = null;
                 config.OnDisposed?.Invoke();
                 throw;
@@ -126,15 +140,24 @@ namespace Bun3.Unity.Audio
             if (!PlayerLoopSystemHelper.IsInserted(typeof(TickMarker)))
             {
                 PlayerLoopSystemHelper.InsertSystemAfter(
-                    typeof(TickMarker), TickAll,
-                    typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate));
+                    typeof(TickMarker),
+                    TickAll,
+                    typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate)
+                );
             }
+
             Live.Add(this);
             _onAudioConfigurationChanged = _ =>
             {
                 // Isolated so a throwing completion callback cannot skip later subscribers of the static event.
-                try { RecoverLostPlayback(); }
-                catch (Exception e) { Debug.LogException(e); }
+                try
+                {
+                    RecoverLostPlayback();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
             };
             AudioSettings.OnAudioConfigurationChanged += _onAudioConfigurationChanged;
         }
@@ -148,13 +171,15 @@ namespace Bun3.Unity.Audio
         /// <param name="def">Sound definition to play.</param>
         /// <param name="position">Fixed world position for the voice.</param>
         /// <param name="fadeIn">When > 0, ramps volume from silence over this many seconds.</param>
-        public SoundHandle Play(SoundDef def, Vector3 position, float fadeIn = 0f) => PlayCore(def, position, null, fadeIn);
+        public SoundHandle Play(SoundDef def, Vector3 position, float fadeIn = 0f) =>
+            PlayCore(def, position, null, fadeIn);
 
         /// <summary>Plays tracking a transform every frame (def should use SpatialMode.Follow).</summary>
         /// <param name="def">Sound definition to play.</param>
         /// <param name="follow">Transform to track every frame.</param>
         /// <param name="fadeIn">When > 0, ramps volume from silence over this many seconds.</param>
-        public SoundHandle Play(SoundDef def, Transform follow, float fadeIn = 0f) => PlayCore(def, follow != null ? follow.position : Vector3.zero, follow, fadeIn);
+        public SoundHandle Play(SoundDef def, Transform follow, float fadeIn = 0f) =>
+            PlayCore(def, follow != null ? follow.position : Vector3.zero, follow, fadeIn);
 
         /// <summary>Stops the voice, optionally fading out first. No-op for stale handles.</summary>
         public void Stop(SoundHandle handle, float fadeOut = 0f)
@@ -163,6 +188,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             Table.BeginFadeOut(slot, fadeOut);
         }
 
@@ -188,23 +214,43 @@ namespace Bun3.Unity.Audio
         }
 
         /// <summary>Plays with a request-local spatial mode and gain without modifying the shared definition.</summary>
-        public SoundHandle Play(SoundDef def, Vector3 position, SpatialMode spatial, float volumeScale = 1f, float fadeIn = 0f)
-            => PlayCore(def, position, null, fadeIn, spatial, volumeScale);
+        public SoundHandle Play(
+            SoundDef def,
+            Vector3 position,
+            SpatialMode spatial,
+            float volumeScale = 1f,
+            float fadeIn = 0f
+        ) => PlayCore(def, position, null, fadeIn, spatial, volumeScale);
 
         /// <summary>Prepares one definition for cooldown tracking before its first hot-path playback.</summary>
         public void Prepare(SoundDef definition)
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(SoundSystem));
-            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(SoundSystem));
+            }
+
+            if (definition == null)
+            {
+                throw new ArgumentNullException(nameof(definition));
+            }
+
             Table.Prepare(definition);
         }
 
         /// <summary>Prepares catalog definitions for cooldown tracking before hot-path playback.</summary>
         public void Prepare(SoundCatalog catalog)
         {
-            if (catalog == null) throw new ArgumentNullException(nameof(catalog));
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
             catalog.ValidateOrThrow();
-            for (int i = 0; i < catalog.Entries.Count; i++) Table.Prepare(catalog.Entries[i].Definition);
+            for (int i = 0; i < catalog.Entries.Count; i++)
+            {
+                Table.Prepare(catalog.Entries[i].Definition);
+            }
         }
 
         private float GroupGain(SoundDef def)
@@ -213,29 +259,46 @@ namespace Bun3.Unity.Audio
             return float.IsNaN(gain) || float.IsInfinity(gain) ? 0f : Mathf.Max(0f, gain);
         }
 
-        private SoundHandle PlayCore(SoundDef def, Vector3 position, Transform follow, float fadeIn,
-            SpatialMode? spatial = null, float volumeScale = 1f)
+        private SoundHandle PlayCore(
+            SoundDef def,
+            Vector3 position,
+            Transform follow,
+            float fadeIn,
+            SpatialMode? spatial = null,
+            float volumeScale = 1f
+        )
         {
             if (_disposed)
             {
                 throw new ObjectDisposedException(nameof(SoundSystem));
             }
+
             if (def == null || def.EffectiveClips == null || def.EffectiveClips.Length == 0)
             {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
-                Debug.LogWarning("SoundSystem.Play: def has no loaded clips (assign Clips or preload AddressableClips); returning an invalid handle.");
+                Debug.LogWarning(
+                    "SoundSystem.Play: def has no loaded clips (assign Clips or preload AddressableClips); returning an invalid handle."
+                );
 #endif
                 return SoundHandle.Invalid;
             }
 
             if (float.IsNaN(volumeScale) || float.IsInfinity(volumeScale) || volumeScale < 0f)
+            {
                 return SoundHandle.Invalid;
+            }
+
             var clip = PickClip(def);
-            if (clip == null) return SoundHandle.Invalid;
+            if (clip == null)
+            {
+                return SoundHandle.Invalid;
+            }
+
             if (!Table.TryAllocate(def, clip.length, out var slot, out var stolen, out var stolenSignal))
             {
                 return SoundHandle.Invalid;
             }
+
             RetireVoiceOutput(slot);
             _sources[slot].Stop();
             // A stolen (or reused) slot's filter may still be muffled from the voice it just
@@ -272,7 +335,13 @@ namespace Bun3.Unity.Audio
             return accepted ? new SoundHandle(this, slot, generation) : SoundHandle.Invalid;
         }
 
-        private void ConfigureVoiceSource(int slot, SoundDef def, AudioClip clip, Vector3 position, SpatialMode? spatial)
+        private void ConfigureVoiceSource(
+            int slot,
+            SoundDef def,
+            AudioClip clip,
+            Vector3 position,
+            SpatialMode? spatial
+        )
         {
             ref var voice = ref Table.Slots[slot];
             var source = _sources[slot];
@@ -319,25 +388,36 @@ namespace Bun3.Unity.Audio
         }
 
         private static VoiceOutputStartResult TryStartVoiceOutput(
-            ISoundVoiceOutput output, SoundDef def, AudioClip clip, float playbackRate, SpatialMode? spatial)
+            ISoundVoiceOutput output,
+            SoundDef def,
+            AudioClip clip,
+            float playbackRate,
+            SpatialMode? spatial
+        )
         {
             if (output is ISpatialSoundVoiceOutput spatialOutput)
             {
                 return spatialOutput.TryStart(def, clip, playbackRate, spatial ?? def.EffectiveSpatial);
             }
-            return output != null
-                ? output.TryStart(def, clip, playbackRate)
-                : VoiceOutputStartResult.Unsupported;
+
+            return output != null ? output.TryStart(def, clip, playbackRate) : VoiceOutputStartResult.Unsupported;
         }
 
         private void ConfigureDistanceAttenuation(int slot, bool enabled)
         {
-            if (_distanceAttenuationDisabled[slot] == !enabled) return;
+            if (_distanceAttenuationDisabled[slot] == !enabled)
+            {
+                return;
+            }
+
             var source = _sources[slot];
             if (enabled)
             {
                 if (_sourceRolloffCurves[slot] != null)
+                {
                     source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, _sourceRolloffCurves[slot]);
+                }
+
                 source.rolloffMode = _sourceRolloffModes[slot];
             }
             else
@@ -345,6 +425,7 @@ namespace Bun3.Unity.Audio
                 source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, _flatRolloff);
                 source.rolloffMode = AudioRolloffMode.Custom;
             }
+
             _distanceAttenuationDisabled[slot] = !enabled;
         }
 
@@ -359,7 +440,10 @@ namespace Bun3.Unity.Audio
                 _config.OnSourceCreated?.Invoke(_sources[i]);
                 _sourceRolloffModes[i] = _sources[i].rolloffMode;
                 if (_sourceRolloffModes[i] == AudioRolloffMode.Custom)
+                {
                     _sourceRolloffCurves[i] = _sources[i].GetCustomCurve(AudioSourceCurveType.CustomRolloff);
+                }
+
                 _outputs[i] = _config.CreateVoiceOutput?.Invoke(_sources[i]);
             }
         }
@@ -393,12 +477,12 @@ namespace Bun3.Unity.Audio
             {
                 return clips[0];
             }
+
             int index;
             do
             {
                 index = _rng.Next(0, clips.Length);
-            }
-            while (index == def.LastClipIndex);
+            } while (index == def.LastClipIndex);
             def.LastClipIndex = index;
             return clips[index];
         }
@@ -414,10 +498,15 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             _disposed = true;
             AudioSettings.OnAudioConfigurationChanged -= _onAudioConfigurationChanged;
             // Cleared first so static calls re-entering from the completions below are ignored, not thrown.
-            if (Current == this) ClearStaticState();
+            if (Current == this)
+            {
+                ClearStaticState();
+            }
+
             DisposeVoiceOutputs();
 
             // Two-phase, same discipline as Tick: capture every active slot's awaiter before
@@ -427,7 +516,12 @@ namespace Bun3.Unity.Audio
             // completion callback can call Dispose() re-entrantly while Tick's own signal loop
             // is still iterating _completedScratch, and clearing/refilling that shared list here
             // would corrupt the outer iteration (dropped or double-fired entries).
-            var completed = new List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)>(Table.Slots.Length);
+            var completed = new List<(
+                int Slot,
+                uint Generation,
+                Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            )>(Table.Slots.Length);
             for (var i = 0; i < Table.Slots.Length; i++)
             {
                 if (Table.Slots[i].State != VoiceState.Idle)
@@ -447,9 +541,17 @@ namespace Bun3.Unity.Audio
                 if (MusicChannels[i].State != MusicState.Idle)
                 {
                     var completion = SilenceMusicChannel(i);
-                    if (i == 0) { musicCompletion0 = completion; } else { musicCompletion1 = completion; }
+                    if (i == 0)
+                    {
+                        musicCompletion0 = completion;
+                    }
+                    else
+                    {
+                        musicCompletion1 = completion;
+                    }
                 }
             }
+
             ActiveMusic = -1;
 
             Live.Remove(this);
@@ -457,16 +559,25 @@ namespace Bun3.Unity.Audio
             {
                 PlayerLoopSystemHelper.TryRemoveSystem(typeof(TickMarker));
             }
+
             // Addressable handles reference AudioClips the sources may still hold; releasing
             // before the sources/root are destroyed is safe either way, but doing it here
             // keeps teardown ordered top-down (voices/music already silenced above).
             ReleaseAllPreloadedOnDispose();
             if (_root != null)
             {
-                if (Application.isPlaying) { UnityEngine.Object.Destroy(_root); }
-                else { UnityEngine.Object.DestroyImmediate(_root); }
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(_root);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(_root);
+                }
+
                 _root = null;
             }
+
             _config.OnDisposed?.Invoke();
 
             for (var i = 0; i < completed.Count; i++)
@@ -475,6 +586,7 @@ namespace Bun3.Unity.Audio
                 entry.Completion?.TrySetResult();
                 entry.Callback?.Invoke(new SoundHandle(this, entry.Slot, entry.Generation));
             }
+
             musicCompletion0?.TrySetResult();
             musicCompletion1?.TrySetResult();
         }
@@ -493,7 +605,13 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
-            List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> lost = null;
+
+            List<(
+                int Slot,
+                uint Generation,
+                Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            )> lost = null;
             if (AudioListener.pause)
             {
                 _voiceRecoveryPending = true;
@@ -502,21 +620,33 @@ namespace Bun3.Unity.Audio
             {
                 lost = CollectLostVoices();
             }
+
             var (music0, music1) = RecoverLostMusic();
 
             if (lost != null)
             {
                 NotifyCompletedVoices(lost);
             }
+
             music0?.TrySetResult();
             music1?.TrySetResult();
         }
 
         // Releases, retires and stops every active voice whose source stopped; the caller
         // signals the returned entries last. Null when nothing was lost.
-        private List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> CollectLostVoices()
+        private List<(
+            int Slot,
+            uint Generation,
+            Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+            Action<SoundHandle> Callback
+        )> CollectLostVoices()
         {
-            List<(int Slot, uint Generation, Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> lost = null;
+            List<(
+                int Slot,
+                uint Generation,
+                Cysharp.Threading.Tasks.AutoResetUniTaskCompletionSource Completion,
+                Action<SoundHandle> Callback
+            )> lost = null;
             for (var i = 0; i < Table.Slots.Length; i++)
             {
                 ref var voice = ref Table.Slots[i];
@@ -524,15 +654,18 @@ namespace Bun3.Unity.Audio
                 {
                     continue;
                 }
+
                 lost ??= new(Table.Slots.Length);
                 lost.Add((i, voice.Generation, voice.Completion, voice.CompletionCallback));
                 Table.Release(i);
             }
+
             for (var i = 0; lost != null && i < lost.Count; i++)
             {
                 RetireVoiceOutput(lost[i].Slot);
                 _sources[lost[i].Slot].Stop();
             }
+
             return lost;
         }
 
@@ -574,12 +707,16 @@ namespace Bun3.Unity.Audio
 #endif
                 return;
             }
+
             snapshot.TransitionTo(seconds);
         }
 
         private static readonly string[] ChannelParams =
         {
-            "MasterVolume", "MusicVolume", "SfxVolume", "VoiceVolume",
+            "MasterVolume",
+            "MusicVolume",
+            "SfxVolume",
+            "VoiceVolume"
         };
 
         /// <summary>Sets a channel's linear volume [0,1] on the mixer. Persisting the value is the game's job.</summary>
@@ -592,6 +729,7 @@ namespace Bun3.Unity.Audio
 #endif
                 return;
             }
+
             _mixer.SetFloat(ChannelParams[(int)channel], AudioMath.LinearToDb(linear));
         }
 
@@ -602,6 +740,7 @@ namespace Bun3.Unity.Audio
             {
                 return 1f;
             }
+
             return AudioMath.DbToLinear(db);
         }
     }

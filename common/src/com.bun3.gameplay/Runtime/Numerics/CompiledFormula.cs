@@ -6,18 +6,25 @@ namespace Bun3.Gameplay.Numerics
     {
         /// <summary>Pushes a literal value.</summary>
         Literal = 0,
+
         /// <summary>Pushes the variable x.</summary>
         Variable = 1,
+
         /// <summary>Pops two operands and pushes their sum.</summary>
         Add = 2,
+
         /// <summary>Pops two operands and pushes their difference.</summary>
         Subtract = 3,
+
         /// <summary>Pops two operands and pushes their product.</summary>
         Multiply = 4,
+
         /// <summary>Pops two operands and pushes their quotient. Fails when the divisor is zero.</summary>
         Divide = 5,
+
         /// <summary>Pops one operand and pushes its negation.</summary>
         Negate = 6,
+
         /// <summary>Pops one operand and pushes it raised to an integer exponent.</summary>
         Power = 7,
     }
@@ -32,11 +39,20 @@ namespace Bun3.Gameplay.Numerics
             Exponent = exponent;
         }
 
-        internal FormulaOp Op { get; }
+        internal FormulaOp Op
+        {
+            get;
+        }
 
-        internal BigNum Literal { get; }
+        internal BigNum Literal
+        {
+            get;
+        }
 
-        internal int Exponent { get; }
+        internal int Exponent
+        {
+            get;
+        }
     }
 
     /// <summary>
@@ -104,7 +120,11 @@ namespace Bun3.Gameplay.Numerics
                     default:
                         var baseValue = stack[top - 1];
                         var powered = BigNum.One;
-                        for (var p = 0; p < token.Exponent; p++) powered *= baseValue;
+                        for (var p = 0; p < token.Exponent; p++)
+                        {
+                            powered *= baseValue;
+                        }
+
                         stack[top - 1] = powered;
                         break;
                 }

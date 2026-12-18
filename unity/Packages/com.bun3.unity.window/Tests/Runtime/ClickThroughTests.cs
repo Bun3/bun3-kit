@@ -134,14 +134,20 @@ namespace Bun3.Unity.Window.Tests
         [Test]
         public void TickPolicy_WithPolicyActive_PushesComputedState()
         {
-            ClickThrough.HitTest = new FakeHitTest { Result = false };
+            ClickThrough.HitTest = new FakeHitTest
+            {
+                Result = false
+            };
             ClickThrough.PointerPositionSource = () => Vector2.zero;
             ClickThrough.AutoByPointer = true;
 
             ClickThrough.TickPolicy();
             Assert.That(ClickThrough.IsEnabled, Is.True);
 
-            ClickThrough.HitTest = new FakeHitTest { Result = true };
+            ClickThrough.HitTest = new FakeHitTest
+            {
+                Result = true
+            };
             ClickThrough.TickPolicy();
             Assert.That(ClickThrough.IsEnabled, Is.False);
         }

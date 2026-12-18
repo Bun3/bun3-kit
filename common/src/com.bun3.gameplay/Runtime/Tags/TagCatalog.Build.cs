@@ -46,19 +46,27 @@ namespace Bun3.Gameplay.Tags
 
         private readonly struct BuildData
         {
-            internal BuildData(
-                Dictionary<string, ushort> byCanonicalName,
-                ushort[] parents,
-                ushort[] subtreeEnds)
+            internal BuildData(Dictionary<string, ushort> byCanonicalName, ushort[] parents, ushort[] subtreeEnds)
             {
                 ByCanonicalName = byCanonicalName;
                 Parents = parents;
                 SubtreeEnds = subtreeEnds;
             }
 
-            internal Dictionary<string, ushort> ByCanonicalName { get; }
-            internal ushort[] Parents { get; }
-            internal ushort[] SubtreeEnds { get; }
+            internal Dictionary<string, ushort> ByCanonicalName
+            {
+                get;
+            }
+
+            internal ushort[] Parents
+            {
+                get;
+            }
+
+            internal ushort[] SubtreeEnds
+            {
+                get;
+            }
         }
 
         // Creates nodes for the explicit tag and every ancestor path — parents are implicitly activated.
@@ -75,7 +83,11 @@ namespace Bun3.Gameplay.Tags
                     nodes.Add(prefix, new BuildNode(prefix));
                 }
 
-                if (nextDot < 0) return;
+                if (nextDot < 0)
+                {
+                    return;
+                }
+
                 start = nextDot + 1;
             }
         }
@@ -86,7 +98,8 @@ namespace Bun3.Gameplay.Tags
             ushort[] parents,
             ushort[] subtreeEnds,
             Dictionary<string, ushort> byCanonicalName,
-            ref int nextIndex)
+            ref int nextIndex
+        )
         {
             foreach (var child in node.GetChildrenInOrdinalOrder())
             {
@@ -105,8 +118,16 @@ namespace Bun3.Gameplay.Tags
                 CanonicalName = canonicalName;
             }
 
-            internal string CanonicalName { get; }
-            internal Dictionary<string, BuildNode> Children { get; } = new Dictionary<string, BuildNode>(StringComparer.Ordinal);
+            internal string CanonicalName
+            {
+                get;
+            }
+
+            internal Dictionary<string, BuildNode> Children
+            {
+                get;
+            } =
+                new Dictionary<string, BuildNode>(StringComparer.Ordinal);
 
             internal List<BuildNode> GetChildrenInOrdinalOrder()
             {

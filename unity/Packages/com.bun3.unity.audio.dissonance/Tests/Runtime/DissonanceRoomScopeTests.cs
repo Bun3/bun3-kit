@@ -21,17 +21,30 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
             {
                 _type = Type.GetType("Bun3.Unity.Audio.Dissonance.DissonanceRoomScope, Bun3.Unity.Audio.Dissonance");
                 Assert.That(_type, Is.Not.Null, "The room scope must own only its membership and channel.");
-                _instance = Activator.CreateInstance(_type, new object[] { comms });
+                _instance = Activator.CreateInstance(_type, new object[]
+                {
+                    comms
+                });
             }
 
-            internal void SetRoom(string room, bool transmit, bool positional = false)
-                => Invoke("SetRoom", new object[] { room, transmit, positional });
+            internal void SetRoom(string room, bool transmit, bool positional = false) =>
+                Invoke("SetRoom", new object[]
+                {
+                    room,
+                    transmit,
+                    positional
+                });
+
             internal void Clear() => Invoke("Clear", null);
+
             public void Dispose() => ((IDisposable)_instance).Dispose();
 
             private void Invoke(string method, object[] arguments)
             {
-                try { _type.GetMethod(method).Invoke(_instance, arguments); }
+                try
+                {
+                    _type.GetMethod(method).Invoke(_instance, arguments);
+                }
                 catch (TargetInvocationException error) when (error.InnerException != null)
                 {
                     ExceptionDispatchInfo.Capture(error.InnerException).Throw();
@@ -73,14 +86,16 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
             Assert.That(_comms.Rooms.Contains("scope-external"), Is.True);
             _comms.Rooms.Leave(membership);
             Assert.That(_comms.Rooms.Contains("scope-external"), Is.False);
-            externalA.Dispose(); externalB.Dispose();
+            externalA.Dispose();
+            externalB.Dispose();
         }
 
         [Test]
         public void SameRoomDoesNotDuplicateMembershipAndTransmitCanToggle()
         {
             using var scope = new Scope(_comms);
-            int joined = 0, opened = 0;
+            int joined = 0,
+                opened = 0;
             _comms.Rooms.JoinedRoom += _ => joined++;
             _comms.RoomChannels.OpenedChannel += (_, __) => opened++;
             scope.SetRoom("scope-repeat", false);
@@ -109,7 +124,9 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
             _comms.Rooms.JoinedRoom += room =>
             {
                 if (room == "scope-new")
+                {
                     oldReleasedAtJoin = !_comms.Rooms.Contains("scope-old") && _comms.RoomChannels.Count == 0;
+                }
             };
             scope.SetRoom("scope-new", true);
             Assert.That(oldReleasedAtJoin, Is.True);
@@ -126,7 +143,13 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
             scope.SetRoom("scope-position", true, true);
             int positionalCount = 0;
             foreach (var entry in _comms.RoomChannels)
-                if (entry.Value.Positional) positionalCount++;
+            {
+                if (entry.Value.Positional)
+                {
+                    positionalCount++;
+                }
+            }
+
             Assert.That(positionalCount, Is.EqualTo(1));
             Assert.That(external.Positional, Is.False);
             external.Dispose();
@@ -137,7 +160,8 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
         {
             using var scope = new Scope(_comms);
             scope.SetRoom("scope-dispose", true);
-            scope.Dispose(); scope.Dispose();
+            scope.Dispose();
+            scope.Dispose();
             Assert.That(_comms.Rooms.Count, Is.Zero);
             Assert.That(_comms.RoomChannels.Count, Is.Zero);
             Assert.Throws<ObjectDisposedException>(() => scope.SetRoom("scope-after", true));

@@ -14,7 +14,8 @@ namespace Bun3.Server.Core
     /// Server base that manages connection-to-session binding and lifecycle on top of a transport
     /// listener. The single coupling point with game code is the CreateSession factory.
     /// </summary>
-    public abstract class ServerBase<TSession> where TSession : Session
+    public abstract class ServerBase<TSession>
+        where TSession : Session
     {
         private static readonly TimeSpan DefaultDrainTimeout = TimeSpan.FromSeconds(5);
 
@@ -34,7 +35,8 @@ namespace Bun3.Server.Core
             ITransportListener transport,
             ILogger? logger = null,
             int maxQueuedPackets = 256,
-            TimeSpan? slowWorkWarning = null)
+            TimeSpan? slowWorkWarning = null
+        )
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = new SafeLogger(logger ?? NullLogger.Instance);
@@ -47,8 +49,7 @@ namespace Bun3.Server.Core
         public bool IsRunning => _running;
 
         /// <summary>Snapshot of currently connected sessions.</summary>
-        public IReadOnlyCollection<TSession> Sessions =>
-            _sessions.Values.Select(e => e.Session).ToArray();
+        public IReadOnlyCollection<TSession> Sessions => _sessions.Values.Select(e => e.Session).ToArray();
 
         /// <summary>Creates the session instance for a new connection. The only coupling point with game code.</summary>
         protected abstract TSession CreateSession(IConnection connection);
@@ -100,7 +101,9 @@ namespace Bun3.Server.Core
                 {
                     _logger.LogWarning(
                         "Server stop: {SessionCount} session(s) did not drain within {Timeout}.",
-                        entries.Length, timeout);
+                        entries.Length,
+                        timeout
+                    );
                 }
             }
 
@@ -112,7 +115,9 @@ namespace Bun3.Server.Core
             if (!_running)
             {
                 _logger.LogDebug(
-                    "Connection {ConnectionId} arrived while server is not running; closing.", connection.Id);
+                    "Connection {ConnectionId} arrived while server is not running; closing.",
+                    connection.Id
+                );
                 connection.Close();
                 return;
             }
@@ -137,7 +142,9 @@ namespace Bun3.Server.Core
                 // only the new connection. The session was never bound to RunAsync, so it is
                 // discarded without lifecycle callbacks.
                 _logger.LogError(
-                    "Duplicate connection id {ConnectionId} from transport; closing new connection.", connection.Id);
+                    "Duplicate connection id {ConnectionId} from transport; closing new connection.",
+                    connection.Id
+                );
                 connection.Close();
                 return;
             }
@@ -151,7 +158,7 @@ namespace Bun3.Server.Core
             {
                 entry.Session.EnqueuePacket(packet);
             }
-            else if (_logger.IsEnabled(LogLevel.Debug))   // Packet path — avoid argument boxing when the level is off.
+            else if (_logger.IsEnabled(LogLevel.Debug)) // Packet path — avoid argument boxing when the level is off.
             {
                 // Can happen legitimately when racing stop/kick, so log at Debug only.
                 _logger.LogDebug("Packet from unknown connection {ConnectionId}; dropped.", connection.Id);
@@ -162,9 +169,12 @@ namespace Bun3.Server.Core
         {
             // netstandard2.1 lacks TryRemove(KeyValuePair), so use ICollection.Remove for an
             // atomic value-matched conditional removal.
-            if (TryGetOwnedEntry(connection, out var entry)
+            if (
+                TryGetOwnedEntry(connection, out var entry)
                 && ((ICollection<KeyValuePair<long, SessionEntry>>)_sessions).Remove(
-                    new KeyValuePair<long, SessionEntry>(connection.Id, entry)))
+                    new KeyValuePair<long, SessionEntry>(connection.Id, entry)
+                )
+            )
             {
                 entry.Session.NotifyClosed(error);
             }
@@ -174,14 +184,14 @@ namespace Bun3.Server.Core
         /// filters out stray frames/OnClosed from a connection rejected for a duplicate id, so
         /// they cannot hit the original session with the same id.</summary>
         private bool TryGetOwnedEntry(IConnection connection, out SessionEntry entry) =>
-            _sessions.TryGetValue(connection.Id, out entry)
-            && ReferenceEquals(entry.Session.Connection, connection);
+            _sessions.TryGetValue(connection.Id, out entry) && ReferenceEquals(entry.Session.Connection, connection);
 
         private sealed class SessionEntry
         {
             public readonly TSession Session;
-            private readonly TaskCompletionSource<bool> _completion =
-                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
 
             public SessionEntry(TSession session)
             {
@@ -199,7 +209,8 @@ namespace Bun3.Server.Core
                     _ => _completion.TrySetResult(true),
                     CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    TaskScheduler.Default);
+                    TaskScheduler.Default
+                );
             }
         }
 
@@ -211,11 +222,9 @@ namespace Bun3.Server.Core
 
             public void OnConnected(IConnection connection) => _server.HandleConnected(connection);
 
-            public void OnPacket(IConnection connection, byte[] packet) =>
-                _server.HandlePacket(connection, packet);
+            public void OnPacket(IConnection connection, byte[] packet) => _server.HandlePacket(connection, packet);
 
-            public void OnClosed(IConnection connection, Exception? error) =>
-                _server.HandleClosed(connection, error);
+            public void OnClosed(IConnection connection, Exception? error) => _server.HandleClosed(connection, error);
         }
     }
 }

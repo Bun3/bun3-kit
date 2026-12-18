@@ -11,13 +11,21 @@ namespace Bun3.Common.Tests
         private readonly struct Ping
         {
             public readonly int Value;
-            public Ping(int value) { Value = value; }
+
+            public Ping(int value)
+            {
+                Value = value;
+            }
         }
 
         private readonly struct Mode : IStateEvent
         {
             public readonly int Value;
-            public Mode(int value) { Value = value; }
+
+            public Mode(int value)
+            {
+                Value = value;
+            }
         }
 
         [Test]
@@ -32,7 +40,10 @@ namespace Bun3.Common.Tests
             bus.Unsubscribe(handler);
             bus.Publish(new Ping(2));
 
-            Assert.That(received, Is.EqualTo(new[] { 1 }));
+            Assert.That(received, Is.EqualTo(new[]
+            {
+                1
+            }));
         }
 
         [Test]
@@ -45,7 +56,10 @@ namespace Bun3.Common.Tests
 
             bus.Subscribe((in Mode e) => received.Add(e.Value));
 
-            Assert.That(received, Is.EqualTo(new[] { 7 }));
+            Assert.That(received, Is.EqualTo(new[]
+            {
+                7
+            }));
             Assert.That(bus.TryGetLast(out Mode last), Is.True);
             Assert.That(last.Value, Is.EqualTo(7));
         }
@@ -69,13 +83,23 @@ namespace Bun3.Common.Tests
             using var bus = new EventBus();
             var calls = new List<string>();
             EventBusHandler<Ping> second = (in Ping e) => calls.Add("second");
-            bus.Subscribe((in Ping e) => { calls.Add("first"); bus.Unsubscribe(second); });
+            bus.Subscribe(
+                (in Ping e) =>
+                {
+                    calls.Add("first");
+                    bus.Unsubscribe(second);
+                }
+            );
             bus.Subscribe(second);
 
             bus.Publish(new Ping(0));
             bus.Publish(new Ping(0));
 
-            Assert.That(calls, Is.EqualTo(new[] { "first", "first" }));
+            Assert.That(calls, Is.EqualTo(new[]
+            {
+                "first",
+                "first"
+            }));
         }
 
         [Test]
@@ -84,17 +108,26 @@ namespace Bun3.Common.Tests
             using var bus = new EventBus();
             var late = new List<int>();
             var added = false;
-            bus.Subscribe((in Ping e) =>
-            {
-                if (added) return;
-                added = true;
-                bus.Subscribe((in Ping x) => late.Add(x.Value));
-            });
+            bus.Subscribe(
+                (in Ping e) =>
+                {
+                    if (added)
+                    {
+                        return;
+                    }
+
+                    added = true;
+                    bus.Subscribe((in Ping x) => late.Add(x.Value));
+                }
+            );
 
             bus.Publish(new Ping(1));
             bus.Publish(new Ping(2));
 
-            Assert.That(late, Is.EqualTo(new[] { 2 }));
+            Assert.That(late, Is.EqualTo(new[]
+            {
+                2
+            }));
         }
 
         [Test]
@@ -158,9 +191,13 @@ namespace Bun3.Common.Tests
             bus.Dispose();
 
             Assert.That(bus.TryGetLast(out Mode _), Is.False);
-            Assert.DoesNotThrow(() => bus.Unsubscribe((in Mode e) => { }));
+            Assert.DoesNotThrow(() => bus.Unsubscribe((in Mode e) =>
+            {
+            }));
             Assert.Throws<ObjectDisposedException>(() => bus.Publish(new Mode(2)));
-            Assert.Throws<ObjectDisposedException>(() => bus.Subscribe((in Mode e) => { }));
+            Assert.Throws<ObjectDisposedException>(() => bus.Subscribe((in Mode e) =>
+            {
+            }));
         }
 
         [Test]
@@ -179,6 +216,7 @@ namespace Bun3.Common.Tests
                 bus.Publish(new Ping(i));
                 bus.Publish(new Mode(i));
             }
+
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
             Assert.That(allocated, Is.Zero);

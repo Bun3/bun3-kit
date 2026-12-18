@@ -10,7 +10,8 @@ namespace Bun3.Unity.Telemetry
     /// </summary>
     static class EngineLogCapture
     {
-        internal const int MaxPerMessage = 20, MaxCountedMessages = 256;
+        internal const int MaxPerMessage = 20,
+            MaxCountedMessages = 256;
         static readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
         static string[] prefixes = Array.Empty<string>();
         static bool handling;
@@ -40,11 +41,23 @@ namespace Bun3.Unity.Telemetry
         internal static void Handle(string condition, string stackTrace, LogType type)
         {
             // Logs raised while recording (hub warnings) are not recorded again.
-            if (handling) return;
+            if (handling)
+            {
+                return;
+            }
+
             var line = HasPrefix(condition);
-            if (!line && type == LogType.Log) return;
+            if (!line && type == LogType.Log)
+            {
+                return;
+            }
+
             var last = false;
-            if (!line && !Count(condition, out last)) return;
+            if (!line && !Count(condition, out last))
+            {
+                return;
+            }
+
             handling = true;
             try
             {
@@ -53,23 +66,52 @@ namespace Bun3.Unity.Telemetry
                     Telemetry.Track(TelemetryCategory.EngineLog, "log_line", ("line", condition));
                     return;
                 }
+
                 var kind = type.ToString().ToLowerInvariant();
                 var stack = type == LogType.Exception ? stackTrace : null;
                 if (last)
-                    Telemetry.Track(TelemetryCategory.EngineLog, "engine_log", ("type", kind), ("message", condition),
-                        ("stack", stack), ("suppressed", true));
+                {
+                    Telemetry.Track(
+                        TelemetryCategory.EngineLog,
+                        "engine_log",
+                        ("type", kind),
+                        ("message", condition),
+                        ("stack", stack),
+                        ("suppressed", true)
+                    );
+                }
                 else
-                    Telemetry.Track(TelemetryCategory.EngineLog, "engine_log", ("type", kind), ("message", condition),
-                        ("stack", stack));
+                {
+                    Telemetry.Track(
+                        TelemetryCategory.EngineLog,
+                        "engine_log",
+                        ("type", kind),
+                        ("message", condition),
+                        ("stack", stack)
+                    );
+                }
             }
-            finally { handling = false; }
+            finally
+            {
+                handling = false;
+            }
         }
 
         static bool HasPrefix(string condition)
         {
-            if (condition == null) return false;
+            if (condition == null)
+            {
+                return false;
+            }
+
             foreach (var p in prefixes)
-                if (!string.IsNullOrEmpty(p) && condition.StartsWith(p, StringComparison.Ordinal)) return true;
+            {
+                if (!string.IsNullOrEmpty(p) && condition.StartsWith(p, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
@@ -77,15 +119,28 @@ namespace Bun3.Unity.Telemetry
         static bool Count(string condition, out bool last)
         {
             last = false;
-            if (condition == null) return true;
+            if (condition == null)
+            {
+                return true;
+            }
+
             if (counts.TryGetValue(condition, out var n))
             {
-                if (n >= MaxPerMessage) return false;
+                if (n >= MaxPerMessage)
+                {
+                    return false;
+                }
+
                 counts[condition] = ++n;
                 last = n == MaxPerMessage;
                 return true;
             }
-            if (counts.Count < MaxCountedMessages) counts[condition] = 1;
+
+            if (counts.Count < MaxCountedMessages)
+            {
+                counts[condition] = 1;
+            }
+
             return true;
         }
     }

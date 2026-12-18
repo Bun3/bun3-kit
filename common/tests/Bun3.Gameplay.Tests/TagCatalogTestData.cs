@@ -32,7 +32,11 @@ internal static class TagCatalogTestData
         json.Append("{\"schemaVersion\":1,\"tags\":[");
         for (var i = 0; i < count; i++)
         {
-            if (i != 0) json.Append(',');
+            if (i != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"T").Append(i).Append("\"}");
         }
 
@@ -45,13 +49,21 @@ internal static class TagCatalogTestData
         json.Append("{\"schemaVersion\":1,\"tags\":[");
         for (var i = 0; i < chainCount; i++)
         {
-            if (i != 0) json.Append(',');
+            if (i != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"P").Append(i).Append(".Leaf\"}");
         }
 
         if (includeExtraRoot)
         {
-            if (chainCount != 0) json.Append(',');
+            if (chainCount != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"Extra\"}");
         }
 
@@ -62,7 +74,10 @@ internal static class TagCatalogTestData
     {
         var path = new StringBuilder().Append('B').Append(chain);
         for (var level = 1; level < depth; level++)
+        {
             path.Append(".L").Append(level);
+        }
+
         return path.ToString();
     }
 
@@ -71,13 +86,21 @@ internal static class TagCatalogTestData
         var json = new StringBuilder().Append("{\"schemaVersion\":1,\"tags\":[");
         for (var i = 0; i < exactKinds; i++)
         {
-            if (i != 0) json.Append(',');
+            if (i != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"").Append(ChainLeaf(i, depth)).Append("\"}");
         }
 
         if (includeMissRoot)
         {
-            if (exactKinds != 0) json.Append(',');
+            if (exactKinds != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"ZMiss\"}");
         }
 
@@ -87,20 +110,33 @@ internal static class TagCatalogTestData
     internal static string BuildPerformanceCatalog(int catalogSize, int exactKinds, int depth)
     {
         if (catalogSize < exactKinds * depth)
+        {
             throw new ArgumentOutOfRangeException(nameof(catalogSize));
+        }
+
         var json = new StringBuilder(catalogSize * 24);
         json.Append("{\"schemaVersion\":1,\"tags\":[");
         var written = 0;
         for (var i = 0; i < exactKinds; i++)
         {
-            if (written++ != 0) json.Append(',');
+            if (written++ != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"").Append(ChainLeaf(i, depth)).Append("\"}");
         }
+
         for (var i = 0; i < catalogSize - exactKinds * depth; i++)
         {
-            if (written++ != 0) json.Append(',');
+            if (written++ != 0)
+            {
+                json.Append(',');
+            }
+
             json.Append("{\"name\":\"F").Append(i).Append("\"}");
         }
+
         return json.Append("]}").ToString();
     }
 

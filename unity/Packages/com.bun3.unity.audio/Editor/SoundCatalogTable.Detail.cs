@@ -16,19 +16,30 @@ namespace Bun3.Unity.Audio.Editor
         partial void DetailGUI(ref Rect area)
         {
             // GUILayout measures the panes in the Layout event, so what they show changes only then.
-            if (Event.current.type == EventType.Layout) _paneRows = VisibleSelection();
+            if (Event.current.type == EventType.Layout)
+            {
+                _paneRows = VisibleSelection();
+            }
+
             var rows = _paneRows;
             if (rows.Count > 1)
             {
                 BulkGUI(ref area, rows);
                 return;
             }
-            if (rows.Count == 0 || rows[0].Def == null) return;
+
+            if (rows.Count == 0 || rows[0].Def == null)
+            {
+                return;
+            }
 
             var pane = new Rect(area.x, area.yMax - Mathf.Min(DetailHeight, area.height * 0.5f), area.width, 0f);
             pane.yMax = area.yMax;
             area.yMax = pane.yMin - 1f;
-            if (Event.current.type == EventType.Repaint) EditorGUI.DrawRect(new Rect(pane.x, pane.y - 1f, pane.width, 1f), new Color(0f, 0f, 0f, 0.4f));
+            if (Event.current.type == EventType.Repaint)
+            {
+                EditorGUI.DrawRect(new Rect(pane.x, pane.y - 1f, pane.width, 1f), new Color(0f, 0f, 0f, 0.4f));
+            }
 
             // The Def inspector draws the same per-field override rules; its x=0 override bar lands on the pane's left edge.
             UnityEditor.Editor.CreateCachedEditor(rows[0].Def, typeof(SoundDefEditor), ref _detail);
@@ -45,6 +56,7 @@ namespace Bun3.Unity.Audio.Editor
                     EditorGUILayout.LabelField(rows[0].Key, EditorStyles.boldLabel);
                     _detail.OnInspectorGUI();
                 }
+
                 EditorGUILayout.EndScrollView();
                 GUILayout.EndArea();
             }
@@ -57,7 +69,11 @@ namespace Bun3.Unity.Audio.Editor
 
         private void ReleaseDetail()
         {
-            if (_detail != null) Object.DestroyImmediate(_detail);
+            if (_detail != null)
+            {
+                Object.DestroyImmediate(_detail);
+            }
+
             _detail = null;
         }
     }

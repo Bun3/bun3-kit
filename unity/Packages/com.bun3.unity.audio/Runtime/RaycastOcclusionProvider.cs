@@ -19,7 +19,7 @@ namespace Bun3.Unity.Audio
         }
 
         /// <inheritdoc/>
-        public float Evaluate(in Vector3 listenerPos, in Vector3 sourcePos)
-            => Physics.Linecast(listenerPos, sourcePos, ObstructionMask) ? 1f : 0f;
+        public float Evaluate(in Vector3 listenerPos, in Vector3 sourcePos) =>
+            Physics.Linecast(listenerPos, sourcePos, ObstructionMask) ? 1f : 0f;
     }
 }

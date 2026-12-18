@@ -16,7 +16,10 @@ namespace Bun3.Unity.Telemetry.Tests
             sink = new ListSink();
             Telemetry.Hub = new TelemetryBuilder(null).Add(sink, TelemetryTier.All).Build();
             EngineLogCapture.ResetStatics();
-            EngineLogCapture.Install(new[] { "[X.Net]" });
+            EngineLogCapture.Install(new[]
+            {
+                "[X.Net]"
+            });
         }
 
         [TearDown]
@@ -28,25 +31,43 @@ namespace Bun3.Unity.Telemetry.Tests
 
         static object Prop(TelemetryRecord r, string key)
         {
-            foreach (var p in r.Props) if (p.Key == key) return p.Value;
+            foreach (var p in r.Props)
+            {
+                if (p.Key == key)
+                {
+                    return p.Value;
+                }
+            }
+
             return null;
         }
 
         [Test]
         public void RepeatedMessage_CappedPerRun()
         {
-            for (int i = 0; i < 25; i++) EngineLogCapture.Handle("spam", "", LogType.Warning);
+            for (int i = 0; i < 25; i++)
+            {
+                EngineLogCapture.Handle("spam", "", LogType.Warning);
+            }
+
             Assert.AreEqual(EngineLogCapture.MaxPerMessage, sink.Written.Count);
             Assert.AreEqual(true, Prop(sink.Written[EngineLogCapture.MaxPerMessage - 1], "suppressed"));
             Assert.IsNull(Prop(sink.Written[0], "suppressed"));
 
             // Other messages count separately and prefixed lines are never capped.
             EngineLogCapture.Handle("other", "", LogType.Error);
-            for (int i = 0; i < 25; i++) EngineLogCapture.Handle(Line, "", LogType.Log);
+            for (int i = 0; i < 25; i++)
+            {
+                EngineLogCapture.Handle(Line, "", LogType.Log);
+            }
+
             Assert.AreEqual(EngineLogCapture.MaxPerMessage + 26, sink.Written.Count);
 
             EngineLogCapture.ResetStatics();
-            EngineLogCapture.Install(new[] { "[X.Net]" });
+            EngineLogCapture.Install(new[]
+            {
+                "[X.Net]"
+            });
             EngineLogCapture.Handle("spam", "", LogType.Warning);
             Assert.AreEqual(EngineLogCapture.MaxPerMessage + 27, sink.Written.Count);
         }
@@ -54,9 +75,17 @@ namespace Bun3.Unity.Telemetry.Tests
         [Test]
         public void FullCounterTable_LetsNewMessagesThrough()
         {
-            for (int i = 0; i < EngineLogCapture.MaxCountedMessages; i++) EngineLogCapture.Handle(i.ToString(), "", LogType.Warning);
+            for (int i = 0; i < EngineLogCapture.MaxCountedMessages; i++)
+            {
+                EngineLogCapture.Handle(i.ToString(), "", LogType.Warning);
+            }
+
             sink.Written.Clear();
-            for (int i = 0; i < 25; i++) EngineLogCapture.Handle("late", "", LogType.Warning);
+            for (int i = 0; i < 25; i++)
+            {
+                EngineLogCapture.Handle("late", "", LogType.Warning);
+            }
+
             Assert.AreEqual(25, sink.Written.Count);
             Assert.IsTrue(sink.Written.TrueForAll(r => Prop(r, "suppressed") == null));
         }

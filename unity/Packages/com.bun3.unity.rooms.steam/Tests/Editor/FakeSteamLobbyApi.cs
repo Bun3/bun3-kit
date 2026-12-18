@@ -32,10 +32,29 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public bool JoinTimesOut;
         public UniTaskCompletionSource<uint> JoinGate;
 
-        public bool IsAvailable { get; set; } = true;
-        public ulong LocalUserId { get; set; }
-        public uint ServerRealTime { get; set; } = 1000;
-        public string CommandLine { get; set; } = string.Empty;
+        public bool IsAvailable
+        {
+            get;
+            set;
+        } = true;
+
+        public ulong LocalUserId
+        {
+            get;
+            set;
+        }
+
+        public uint ServerRealTime
+        {
+            get;
+            set;
+        } = 1000;
+
+        public string CommandLine
+        {
+            get;
+            set;
+        } = string.Empty;
 
         public event Action<ulong, ulong> LobbyDataUpdated;
         public event Action<ulong, ulong, uint> LobbyChatUpdated;
@@ -47,7 +66,11 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public ulong AddLobby(ulong owner, string code, string version, string ownerJoined, int maxMembers = 8)
         {
             ulong id = nextLobby++;
-            var lobby = new Lobby { Owner = owner, MaxMembers = maxMembers };
+            var lobby = new Lobby
+            {
+                Owner = owner,
+                MaxMembers = maxMembers
+            };
             lobby.Members.Add(owner);
             lobby.Data[SteamLobbyBackend.CodeKey] = code;
             lobby.Data[SteamLobbyBackend.VersionKey] = version;
@@ -60,7 +83,11 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public UniTask<ulong> CreateLobbyAsync(int maxMembers, CancellationToken cancellationToken)
         {
             ulong id = nextLobby++;
-            var lobby = new Lobby { Owner = LocalUserId, MaxMembers = maxMembers };
+            var lobby = new Lobby
+            {
+                Owner = LocalUserId,
+                MaxMembers = maxMembers
+            };
             lobby.Members.Add(LocalUserId);
             Lobbies[id] = lobby;
             LobbyEntered?.Invoke(id);
@@ -71,31 +98,55 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public int LastMaxResults;
         public bool FailSearch;
 
-        public UniTask<int> FindLobbiesAsync(IReadOnlyList<KeyValuePair<string, string>> filters, bool requireOpenSlot, int maxResults,
-            CancellationToken cancellationToken)
+        public UniTask<int> FindLobbiesAsync(
+            IReadOnlyList<KeyValuePair<string, string>> filters,
+            bool requireOpenSlot,
+            int maxResults,
+            CancellationToken cancellationToken
+        )
         {
             Searches++;
             LastSearchRequiredSlot = requireOpenSlot;
             LastFilters = filters;
             LastMaxResults = maxResults;
             results.Clear();
-            if (FailSearch) return UniTask.FromResult(-1);
+            if (FailSearch)
+            {
+                return UniTask.FromResult(-1);
+            }
+
             if (CollisionsRemaining > 0)
             {
                 CollisionsRemaining--;
                 results.Add(1);
                 return UniTask.FromResult(1);
             }
+
             foreach (var pair in Lobbies)
             {
-                if (results.Count >= maxResults) break;
+                if (results.Count >= maxResults)
+                {
+                    break;
+                }
+
                 var lobby = pair.Value;
-                if (!lobby.Joinable || (requireOpenSlot && lobby.Members.Count >= lobby.MaxMembers)) continue;
+                if (!lobby.Joinable || (requireOpenSlot && lobby.Members.Count >= lobby.MaxMembers))
+                {
+                    continue;
+                }
+
                 bool match = true;
                 for (int i = 0; i < filters.Count && match; i++)
+                {
                     match = lobby.Data.TryGetValue(filters[i].Key, out string found) && found == filters[i].Value;
-                if (match) results.Add(pair.Key);
+                }
+
+                if (match)
+                {
+                    results.Add(pair.Key);
+                }
             }
+
             return UniTask.FromResult(results.Count);
         }
 
@@ -103,11 +154,26 @@ namespace Bun3.Unity.Rooms.Steam.Tests
 
         public UniTask<uint> JoinLobbyAsync(ulong lobby, CancellationToken cancellationToken)
         {
-            if (JoinTimesOut) throw new RoomException(RoomFailure.ServiceUnavailable);
-            if (JoinGate != null) return JoinGate.Task;
-            if (JoinResponse != Success) return UniTask.FromResult(JoinResponse);
+            if (JoinTimesOut)
+            {
+                throw new RoomException(RoomFailure.ServiceUnavailable);
+            }
+
+            if (JoinGate != null)
+            {
+                return JoinGate.Task;
+            }
+
+            if (JoinResponse != Success)
+            {
+                return UniTask.FromResult(JoinResponse);
+            }
+
             if (!Lobbies.TryGetValue(lobby, out var entry))
+            {
                 return UniTask.FromResult((uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist);
+            }
+
             entry.Members.Add(LocalUserId);
             LobbyEntered?.Invoke(lobby);
             return UniTask.FromResult(Success);
@@ -116,32 +182,52 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public void LeaveLobby(ulong lobby)
         {
             Left.Add(lobby);
-            if (Lobbies.TryGetValue(lobby, out var entry)) entry.Members.Remove(LocalUserId);
+            if (Lobbies.TryGetValue(lobby, out var entry))
+            {
+                entry.Members.Remove(LocalUserId);
+            }
         }
 
         public string GetLobbyData(ulong lobby, string key) =>
-            Lobbies.TryGetValue(lobby, out var entry) && entry.Data.TryGetValue(key, out string value) ? value : string.Empty;
+            Lobbies.TryGetValue(lobby, out var entry) && entry.Data.TryGetValue(key, out string value)
+                ? value
+                : string.Empty;
 
         public bool SetLobbyData(ulong lobby, string key, string value)
         {
-            if (!Lobbies.TryGetValue(lobby, out var entry) || entry.Owner != LocalUserId) return false;
+            if (!Lobbies.TryGetValue(lobby, out var entry) || entry.Owner != LocalUserId)
+            {
+                return false;
+            }
+
             entry.Data[key] = value;
             return true;
         }
 
         public string GetMemberData(ulong lobby, ulong member, string key) =>
-            Lobbies.TryGetValue(lobby, out var entry) && entry.MemberData.TryGetValue((member, key), out string value) ? value : string.Empty;
+            Lobbies.TryGetValue(lobby, out var entry) && entry.MemberData.TryGetValue((member, key), out string value)
+                ? value
+                : string.Empty;
 
-        public void SetMemberData(ulong lobby, string key, string value) => Lobbies[lobby].MemberData[(LocalUserId, key)] = value;
+        public void SetMemberData(ulong lobby, string key, string value) =>
+            Lobbies[lobby].MemberData[(LocalUserId, key)] = value;
+
         public int GetMemberCount(ulong lobby) => Lobbies[lobby].Members.Count;
+
         public int GetMemberLimit(ulong lobby) => Lobbies[lobby].MaxMembers;
+
         public ulong GetMemberByIndex(ulong lobby, int index) => Lobbies[lobby].Members[index];
+
         public ulong GetOwner(ulong lobby) => Lobbies.TryGetValue(lobby, out var entry) ? entry.Owner : 0;
 
         public bool SetOwner(ulong lobby, ulong member)
         {
             var entry = Lobbies[lobby];
-            if (entry.Owner != LocalUserId || !entry.Members.Contains(member)) return false;
+            if (entry.Owner != LocalUserId || !entry.Members.Contains(member))
+            {
+                return false;
+            }
+
             entry.Owner = member;
             return true;
         }
@@ -149,24 +235,40 @@ namespace Bun3.Unity.Rooms.Steam.Tests
         public bool SetJoinable(ulong lobby, bool joinable)
         {
             var entry = Lobbies[lobby];
-            if (entry.Owner != LocalUserId) return false;
+            if (entry.Owner != LocalUserId)
+            {
+                return false;
+            }
+
             entry.Joinable = joinable;
             return true;
         }
 
         public void SetRichPresence(string key, string value)
         {
-            if (string.IsNullOrEmpty(value)) RichPresence.Remove(key);
-            else RichPresence[key] = value;
+            if (string.IsNullOrEmpty(value))
+            {
+                RichPresence.Remove(key);
+            }
+            else
+            {
+                RichPresence[key] = value;
+            }
         }
 
         public void OpenInviteDialog(ulong lobby) => InviteDialogLobby = lobby;
 
         public void RaiseDataUpdated(ulong lobby, ulong member) => LobbyDataUpdated?.Invoke(lobby, member);
-        public void RaiseChatUpdated(ulong lobby, ulong user, uint change) => LobbyChatUpdated?.Invoke(lobby, user, change);
+
+        public void RaiseChatUpdated(ulong lobby, ulong user, uint change) =>
+            LobbyChatUpdated?.Invoke(lobby, user, change);
+
         public void RaiseLobbyEntered(ulong lobby) => LobbyEntered?.Invoke(lobby);
+
         public void RaiseKicked(ulong lobby) => LobbyKicked?.Invoke(lobby);
+
         public void RaiseLobbyJoinRequested(ulong lobby) => LobbyJoinRequested?.Invoke(lobby);
+
         public void RaiseRichPresenceJoinRequested(string connect) => RichPresenceJoinRequested?.Invoke(connect);
     }
 }

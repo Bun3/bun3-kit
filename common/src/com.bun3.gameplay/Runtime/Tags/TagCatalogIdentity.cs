@@ -7,10 +7,16 @@ namespace Bun3.Gameplay.Tags
     public sealed class TagCatalogIdentity
     {
         /// <summary>Stable catalog ID representing the game product.</summary>
-        public string CatalogId { get; }
+        public string CatalogId
+        {
+            get;
+        }
 
         /// <summary>Development or published catalog version.</summary>
-        public string CatalogVersion { get; }
+        public string CatalogVersion
+        {
+            get;
+        }
 
         /// <summary>Creates the identity from a non-empty catalog ID and version.</summary>
         public TagCatalogIdentity(string catalogId, string catalogVersion)

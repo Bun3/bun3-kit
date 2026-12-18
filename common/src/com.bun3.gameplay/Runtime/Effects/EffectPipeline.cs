@@ -38,7 +38,11 @@ namespace Bun3.Gameplay.Effects
         private readonly IRng _rng;
 
         // World rescales this per registered unit; a standalone pipeline keeps its constructor value.
-        internal int ApplyBudgetPerTick { get; set; }
+        internal int ApplyBudgetPerTick
+        {
+            get;
+            set;
+        }
 
         private readonly Queue<PendingApply> _queue = new Queue<PendingApply>();
 
@@ -49,38 +53,74 @@ namespace Bun3.Gameplay.Effects
         private readonly List<EffectInstance> _removalScratch = new List<EffectInstance>();
 
         /// <summary>Number of apply requests silently dropped because the target failed to resolve.</summary>
-        internal long UnresolvedTargetDropCount { get; private set; }
+        internal long UnresolvedTargetDropCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Number of apply requests blocked by immunity tags.</summary>
-        internal long ImmuneDropCount { get; private set; }
+        internal long ImmuneDropCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Number of apply requests blocked by unmet application conditions.</summary>
-        internal long ConditionDropCount { get; private set; }
+        internal long ConditionDropCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Number of apply requests silently dropped by a failed ChanceToApply roll.</summary>
-        internal long ChanceDropCount { get; private set; }
+        internal long ChanceDropCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Number of apply requests silently dropped by DR immunity (stage-multiplier duration of 0 ticks or less).</summary>
-        internal long DrImmuneDropCount { get; private set; }
+        internal long DrImmuneDropCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Number of selector calls whose result exceeded the fixed selection buffer.</summary>
-        internal long SelectorTruncationCount { get; private set; }
+        internal long SelectorTruncationCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Called when an instance starts granting (creation, or re-enable) and stops granting
         /// (removal, or disable). Set by the owning world; null in pipeline-only tests.</summary>
-        internal Action<EffectTarget, EffectInstance, bool>? AbilityGrantHook { get; set; }
+        internal Action<EffectTarget, EffectInstance, bool>? AbilityGrantHook
+        {
+            get;
+            set;
+        }
 
         // Deterministic [0,1) roll scale: 2^32, the range of _rng.NextUInt32(), so probability
         // comparison stays integer-only BigNum arithmetic (no floating point; 0/1 boundaries fall out naturally).
         private static readonly BigNum RngRollRange = (BigNum)4_294_967_296L;
 
         /// <summary>Number of ticks processed so far. The internal setter is for snapshot-restore replay determinism only.</summary>
-        public long CurrentTick { get; internal set; }
+        public long CurrentTick
+        {
+            get;
+            internal set;
+        }
 
         /// <summary>Next instance id to issue. For snapshot-restore replay determinism, save the value at
         /// snapshot time and restore it as-is (only safe when the pending queue is empty — queued entries
         /// would also need their issued ids reproduced, which is out of scope).</summary>
-        internal ulong NextInstanceId { get; set; } = 1;
+        internal ulong NextInstanceId
+        {
+            get;
+            set;
+        } = 1;
 
         /// <summary>Number of apply requests left in the queue this tick because the budget was exceeded.</summary>
         public int PendingApplyCount => _queue.Count;
@@ -97,13 +137,24 @@ namespace Bun3.Gameplay.Effects
         /// <param name="resolver">Resolver mapping TargetId to EffectTarget.</param>
         /// <param name="rng">RNG passed to execution calcs and target selection.</param>
         /// <param name="applyBudgetPerTick">Maximum apply requests drained per tick.</param>
-        public EffectPipeline(EffectCatalog catalog, IEffectTargetResolver resolver, IRng rng, int applyBudgetPerTick = 64)
+        public EffectPipeline(
+            EffectCatalog catalog,
+            IEffectTargetResolver resolver,
+            IRng rng,
+            int applyBudgetPerTick = 64
+        )
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
             _rng = rng ?? throw new ArgumentNullException(nameof(rng));
             if (applyBudgetPerTick <= 0)
-                throw new ArgumentOutOfRangeException(nameof(applyBudgetPerTick), "Apply budget per tick must be at least 1.");
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(applyBudgetPerTick),
+                    "Apply budget per tick must be at least 1."
+                );
+            }
+
             ApplyBudgetPerTick = applyBudgetPerTick;
         }
 
@@ -117,36 +168,58 @@ namespace Bun3.Gameplay.Effects
         public void EnqueueApply(int effectId, TargetId source, TargetId target, int level = 1)
         {
             if ((uint)effectId >= (uint)_catalog.Count)
+            {
                 throw new ArgumentOutOfRangeException(nameof(effectId), effectId, "Effect id is outside the catalog.");
+            }
+
             EnqueueApply(effectId, source, target, level, BigNum.Zero);
         }
 
         internal void EnqueueApply(int effectId, TargetId source, TargetId target, int level, BigNum eventMagnitude)
         {
-            _queue.Enqueue(new PendingApply
-            {
-                EffectId = effectId, Source = source, Target = target, Level = level, EventMagnitude = eventMagnitude,
-            });
+            _queue.Enqueue(
+                new PendingApply
+                {
+                    EffectId = effectId,
+                    Source = source,
+                    Target = target,
+                    Level = level,
+                    EventMagnitude = eventMagnitude,
+                }
+            );
         }
 
         /// <summary>Evaluates a compiled condition list outside the drain loop, with no event context.</summary>
         internal bool CheckConditions(
-            CompiledCondition[] conditions, EffectTarget target, EffectTarget? source, bool hasSource) =>
-            EvaluateConditions(conditions, target, source, hasSource, BigNum.Zero);
+            CompiledCondition[] conditions,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource
+        ) => EvaluateConditions(conditions, target, source, hasSource, BigNum.Zero);
 
         /// <summary>Evaluates a standalone compiled magnitude outside the drain loop, with no event context.</summary>
         internal BigNum ComputeMagnitude(
-            CompiledMagnitude magnitude, EffectTarget target, EffectTarget? source, bool hasSource, int level) =>
-            EvaluateMagnitude(magnitude, target, source, hasSource, level, stack: 1, BigNum.Zero);
+            CompiledMagnitude magnitude,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            int level
+        ) => EvaluateMagnitude(magnitude, target, source, hasSource, level, stack: 1, BigNum.Zero);
 
         // Applies one effect outside the drain loop (World calls it while processing commands, before the
         // phases run). Must not be called from inside the phases — the drain loop owns the queue while it
         // runs, and re-entering it would break the per-tick budget.
         internal void ApplyImmediate(int effectId, TargetId source, TargetId target, int level) =>
-            ProcessPendingApply(new PendingApply
-            {
-                EffectId = effectId, Source = source, Target = target, Level = level, EventMagnitude = BigNum.Zero,
-            });
+            ProcessPendingApply(
+                new PendingApply
+                {
+                    EffectId = effectId,
+                    Source = source,
+                    Target = target,
+                    Level = level,
+                    EventMagnitude = BigNum.Zero,
+                }
+            );
 
         /// <summary>Processes one tick in the six-phase order documented on the class. Observation buffers
         /// (lifecycle events, attribute changes, gameplay events) are cleared first, so after the call they

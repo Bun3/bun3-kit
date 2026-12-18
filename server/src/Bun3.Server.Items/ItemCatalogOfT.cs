@@ -23,8 +23,19 @@ namespace Bun3.Server.Items
             ItemId[] regenItems,
             Dictionary<string, int> lookup,
             Dictionary<long, int> externalLookup,
-            TDefinition[] definitions)
-            : base(ids, maxCounts, externalIds, unstackables, regenPeriods, maxRegens, regenItems, lookup, externalLookup)
+            TDefinition[] definitions
+        )
+            : base(
+                ids,
+                maxCounts,
+                externalIds,
+                unstackables,
+                regenPeriods,
+                maxRegens,
+                regenItems,
+                lookup,
+                externalLookup
+            )
         {
             _definitions = definitions;
         }

@@ -15,28 +15,40 @@ namespace Bun3.Unity.Agents
         /// Returns the merged settings JSON, or null when every event already carries
         /// its command (nothing to change).
         /// </summary>
-        public static string Merge(string existingJson, IEnumerable<(string evt, string matcher, string command)> hookEntries)
+        public static string Merge(
+            string existingJson,
+            IEnumerable<(string evt, string matcher, string command)> hookEntries
+        )
         {
             var root = string.IsNullOrWhiteSpace(existingJson) ? new JObject() : JObject.Parse(existingJson);
             if (root["hooks"] is not JObject hooks)
+            {
                 root["hooks"] = hooks = new JObject();
+            }
 
             var changed = false;
             foreach (var (evt, matcher, command) in hookEntries)
             {
                 if (hooks[evt] is not JArray entries)
+                {
                     hooks[evt] = entries = new JArray();
+                }
 
                 if (ContainsCommand(entries, command))
+                {
                     continue;
+                }
 
                 var entry = new JObject();
                 if (!string.IsNullOrEmpty(matcher))
+                {
                     entry["matcher"] = matcher;
+                }
+
                 entry["hooks"] = new JArray(new JObject
                 {
                     ["type"] = "command",
-                    ["command"] = command,
+                    ["command"] = command
                 });
                 entries.Add(entry);
                 changed = true;
@@ -49,18 +61,25 @@ namespace Bun3.Unity.Agents
         /// Cursor-shaped merge: hooks.&lt;event&gt;[] holds flat {"command": ...} entries
         /// and the file carries a version field ("~/.cursor/hooks.json").
         /// </summary>
-        public static string MergeCursor(string existingJson, IEnumerable<(string evt, string matcher, string command)> hookEntries)
+        public static string MergeCursor(
+            string existingJson,
+            IEnumerable<(string evt, string matcher, string command)> hookEntries
+        )
         {
             var root = string.IsNullOrWhiteSpace(existingJson) ? new JObject() : JObject.Parse(existingJson);
             root["version"] ??= 1;
             if (root["hooks"] is not JObject hooks)
+            {
                 root["hooks"] = hooks = new JObject();
+            }
 
             var changed = false;
             foreach (var (evt, _, command) in hookEntries)
             {
                 if (hooks[evt] is not JArray entries)
+                {
                     hooks[evt] = entries = new JArray();
+                }
 
                 var present = false;
                 foreach (var entry in entries)
@@ -73,8 +92,14 @@ namespace Bun3.Unity.Agents
                 }
 
                 if (present)
+                {
                     continue;
-                entries.Add(new JObject { ["command"] = command });
+                }
+
+                entries.Add(new JObject
+                {
+                    ["command"] = command
+                });
                 changed = true;
             }
 
@@ -90,16 +115,24 @@ namespace Bun3.Unity.Agents
         public static string RemoveByMarker(string existingJson, string marker)
         {
             if (string.IsNullOrWhiteSpace(existingJson))
+            {
                 return null;
+            }
+
             var root = JObject.Parse(existingJson);
             if (root["hooks"] is not JObject hooks)
+            {
                 return null;
+            }
 
             var changed = false;
             foreach (var eventProperty in new List<JProperty>(hooks.Properties()))
             {
                 if (eventProperty.Value is not JArray entries)
+                {
                     continue;
+                }
+
                 for (var i = entries.Count - 1; i >= 0; i--)
                 {
                     if (entries[i]["hooks"] is JArray inner)
@@ -115,7 +148,9 @@ namespace Bun3.Unity.Agents
                         }
 
                         if (inner.Count == 0)
+                        {
                             entries.RemoveAt(i);
+                        }
                     }
                     else if (((string)entries[i]["command"])?.Contains(marker) == true)
                     {
@@ -125,23 +160,36 @@ namespace Bun3.Unity.Agents
                 }
 
                 if (entries.Count == 0)
+                {
                     eventProperty.Remove();
+                }
             }
 
             return changed ? root.ToString() : null;
         }
 
-        public static bool IsInstalled(string existingJson, IEnumerable<(string evt, string matcher, string command)> hookEntries)
+        public static bool IsInstalled(
+            string existingJson,
+            IEnumerable<(string evt, string matcher, string command)> hookEntries
+        )
         {
             if (string.IsNullOrWhiteSpace(existingJson))
+            {
                 return false;
+            }
+
             var root = JObject.Parse(existingJson);
             if (root["hooks"] is not JObject hooks)
+            {
                 return false;
+            }
+
             foreach (var (evt, _, command) in hookEntries)
             {
                 if (hooks[evt] is not JArray entries || !ContainsCommand(entries, command))
+                {
                     return false;
+                }
             }
 
             return true;
@@ -152,11 +200,16 @@ namespace Bun3.Unity.Agents
             foreach (var entry in entries)
             {
                 if (entry["hooks"] is not JArray inner)
+                {
                     continue;
+                }
+
                 foreach (var hook in inner)
                 {
                     if ((string)hook["command"] == command)
+                    {
                         return true;
+                    }
                 }
             }
 

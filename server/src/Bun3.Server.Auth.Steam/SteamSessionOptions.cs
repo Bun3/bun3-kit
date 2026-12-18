@@ -8,12 +8,24 @@ namespace Bun3.Server.Auth.Steam
     {
         /// <summary>Wraps SteamUser.BeginAuthSession — takes (ticket bytes, claimed SteamID64) and
         /// immediately returns the result code (EBeginAuthSessionResult, 0=OK). Required.</summary>
-        public Func<byte[], ulong, int>? BeginSession { get; set; }
+        public Func<byte[], ulong, int>? BeginSession
+        {
+            get;
+            set;
+        }
 
         /// <summary>Wraps SteamUser.EndAuthSession. Required.</summary>
-        public Action<ulong>? EndSession { get; set; }
+        public Action<ulong>? EndSession
+        {
+            get;
+            set;
+        }
 
         /// <summary>Wait limit for the ValidateAuthTicketResponse callback — on expiry fails with AuthFailure.Timeout.</summary>
-        public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
+        public TimeSpan Timeout
+        {
+            get;
+            set;
+        } = TimeSpan.FromSeconds(10);
     }
 }

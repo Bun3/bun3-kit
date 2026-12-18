@@ -9,7 +9,10 @@ namespace Bun3.Unity.Telemetry.Tests
     {
         static TelemetryEnvironmentOptions Env(params TelemetrySinkOptions[] sinks)
         {
-            var env = new TelemetryEnvironmentOptions { Name = "dev" };
+            var env = new TelemetryEnvironmentOptions
+            {
+                Name = "dev"
+            };
             env.Sinks.AddRange(sinks);
             return env;
         }
@@ -24,14 +27,24 @@ namespace Bun3.Unity.Telemetry.Tests
         [Test]
         public void AddConsole_NoneTiers_NotAttached()
         {
-            var hub = new TelemetryBuilder(Env(new ConsoleSinkOptions { Tiers = TelemetryTier.None })).AddConsole().Build();
+            var hub = new TelemetryBuilder(Env(new ConsoleSinkOptions
+            {
+                Tiers = TelemetryTier.None
+            }))
+                .AddConsole()
+                .Build();
             Assert.That(hub.Sink<ConsoleSink>(), Is.Null);
         }
 
         [Test]
         public void AddConsole_WithTiers_AttachedWithThoseTiers()
         {
-            var hub = new TelemetryBuilder(Env(new ConsoleSinkOptions { Tiers = TelemetryTier.Debug })).AddConsole().Build();
+            var hub = new TelemetryBuilder(Env(new ConsoleSinkOptions
+            {
+                Tiers = TelemetryTier.Debug
+            }))
+                .AddConsole()
+                .Build();
             Assert.That(hub.Sink<ConsoleSink>(), Is.Not.Null);
             hub.Track(TelemetryCategory.Analytics, "not_printed");
             LogAssert.NoUnexpectedReceived();

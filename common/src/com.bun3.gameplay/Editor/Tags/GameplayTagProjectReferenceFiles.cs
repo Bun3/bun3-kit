@@ -14,17 +14,24 @@ namespace Bun3.Gameplay.Editor.Tags
     {
         internal GameplayTagReferenceFileSet(
             IReadOnlyList<GameplayTagReferenceFile> files,
-            IReadOnlyList<string> errors)
+            IReadOnlyList<string> errors
+        )
         {
             Files = files ?? throw new ArgumentNullException(nameof(files));
             Errors = errors ?? throw new ArgumentNullException(nameof(errors));
         }
 
         /// <summary>Project-owned text files that were scanned successfully.</summary>
-        internal IReadOnlyList<GameplayTagReferenceFile> Files { get; }
+        internal IReadOnlyList<GameplayTagReferenceFile> Files
+        {
+            get;
+        }
 
         /// <summary>Diagnostics for directories missing from the evidence due to permissions or locks.</summary>
-        internal IReadOnlyList<string> Errors { get; }
+        internal IReadOnlyList<string> Errors
+        {
+            get;
+        }
     }
 
     internal static class GameplayTagProjectReferenceFiles
@@ -32,11 +39,27 @@ namespace Bun3.Gameplay.Editor.Tags
         private static readonly HashSet<string> TextExtensions = new HashSet<string>(
             new[]
             {
-                ".anim", ".asmdef", ".asmref", ".asset", ".compute", ".controller",
-                ".cs", ".json", ".overrideController", ".playable", ".prefab", ".shader",
-                ".txt", ".unity", ".uss", ".uxml", ".yaml", ".yml"
+                ".anim",
+                ".asmdef",
+                ".asmref",
+                ".asset",
+                ".compute",
+                ".controller",
+                ".cs",
+                ".json",
+                ".overrideController",
+                ".playable",
+                ".prefab",
+                ".shader",
+                ".txt",
+                ".unity",
+                ".uss",
+                ".uxml",
+                ".yaml",
+                ".yml",
             },
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.OrdinalIgnoreCase
+        );
 
         internal static StringComparison PathComparison =>
             Application.platform == RuntimePlatform.WindowsEditor
@@ -76,10 +99,18 @@ namespace Bun3.Gameplay.Editor.Tags
             string projectRoot,
             IReadOnlyList<string> localPackagePaths,
             Func<string, string[]>? getFiles = null,
-            Func<string, string[]>? getDirectories = null)
+            Func<string, string[]>? getDirectories = null
+        )
         {
-            if (projectRoot is null) throw new ArgumentNullException(nameof(projectRoot));
-            if (localPackagePaths is null) throw new ArgumentNullException(nameof(localPackagePaths));
+            if (projectRoot is null)
+            {
+                throw new ArgumentNullException(nameof(projectRoot));
+            }
+
+            if (localPackagePaths is null)
+            {
+                throw new ArgumentNullException(nameof(localPackagePaths));
+            }
 
             var root = Path.GetFullPath(projectRoot);
             var roots = new List<string>
@@ -90,7 +121,10 @@ namespace Bun3.Gameplay.Editor.Tags
             for (var index = 0; index < localPackagePaths.Count; index++)
             {
                 var path = localPackagePaths[index];
-                if (!string.IsNullOrEmpty(path)) roots.Add(Path.GetFullPath(path));
+                if (!string.IsNullOrEmpty(path))
+                {
+                    roots.Add(Path.GetFullPath(path));
+                }
             }
 
             var comparer = PathComparer;
@@ -115,9 +149,13 @@ namespace Bun3.Gameplay.Editor.Tags
             List<GameplayTagReferenceFile> files,
             List<string> errors,
             Func<string, string[]> getFiles,
-            Func<string, string[]> getDirectories)
+            Func<string, string[]> getDirectories
+        )
         {
-            if (!Directory.Exists(directory)) return;
+            if (!Directory.Exists(directory))
+            {
+                return;
+            }
 
             var pending = new Stack<string>();
             pending.Push(directory);
@@ -139,13 +177,18 @@ namespace Bun3.Gameplay.Editor.Tags
 
                 foreach (var file in found)
                 {
-                    if (!TextExtensions.Contains(Path.GetExtension(file))) continue;
+                    if (!TextExtensions.Contains(Path.GetExtension(file)))
+                    {
+                        continue;
+                    }
 
                     var absolutePath = Path.GetFullPath(file);
-                    if (!seen.Add(absolutePath)) continue;
+                    if (!seen.Add(absolutePath))
+                    {
+                        continue;
+                    }
 
-                    files.Add(new GameplayTagReferenceFile(
-                        absolutePath, ToDisplayPath(absolutePath, projectRoot)));
+                    files.Add(new GameplayTagReferenceFile(absolutePath, ToDisplayPath(absolutePath, projectRoot)));
                 }
 
                 string[] children;
@@ -173,7 +216,11 @@ namespace Bun3.Gameplay.Editor.Tags
                     }
 
                     // Following symlinks/junctions could rescan the same tree forever.
-                    if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        continue;
+                    }
+
                     pending.Push(child);
                 }
             }
@@ -184,21 +231,18 @@ namespace Bun3.Gameplay.Editor.Tags
 
         // DirectoryNotFoundException and PathTooLongException derive from IOException, so this catches them too.
         private static bool IsInaccessible(Exception exception) =>
-            exception is UnauthorizedAccessException ||
-            exception is IOException ||
-            exception is SecurityException;
+            exception is UnauthorizedAccessException || exception is IOException || exception is SecurityException;
 
         private static string ToDisplayPath(string absolutePath, string projectRoot)
         {
-            var prefix = projectRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            var prefix =
+                projectRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                 + Path.DirectorySeparatorChar;
-            var relative = absolutePath.Length > prefix.Length &&
-                absolutePath.StartsWith(prefix, PathComparison)
+            var relative =
+                absolutePath.Length > prefix.Length && absolutePath.StartsWith(prefix, PathComparison)
                     ? absolutePath.Substring(prefix.Length)
                     : absolutePath;
-            return relative
-                .Replace(Path.DirectorySeparatorChar, '/')
-                .Replace(Path.AltDirectorySeparatorChar, '/');
+            return relative.Replace(Path.DirectorySeparatorChar, '/').Replace(Path.AltDirectorySeparatorChar, '/');
         }
     }
 }

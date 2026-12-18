@@ -12,19 +12,35 @@ namespace Bun3.Gameplay.TagSource.Tasks
     {
         /// <summary>Evaluated Compile items.</summary>
         [Required]
-        public ITaskItem[] Sources { get; set; } = Array.Empty<ITaskItem>();
+        public ITaskItem[] Sources
+        {
+            get;
+            set;
+        } = Array.Empty<ITaskItem>();
 
         /// <summary>Evaluated ReferencePath items.</summary>
         [Required]
-        public ITaskItem[] References { get; set; } = Array.Empty<ITaskItem>();
+        public ITaskItem[] References
+        {
+            get;
+            set;
+        } = Array.Empty<ITaskItem>();
 
         /// <summary>Path of the built target assembly.</summary>
         [Required]
-        public string TargetPath { get; set; } = string.Empty;
+        public string TargetPath
+        {
+            get;
+            set;
+        } = string.Empty;
 
         /// <summary>Output path of the source metadata JSON.</summary>
         [Required]
-        public string OutputPath { get; set; } = string.Empty;
+        public string OutputPath
+        {
+            get;
+            set;
+        } = string.Empty;
 
         /// <inheritdoc />
         public override bool Execute()
@@ -37,7 +53,11 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 var result = NativeTagMetadataExtractor.Extract(sourcePaths, referencePaths, assemblyName);
                 if (!result.Succeeded)
                 {
-                    foreach (var diagnostic in result.Diagnostics) Log.LogError(diagnostic);
+                    foreach (var diagnostic in result.Diagnostics)
+                    {
+                        Log.LogError(diagnostic);
+                    }
+
                     return false;
                 }
 
@@ -56,15 +76,20 @@ namespace Bun3.Gameplay.TagSource.Tasks
             var fullPath = Path.GetFullPath(destination);
             var directory = Path.GetDirectoryName(fullPath)!;
             Directory.CreateDirectory(directory);
-            var temporary = Path.Combine(directory, "." + Path.GetFileName(fullPath) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+            var temporary = Path.Combine(
+                directory,
+                "." + Path.GetFileName(fullPath) + "." + Guid.NewGuid().ToString("N") + ".tmp"
+            );
             try
             {
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 {
-                    writer.Write(contents);
-                    writer.Flush();
-                    stream.Flush(true);
+                    using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                    {
+                        writer.Write(contents);
+                        writer.Flush();
+                        stream.Flush(true);
+                    }
                 }
 
                 using (var staged = new FileStream(temporary, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -72,12 +97,21 @@ namespace Bun3.Gameplay.TagSource.Tasks
                     NativeTagMetadataValidator.Validate(staged);
                 }
 
-                if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
-                else File.Move(temporary, fullPath);
+                if (File.Exists(fullPath))
+                {
+                    File.Replace(temporary, fullPath, null);
+                }
+                else
+                {
+                    File.Move(temporary, fullPath);
+                }
             }
             finally
             {
-                if (File.Exists(temporary)) File.Delete(temporary);
+                if (File.Exists(temporary))
+                {
+                    File.Delete(temporary);
+                }
             }
         }
     }

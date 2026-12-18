@@ -46,10 +46,8 @@ namespace Bun3.Unity.UI.Popups
         }
 
         /// <summary>Entry point for <see cref="PopupQueue"/> only — opens directly, bypassing duplicate policy.</summary>
-        internal UniTask<Popup> OpenQueuedAsync(PopupKey key, int layer, IQueuedPopupArg arg)
-            => arg == null
-                ? OpenAsync(key, layer, (byte)0, ArgMode.None)
-                : OpenAsync(key, layer, arg, ArgMode.Queued);
+        internal UniTask<Popup> OpenQueuedAsync(PopupKey key, int layer, IQueuedPopupArg arg) =>
+            arg == null ? OpenAsync(key, layer, (byte)0, ArgMode.None) : OpenAsync(key, layer, arg, ArgMode.Queued);
 
         private void EnqueueCore(PopupKey key, int layer, IQueuedPopupArg arg)
         {
@@ -60,7 +58,9 @@ namespace Bun3.Unity.UI.Popups
         private void TryDrainQueue()
         {
             if (_stack.Count > 0 || _loading.Count > 0 || _queue.Count == 0)
+            {
                 return;
+            }
 
             var next = _queue.Dequeue();
             OpenQueuedAsync(next.Key, next.Layer, next.Arg).Forget();

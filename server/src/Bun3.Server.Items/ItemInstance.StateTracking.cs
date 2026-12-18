@@ -26,7 +26,10 @@ namespace Bun3.Server.Items
         {
             try
             {
-                if (_owner == null) DetachStateTracking(null);
+                if (_owner == null)
+                {
+                    DetachStateTracking(null);
+                }
             }
             finally
             {
@@ -41,7 +44,8 @@ namespace Bun3.Server.Items
             if (_stateBinding != null || _state is ITrackedState)
             {
                 throw new InvalidOperationException(
-                    "Generated state and BeginStateChange cannot be mixed on one item instance. Edit generated properties directly.");
+                    "Generated state and BeginStateChange cannot be mixed on one item instance. Edit generated properties directly."
+                );
             }
         }
 
@@ -51,10 +55,14 @@ namespace Bun3.Server.Items
             if (root != null && _stateScopeUsed)
             {
                 throw new InvalidOperationException(
-                    "An item instance that has used BeginStateChange cannot accept generated state. Load a new instance instead.");
+                    "An item instance that has used BeginStateChange cannot accept generated state. Load a new instance instead."
+                );
             }
 
-            if ((_state is ITrackedState || root != null) && ReferenceEquals(_state, value)) return;
+            if ((_state is ITrackedState || root != null) && ReferenceEquals(_state, value))
+            {
+                return;
+            }
 
             var owner = _owner ?? StateTransactionOwner;
             if (owner != null && (_stateBinding != null || root != null))
@@ -75,12 +83,14 @@ namespace Bun3.Server.Items
             MarkChangedInternal();
         }
 
-        StateJournal? IStateOwner.BeforeChange() =>
-            (_owner ?? StateTransactionOwner)?.PrepareStateChange(this);
+        StateJournal? IStateOwner.BeforeChange() => (_owner ?? StateTransactionOwner)?.PrepareStateChange(this);
 
         void IStateOwner.OnChanged()
         {
-            if (_owner != null) MarkChangedInternal();
+            if (_owner != null)
+            {
+                MarkChangedInternal();
+            }
         }
 
         void IStateValueTarget<TState>.RestoreValue(int slot, TState value) => _state = value;

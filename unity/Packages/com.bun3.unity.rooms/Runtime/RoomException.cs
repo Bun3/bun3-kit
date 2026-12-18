@@ -22,9 +22,13 @@ namespace Bun3.Unity.Rooms
     public sealed class RoomException : Exception
     {
         /// <summary>Creates the exception; the message is the failure name.</summary>
-        public RoomException(RoomFailure failure) : base(failure.ToString()) => Failure = failure;
+        public RoomException(RoomFailure failure)
+            : base(failure.ToString()) => Failure = failure;
 
         /// <summary>What went wrong.</summary>
-        public RoomFailure Failure { get; }
+        public RoomFailure Failure
+        {
+            get;
+        }
     }
 }

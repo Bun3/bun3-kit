@@ -21,7 +21,11 @@ namespace Bun3.Unity.Inspector.Editor
             {
                 if (!IsSupported(property))
                 {
-                    EditorGUI.HelpBox(position, "SortingLayer requires an int ID or string name field.", MessageType.Error);
+                    EditorGUI.HelpBox(
+                        position,
+                        "SortingLayer requires an int ID or string name field.",
+                        MessageType.Error
+                    );
                     return;
                 }
 
@@ -29,9 +33,11 @@ namespace Bun3.Unity.Inspector.Editor
                 var selected = -1;
                 for (var i = 0; i < layers.Length; i++)
                 {
-                    if (property.propertyType == SerializedPropertyType.Integer
-                        ? property.intValue == layers[i].id
-                        : property.stringValue == layers[i].name)
+                    if (
+                        property.propertyType == SerializedPropertyType.Integer
+                            ? property.intValue == layers[i].id
+                            : property.stringValue == layers[i].name
+                    )
                     {
                         selected = i;
                         break;
@@ -43,28 +49,41 @@ namespace Bun3.Unity.Inspector.Editor
                 var options = new GUIContent[layers.Length + offset];
                 if (missing)
                 {
-                    var value = property.propertyType == SerializedPropertyType.Integer
-                        ? property.intValue.ToString()
-                        : "\"" + property.stringValue + "\"";
+                    var value =
+                        property.propertyType == SerializedPropertyType.Integer
+                            ? property.intValue.ToString()
+                            : "\"" + property.stringValue + "\"";
                     options[0] = new GUIContent("Missing: " + value);
                     selected = 0;
                 }
+
                 for (var i = 0; i < layers.Length; i++)
+                {
                     options[i + offset] = new GUIContent(layers[i].name, "ID: " + layers[i].id);
+                }
 
                 var previousMixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
                 try
                 {
                     EditorGUI.BeginChangeCheck();
-                    var choice = EditorGUI.Popup(position, label, property.hasMultipleDifferentValues ? -1 : selected, options);
+                    var choice = EditorGUI.Popup(
+                        position,
+                        label,
+                        property.hasMultipleDifferentValues ? -1 : selected,
+                        options
+                    );
                     if (EditorGUI.EndChangeCheck() && choice >= offset && choice < options.Length)
                     {
                         var layer = layers[choice - offset];
                         if (property.propertyType == SerializedPropertyType.Integer)
+                        {
                             property.intValue = layer.id;
+                        }
                         else
+                        {
                             property.stringValue = layer.name;
+                        }
                     }
                 }
                 finally
@@ -81,14 +100,19 @@ namespace Bun3.Unity.Inspector.Editor
             return new IMGUIContainer(() =>
             {
                 if (field.serializedObject.targetObject == null)
+                {
                     return;
+                }
+
                 field.serializedObject.UpdateIfRequiredOrScript();
                 var label = new GUIContent(field.displayName, field.tooltip);
                 var position = EditorGUILayout.GetControlRect(true, GetPropertyHeight(field, label));
                 EditorGUI.BeginChangeCheck();
                 OnGUI(position, field, label);
                 if (EditorGUI.EndChangeCheck())
+                {
                     field.serializedObject.ApplyModifiedProperties();
+                }
             });
         }
 

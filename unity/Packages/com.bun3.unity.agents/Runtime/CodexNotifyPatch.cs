@@ -11,13 +11,15 @@ namespace Bun3.Unity.Agents
     /// </summary>
     public static class CodexNotifyPatch
     {
-        private static readonly Regex NotifyLine =
-            new(@"^\s*notify\s*=\s*\[(?<items>[^\]]*)\]\s*$", RegexOptions.Multiline);
+        private static readonly Regex NotifyLine = new(
+            @"^\s*notify\s*=\s*\[(?<items>[^\]]*)\]\s*$",
+            RegexOptions.Multiline
+        );
 
         public sealed class Result
         {
-            public string Toml;               // updated file content
-            public string[] PreviousCommand;  // non-null when a foreign notify was replaced
+            public string Toml; // updated file content
+            public string[] PreviousCommand; // non-null when a foreign notify was replaced
         }
 
         /// <summary>Installs our notify command. Null result = already installed.</summary>
@@ -26,7 +28,9 @@ namespace Bun3.Unity.Agents
             toml ??= "";
             var match = NotifyLine.Match(toml);
             if (match.Success && match.Value.Contains(marker))
+            {
                 return null;
+            }
 
             var line = "notify = [" + ourCommandLine + "]";
             if (match.Success)
@@ -52,16 +56,24 @@ namespace Bun3.Unity.Agents
         public static string Remove(string toml, string marker, string[] previousCommand)
         {
             if (string.IsNullOrEmpty(toml))
+            {
                 return null;
+            }
+
             var match = NotifyLine.Match(toml);
             if (!match.Success || !match.Value.Contains(marker))
+            {
                 return null;
+            }
 
             if (previousCommand is { Length: > 0 })
             {
                 var items = new List<string>();
                 foreach (var item in previousCommand)
+                {
                     items.Add("\"" + item.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
+                }
+
                 var restored = "notify = [" + string.Join(", ", items) + "]";
                 return toml.Remove(match.Index, match.Length).Insert(match.Index, restored);
             }
@@ -73,7 +85,10 @@ namespace Bun3.Unity.Agents
         {
             var result = new List<string>();
             foreach (Match m in Regex.Matches(items, "\"((?:[^\"\\\\]|\\\\.)*)\""))
+            {
                 result.Add(Regex.Unescape(m.Groups[1].Value));
+            }
+
             return result.ToArray();
         }
     }

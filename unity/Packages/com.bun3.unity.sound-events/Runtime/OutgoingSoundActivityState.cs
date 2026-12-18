@@ -31,19 +31,35 @@ namespace Bun3.Unity.SoundEvents
         public void ClearPendingActivation() => _pendingActivation = false;
 
         /// <summary>Builds the next ordered report when a heartbeat, stop, or short activation is due.</summary>
-        public bool TryBuildReport(double now, double reportInterval, bool active, bool hadActivation,
-            out OutgoingSoundActivityReport report)
+        public bool TryBuildReport(
+            double now,
+            double reportInterval,
+            bool active,
+            bool hadActivation,
+            out OutgoingSoundActivityReport report
+        )
         {
             if (double.IsNaN(now) || double.IsInfinity(now) || now < 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(now));
+            }
+
             if (double.IsNaN(reportInterval) || double.IsInfinity(reportInterval) || reportInterval <= 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(reportInterval));
-            if (hadActivation) _pendingActivation = true;
+            }
+
+            if (hadActivation)
+            {
+                _pendingActivation = true;
+            }
+
             if (!IsReportDue(now, active) || _sequence == ulong.MaxValue)
             {
                 report = default;
                 return false;
             }
+
             report = new OutgoingSoundActivityReport(_sessionId, ++_sequence, active, _pendingActivation);
             _reportedActive = active;
             _pendingActivation = false;
@@ -54,7 +70,11 @@ namespace Bun3.Unity.SoundEvents
         private bool IsReportDue(double now, bool active)
         {
             bool stoppedSinceLastReport = _reportedActive && !active;
-            if (!stoppedSinceLastReport && now < _nextReport) return false;
+            if (!stoppedSinceLastReport && now < _nextReport)
+            {
+                return false;
+            }
+
             return active || _pendingActivation || _reportedActive;
         }
     }
@@ -72,15 +92,27 @@ namespace Bun3.Unity.SoundEvents
         }
 
         /// <summary>Gets the associated sound session identity.</summary>
-        public ulong SessionId { get; }
+        public ulong SessionId
+        {
+            get;
+        }
 
         /// <summary>Gets the strictly increasing session-local report sequence.</summary>
-        public ulong Sequence { get; }
+        public ulong Sequence
+        {
+            get;
+        }
 
         /// <summary>Gets whether activity remains sustained at report time.</summary>
-        public bool Active { get; }
+        public bool Active
+        {
+            get;
+        }
 
         /// <summary>Gets whether activity occurred since the previous report.</summary>
-        public bool HadActivation { get; }
+        public bool HadActivation
+        {
+            get;
+        }
     }
 }

@@ -35,16 +35,22 @@ namespace Bun3.Unity.Core.UnifiedToggle
 
         public static void ShowAuthorGroupCleared(string toggleName, string groupName)
         {
-            Show(TitleInvalidAuthorGroup,
-                $"'{toggleName}'._authorGroup='{groupName}' is not an ancestor Transform and will be cleared." +
-                Separator + HierarchyRule);
+            Show(
+                TitleInvalidAuthorGroup,
+                $"'{toggleName}'._authorGroup='{groupName}' is not an ancestor Transform and will be cleared."
+                    + Separator
+                    + HierarchyRule
+            );
         }
 
         public static void ShowAuthorGroupAssignmentRefused(string toggleName, string groupName)
         {
-            Show(TitleInvalidAuthorGroup,
-                $"Refused to set _authorGroup='{groupName}': not an ancestor Transform of '{toggleName}'." +
-                Separator + HierarchyRule);
+            Show(
+                TitleInvalidAuthorGroup,
+                $"Refused to set _authorGroup='{groupName}': not an ancestor Transform of '{toggleName}'."
+                    + Separator
+                    + HierarchyRule
+            );
         }
 
         public static void ShowAuthorGroupHierarchyHint()
@@ -54,31 +60,38 @@ namespace Bun3.Unity.Core.UnifiedToggle
 
         public static void ShowToggleRegistrationRefused(string groupName, string toggleName)
         {
-            Show(TitleInvalidToggleRegistration,
-                $"'{groupName}' refused to register '{toggleName}': toggle Transform is not a descendant." +
-                Separator + HierarchyRule);
+            Show(
+                TitleInvalidToggleRegistration,
+                $"'{groupName}' refused to register '{toggleName}': toggle Transform is not a descendant."
+                    + Separator
+                    + HierarchyRule
+            );
         }
 
         public static void ShowTogglePruned(string groupName, string toggleName)
         {
-            Show(TitleToggleDropped,
-                $"'{groupName}' dropped '{toggleName}' from _toggles: not a descendant Transform." +
-                Separator + HierarchyRule);
+            Show(
+                TitleToggleDropped,
+                $"'{groupName}' dropped '{toggleName}' from _toggles: not a descendant Transform."
+                    + Separator
+                    + HierarchyRule
+            );
         }
 
         public static void ShowAuthorGroupRequired(string toggleName)
         {
-            Show(TitleAuthorGroupRequired,
-                $"'{toggleName}' has no Author Group assigned." +
-                Separator + AuthorGroupRequiredRule);
+            Show(
+                TitleAuthorGroupRequired,
+                $"'{toggleName}' has no Author Group assigned." + Separator + AuthorGroupRequiredRule
+            );
         }
     }
-
 
     [ExecuteAlways]
     public abstract class BaseUnifiedToggle : MonoBehaviour, IUnifiedToggle
     {
-        [SerializeField] protected UnifiedToggleGroup _authorGroup;
+        [SerializeField]
+        protected UnifiedToggleGroup _authorGroup;
 
         public const string PropertyNameAuthorGroup = nameof(_authorGroup);
 
@@ -87,7 +100,9 @@ namespace Bun3.Unity.Core.UnifiedToggle
         protected virtual void OnDestroy()
         {
             if (_authorGroup)
+            {
                 _authorGroup.EnsureValidToggles();
+            }
         }
 
         public abstract void SetOptionValues(string[] values);
@@ -95,13 +110,17 @@ namespace Bun3.Unity.Core.UnifiedToggle
         protected virtual void OnEnable()
         {
             if (_authorGroup)
+            {
                 _authorGroup.Register(this);
+            }
         }
 
         protected virtual void OnDisable()
         {
             if (_authorGroup)
+            {
                 _authorGroup.Unregister(this);
+            }
         }
 
         // Constrains the cascade graph to a subgraph of the Transform tree so cycles are
@@ -110,15 +129,30 @@ namespace Bun3.Unity.Core.UnifiedToggle
         // would blur cascade direction.
         public static bool IsStrictAncestor(Transform candidate, Transform target)
         {
-            if (candidate == null || target == null) return false;
-            if (candidate == target) return false;
+            if (candidate == null || target == null)
+            {
+                return false;
+            }
+
+            if (candidate == target)
+            {
+                return false;
+            }
+
             return target.IsChildOf(candidate);
         }
 
         protected void ValidateAuthorGroupHierarchy()
         {
-            if (_authorGroup == null) return;
-            if (IsStrictAncestor(_authorGroup.transform, transform)) return;
+            if (_authorGroup == null)
+            {
+                return;
+            }
+
+            if (IsStrictAncestor(_authorGroup.transform, transform))
+            {
+                return;
+            }
 
             UnifiedToggleDialog.ShowAuthorGroupCleared(name, _authorGroup.name);
             _authorGroup = null;
@@ -126,20 +160,27 @@ namespace Bun3.Unity.Core.UnifiedToggle
     }
 
     [DisallowMultipleComponent]
-    public abstract class BaseUnifiedToggle<TComponent> : BaseUnifiedToggle where TComponent : Component
+    public abstract class BaseUnifiedToggle<TComponent> : BaseUnifiedToggle
+        where TComponent : Component
     {
-        public abstract TComponent Component { get; }
+        public abstract TComponent Component
+        {
+            get;
+        }
 
-        [SerializeReference, SubclassSelector] protected List<IUnifiedOption<TComponent>> _options = new();
-        
+        [SerializeReference, SubclassSelector]
+        protected List<IUnifiedOption<TComponent>> _options = new();
+
         public const string PropertyNameOptions = nameof(_options);
-        
+
         public IReadOnlyList<IUnifiedOption<TComponent>> Options => _options;
 
         // Hook for derived toggles to fill their serialized component reference;
         // the derived class owns the field, so it performs the GetComponent call.
         // No override needed when Component => this (e.g. UnifiedToggleGameObject).
-        protected virtual void EnsureComponent() { }
+        protected virtual void EnsureComponent()
+        {
+        }
 
         protected virtual void Reset()
         {
@@ -164,12 +205,23 @@ namespace Bun3.Unity.Core.UnifiedToggle
         public sealed override void SetValue(string value)
         {
             // Standalone toggles are not supported — cascade must originate from a group.
-            if (_authorGroup == null) return;
-            if (_options.Count == 0) return;
+            if (_authorGroup == null)
+            {
+                return;
+            }
+
+            if (_options.Count == 0)
+            {
+                return;
+            }
 
             foreach (var option in _options)
             {
-                if (option == null) continue;
+                if (option == null)
+                {
+                    continue;
+                }
+
                 option.SetValue(Component, value);
             }
         }

@@ -10,13 +10,22 @@ namespace Bun3.Gameplay.Attributes
     public readonly struct Operand : IEquatable<Operand>
     {
         /// <summary>Shape discriminator.</summary>
-        public OperandKind Kind { get; }
+        public OperandKind Kind
+        {
+            get;
+        }
 
         /// <summary>Constant value, or the coefficient of an attribute reference.</summary>
-        public BigNum Value { get; }
+        public BigNum Value
+        {
+            get;
+        }
 
         /// <summary>Referenced attribute id; 0 for constants.</summary>
-        public ushort AttributeId { get; }
+        public ushort AttributeId
+        {
+            get;
+        }
 
         private Operand(OperandKind kind, BigNum value, ushort attributeId)
         {

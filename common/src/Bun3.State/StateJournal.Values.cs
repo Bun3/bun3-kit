@@ -64,9 +64,20 @@ namespace Bun3.State
                     Value = value;
                 }
 
-                internal IStateValueTarget<T> Target { get; }
-                internal int Slot { get; }
-                internal T Value { get; }
+                internal IStateValueTarget<T> Target
+                {
+                    get;
+                }
+
+                internal int Slot
+                {
+                    get;
+                }
+
+                internal T Value
+                {
+                    get;
+                }
             }
         }
     }

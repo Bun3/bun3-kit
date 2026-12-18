@@ -15,15 +15,50 @@ namespace Bun3.Server.Rpc
         where TResponse : class, IMessage<TResponse>, new()
         where TUpdate : class, IMessage<TUpdate>, new()
     {
-        internal OneofMap RequestMap { get; }
-        internal OneofMap ResponseMap { get; }
-        internal OneofMap UpdateMap { get; }
-        internal FieldDescriptor RequestIdOfRequest { get; }
-        internal FieldDescriptor RequestIdOfResponse { get; }
-        internal FieldDescriptor StatusOfResponse { get; }
-        internal MessageParser<TRequest> RequestParser { get; } = new MessageParser<TRequest>(() => new TRequest());
-        internal MessageParser<TResponse> ResponseParser { get; } = new MessageParser<TResponse>(() => new TResponse());
-        internal MessageParser<TUpdate> UpdateParser { get; } = new MessageParser<TUpdate>(() => new TUpdate());
+        internal OneofMap RequestMap
+        {
+            get;
+        }
+
+        internal OneofMap ResponseMap
+        {
+            get;
+        }
+
+        internal OneofMap UpdateMap
+        {
+            get;
+        }
+
+        internal FieldDescriptor RequestIdOfRequest
+        {
+            get;
+        }
+
+        internal FieldDescriptor RequestIdOfResponse
+        {
+            get;
+        }
+
+        internal FieldDescriptor StatusOfResponse
+        {
+            get;
+        }
+
+        internal MessageParser<TRequest> RequestParser
+        {
+            get;
+        } = new MessageParser<TRequest>(() => new TRequest());
+
+        internal MessageParser<TResponse> ResponseParser
+        {
+            get;
+        } = new MessageParser<TResponse>(() => new TResponse());
+
+        internal MessageParser<TUpdate> UpdateParser
+        {
+            get;
+        } = new MessageParser<TUpdate>(() => new TUpdate());
 
         private RpcSchema(
             OneofMap requestMap,
@@ -31,7 +66,8 @@ namespace Bun3.Server.Rpc
             OneofMap updateMap,
             FieldDescriptor requestIdOfRequest,
             FieldDescriptor requestIdOfResponse,
-            FieldDescriptor statusOfResponse)
+            FieldDescriptor statusOfResponse
+        )
         {
             RequestMap = requestMap;
             ResponseMap = responseMap;
@@ -65,23 +101,41 @@ namespace Bun3.Server.Rpc
             }
 
             return new RpcSchema<TRequest, TResponse, TUpdate>(
-                requestMap!, responseMap!, updateMap!, requestId!, responseRequestId!, status!);
+                requestMap!,
+                responseMap!,
+                updateMap!,
+                requestId!,
+                responseRequestId!,
+                status!
+            );
         }
 
         private static FieldDescriptor? RequireField(
-            MessageDescriptor message, string rootLabel, string fieldName, FieldType fieldType, List<string> errors)
+            MessageDescriptor message,
+            string rootLabel,
+            string fieldName,
+            FieldType fieldType,
+            List<string> errors
+        )
         {
             var field = message.FindFieldByName(fieldName);
             if (field == null || field.FieldType != fieldType || field.IsRepeated || field.ContainingOneof != null)
             {
-                errors.Add($"{rootLabel}({message.Name}): requires a singular (non-repeated, outside oneof) {fieldType} field {fieldName}");
+                errors.Add(
+                    $"{rootLabel}({message.Name}): requires a singular (non-repeated, outside oneof) {fieldType} field {fieldName}"
+                );
                 return null;
             }
 
             return field;
         }
 
-        private static void AddDuplicatePayloadErrors(OneofMap? map, string rootLabel, string messageName, List<string> errors)
+        private static void AddDuplicatePayloadErrors(
+            OneofMap? map,
+            string rootLabel,
+            string messageName,
+            List<string> errors
+        )
         {
             if (map == null)
             {
@@ -91,12 +145,15 @@ namespace Bun3.Server.Rpc
             foreach (var group in map.DuplicatePayloadTypeGroups())
             {
                 var caseNames = string.Join(", ", group.Select(c => c.Name));
-                errors.Add($"{rootLabel}({messageName}): cases {caseNames} share payload type {group.Key.Name} — type-based dispatch impossible");
+                errors.Add(
+                    $"{rootLabel}({messageName}): cases {caseNames} share payload type {group.Key.Name} — type-based dispatch impossible"
+                );
             }
         }
 
         /// <summary>Fully validates the registration table against the schema. Throws with the full list of violations.</summary>
-        public void Validate<TSession>(RpcConfig<TSession> config) where TSession : Session
+        public void Validate<TSession>(RpcConfig<TSession> config)
+            where TSession : Session
         {
             var errors = new List<string>();
 
@@ -122,14 +179,16 @@ namespace Bun3.Server.Rpc
                 if (responseCase == null || responseCase.Name != requestCase.Name)
                 {
                     errors.Add(
-                        $"Response case mismatch: {requestCase.Name}(#{requestCase.FieldNumber}) — " +
-                        "Response.body requires a case with the same name and number");
+                        $"Response case mismatch: {requestCase.Name}(#{requestCase.FieldNumber}) — "
+                            + "Response.body requires a case with the same name and number"
+                    );
                 }
                 else if (responseCase.PayloadType != registration.ResponseType)
                 {
                     errors.Add(
-                        $"Response type mismatch: {requestCase.Name} — registered {registration.ResponseType.Name}, " +
-                        $"schema {responseCase.PayloadType.Name}");
+                        $"Response type mismatch: {requestCase.Name} — registered {registration.ResponseType.Name}, "
+                            + $"schema {responseCase.PayloadType.Name}"
+                    );
                 }
             }
 

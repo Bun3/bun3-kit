@@ -14,16 +14,33 @@ public sealed class AttributeAggregationTests
 
     private sealed class FakeSource : IAttributeModifierSource
     {
-        public ulong Id { get; set; }
-        public int Stack { get; set; } = 1;
-        public bool Enabled { get; set; } = true;
+        public ulong Id
+        {
+            get;
+            set;
+        }
+
+        public int Stack
+        {
+            get;
+            set;
+        } = 1;
+
+        public bool Enabled
+        {
+            get;
+            set;
+        } = true;
     }
 
     private static AttributeSet CreateSet()
     {
         var builder = new AttributeRegistryBuilder();
         builder.Register(Attack, "Attack", min: Operand.Constant(0));
-        Span<ushort> ids = stackalloc ushort[] { Attack };
+        Span<ushort> ids = stackalloc ushort[]
+        {
+            Attack
+        };
         return new AttributeSet(builder.Build(), ids);
     }
 
@@ -32,11 +49,31 @@ public sealed class AttributeAggregationTests
     {
         var set = CreateSet();
         set.SetBase(Attack, 100);
-        var buff = new FakeSource { Id = 1 };
+        var buff = new FakeSource
+        {
+            Id = 1
+        };
         set.AttachModifier(buff, 0, Attack, AttributeModifierOp.Add, 20, scaleWithStack: false);
-        set.AttachModifier(buff, 1, Attack, AttributeModifierOp.Multiply, BigNum.FromParts(3, -1), scaleWithStack: false); // +30%
-        var other = new FakeSource { Id = 2 };
-        set.AttachModifier(other, 0, Attack, AttributeModifierOp.Multiply, BigNum.FromParts(2, -1), scaleWithStack: false); // +20%
+        set.AttachModifier(
+            buff,
+            1,
+            Attack,
+            AttributeModifierOp.Multiply,
+            BigNum.FromParts(3, -1),
+            scaleWithStack: false
+        ); // +30%
+        var other = new FakeSource
+        {
+            Id = 2
+        };
+        set.AttachModifier(
+            other,
+            0,
+            Attack,
+            AttributeModifierOp.Multiply,
+            BigNum.FromParts(2, -1),
+            scaleWithStack: false
+        ); // +20%
         set.RebuildDirty();
 
         // (100 + 20) × (1 + 0.3 + 0.2) = 180 — aggregation formula
@@ -46,27 +83,46 @@ public sealed class AttributeAggregationTests
     [Test]
     public void Modifiers_on_several_attributes_each_reach_their_own_attribute()
     {
-        const ushort hp = 1, armor = 3;
+        const ushort hp = 1,
+            armor = 3;
         var builder = new AttributeRegistryBuilder();
         builder.Register(hp, "Hp");
         builder.Register(armor, "Armor");
         builder.Register(Attack, "Attack");
-        Span<ushort> ids = stackalloc ushort[] { Attack, armor, hp };
+        Span<ushort> ids = stackalloc ushort[]
+        {
+            Attack,
+            armor,
+            hp
+        };
         var set = new AttributeSet(builder.Build(), ids);
         set.SetBase(hp, 100);
         set.SetBase(armor, 10);
         set.SetBase(Attack, 50);
 
-        var gear = new FakeSource { Id = 2 };
-        var buff = new FakeSource { Id = 1 };
+        var gear = new FakeSource
+        {
+            Id = 2
+        };
+        var buff = new FakeSource
+        {
+            Id = 1
+        };
         set.AttachModifier(gear, 0, Attack, AttributeModifierOp.Add, 5, scaleWithStack: false);
         set.AttachModifier(gear, 1, armor, AttributeModifierOp.Add, 7, scaleWithStack: false);
-        set.AttachModifier(buff, 0, Attack, AttributeModifierOp.Multiply, BigNum.FromParts(1, -1), scaleWithStack: false);
+        set.AttachModifier(
+            buff,
+            0,
+            Attack,
+            AttributeModifierOp.Multiply,
+            BigNum.FromParts(1, -1),
+            scaleWithStack: false
+        );
         set.RebuildDirty();
 
         Assert.That(set.GetCurrent(hp), Is.EqualTo((BigNum)100));
         Assert.That(set.GetCurrent(armor), Is.EqualTo((BigNum)17));
-        Assert.That(set.GetCurrent(Attack), Is.EqualTo(BigNum.FromParts(605, -1)));   // (50 + 5) × 1.1
+        Assert.That(set.GetCurrent(Attack), Is.EqualTo(BigNum.FromParts(605, -1))); // (50 + 5) × 1.1
 
         set.DetachModifiers(gear);
         set.RebuildDirty();
@@ -80,14 +136,24 @@ public sealed class AttributeAggregationTests
         var set = CreateSet();
         set.SetBase(Attack, 100);
         var before = set.GetCurrent(Attack);
-        var buff = new FakeSource { Id = 7 };
-        set.AttachModifier(buff, 0, Attack, AttributeModifierOp.Multiply, BigNum.FromParts(37, -2), scaleWithStack: false);
+        var buff = new FakeSource
+        {
+            Id = 7
+        };
+        set.AttachModifier(
+            buff,
+            0,
+            Attack,
+            AttributeModifierOp.Multiply,
+            BigNum.FromParts(37, -2),
+            scaleWithStack: false
+        );
         set.RebuildDirty();
         Assert.That(set.GetCurrent(Attack), Is.Not.EqualTo(before));
 
         set.DetachModifiers(buff);
         set.RebuildDirty();
-        Assert.That(set.GetCurrent(Attack), Is.EqualTo(before));   // no residue
+        Assert.That(set.GetCurrent(Attack), Is.EqualTo(before)); // no residue
     }
 
     [Test]
@@ -95,14 +161,24 @@ public sealed class AttributeAggregationTests
     {
         var set = CreateSet();
         set.SetBase(Attack, 100);
-        var early = new FakeSource { Id = 1 };
-        var late = new FakeSource { Id = 9 };
+        var early = new FakeSource
+        {
+            Id = 1
+        };
+        var late = new FakeSource
+        {
+            Id = 9
+        };
         set.AttachModifier(late, 0, Attack, AttributeModifierOp.Override, 55, scaleWithStack: false);
         set.AttachModifier(early, 0, Attack, AttributeModifierOp.Override, 77, scaleWithStack: false);
         set.RebuildDirty();
-        Assert.That(set.GetCurrent(Attack), Is.EqualTo((BigNum)55));   // highest id wins
+        Assert.That(set.GetCurrent(Attack), Is.EqualTo((BigNum)55)); // highest id wins
 
-        var stacked = new FakeSource { Id = 3, Stack = 4 };
+        var stacked = new FakeSource
+        {
+            Id = 3,
+            Stack = 4
+        };
         set.DetachModifiers(late);
         set.DetachModifiers(early);
         set.AttachModifier(stacked, 0, Attack, AttributeModifierOp.Add, 10, scaleWithStack: true);
@@ -126,7 +202,7 @@ public sealed class AttributeAggregationTests
             var count = random.Next(2, 12);
             for (var i = 0; i < count; i++)
             {
-                var op = (AttributeModifierOp)random.Next(0, 2);   // Add | Multiply
+                var op = (AttributeModifierOp)random.Next(0, 2); // Add | Multiply
                 var mantissa = (long)random.Next(1, 1_000_000_000) * (random.Next(2) == 0 ? 1 : -1);
                 entries.Add(((ulong)(i + 1), op, BigNum.FromParts(mantissa, random.Next(-6, 7))));
             }
@@ -138,14 +214,22 @@ public sealed class AttributeAggregationTests
                 foreach (var index in order)
                 {
                     var entry = entries[index];
-                    set.AttachModifier(new FakeSource { Id = entry.Id }, 0, Attack, entry.Op, entry.Magnitude, false);
+                    set.AttachModifier(new FakeSource
+                    {
+                        Id = entry.Id
+                    }, 0, Attack, entry.Op, entry.Magnitude, false);
                 }
+
                 set.RebuildDirty();
                 return set.GetCurrent(Attack);
             }
 
             var forward = new List<int>();
-            for (var i = 0; i < count; i++) forward.Add(i);
+            for (var i = 0; i < count; i++)
+            {
+                forward.Add(i);
+            }
+
             var shuffled = new List<int>(forward);
             for (var i = shuffled.Count - 1; i > 0; i--)
             {
@@ -153,8 +237,11 @@ public sealed class AttributeAggregationTests
                 (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);
             }
 
-            Assert.That(Aggregate(shuffled), Is.EqualTo(Aggregate(forward)),
-                $"round {round}: application order changed the result.");
+            Assert.That(
+                Aggregate(shuffled),
+                Is.EqualTo(Aggregate(forward)),
+                $"round {round}: application order changed the result."
+            );
         }
     }
 }

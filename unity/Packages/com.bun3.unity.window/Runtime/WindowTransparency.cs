@@ -32,7 +32,11 @@ namespace Bun3.Unity.Window
 #endif
 
         /// <summary>The mechanism actually active. <see cref="TransparencyMethod.None"/> until applied.</summary>
-        public static TransparencyMethod ActiveMethod { get; private set; }
+        public static TransparencyMethod ActiveMethod
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Raised once, after a successful <see cref="Apply"/>.</summary>
 #pragma warning disable 0067 // never raised where transparency cannot reach the OS
@@ -53,6 +57,7 @@ namespace Bun3.Unity.Window
             {
                 return ActiveMethod;
             }
+
             var hwnd = GameWindow.Handle;
             if (hwnd == IntPtr.Zero || camera == null)
             {
@@ -90,9 +95,18 @@ namespace Bun3.Unity.Window
         private static bool ApplyBorderlessDwmBase(IntPtr hwnd)
         {
             Win32Native.SetWindowLongPtr(
-                hwnd, Win32Native.GWL_STYLE, new IntPtr(Win32Native.WS_POPUP | Win32Native.WS_VISIBLE));
+                hwnd,
+                Win32Native.GWL_STYLE,
+                new IntPtr(Win32Native.WS_POPUP | Win32Native.WS_VISIBLE)
+            );
 
-            var margins = new Win32Native.Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            var margins = new Win32Native.Margins
+            {
+                Left = -1,
+                Right = -1,
+                Top = -1,
+                Bottom = -1,
+            };
             var hr = Win32Native.DwmExtendFrameIntoClientArea(hwnd, ref margins);
 
             // The style change must be committed even when DWM fails (color-key path
@@ -100,16 +114,24 @@ namespace Bun3.Unity.Window
             if (Win32Native.GetWindowRect(hwnd, out var rect))
             {
                 Win32Native.SetWindowPos(
-                    hwnd, IntPtr.Zero,
-                    rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
-                    Win32Native.SWP_FRAMECHANGED | Win32Native.SWP_SHOWWINDOW | Win32Native.SWP_NOZORDER);
+                    hwnd,
+                    IntPtr.Zero,
+                    rect.Left,
+                    rect.Top,
+                    rect.Right - rect.Left,
+                    rect.Bottom - rect.Top,
+                    Win32Native.SWP_FRAMECHANGED | Win32Native.SWP_SHOWWINDOW | Win32Native.SWP_NOZORDER
+                );
             }
 
             if (hr != 0)
             {
-                Debug.LogWarning($"WindowTransparency | DwmExtendFrameIntoClientArea failed (hr=0x{hr:X8}), falling back to color key.");
+                Debug.LogWarning(
+                    $"WindowTransparency | DwmExtendFrameIntoClientArea failed (hr=0x{hr:X8}), falling back to color key."
+                );
                 return false;
             }
+
             return true;
         }
 
@@ -117,7 +139,10 @@ namespace Bun3.Unity.Window
         {
             var exStyle = (long)Win32Native.GetWindowLongPtr(hwnd, Win32Native.GWL_EXSTYLE);
             Win32Native.SetWindowLongPtr(
-                hwnd, Win32Native.GWL_EXSTYLE, new IntPtr(exStyle | Win32Native.WS_EX_LAYERED));
+                hwnd,
+                Win32Native.GWL_EXSTYLE,
+                new IntPtr(exStyle | Win32Native.WS_EX_LAYERED)
+            );
             Win32Native.SetLayeredWindowAttributes(hwnd, ToColorRef(colorKey), 255, Win32Native.LWA_COLORKEY);
         }
 

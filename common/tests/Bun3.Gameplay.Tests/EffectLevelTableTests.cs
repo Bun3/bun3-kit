@@ -14,11 +14,19 @@ public sealed class EffectLevelTableTests
     {
         var def = EffectTestKit.MinimalDuration(name, ticks: 100);
         def.MaxLevel = 5;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x*x", Tail = tail, ExtrapolateIncrement = increment },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Formula = "x*x",
+                    Tail = tail,
+                    ExtrapolateIncrement = increment,
+                },
+            }
+        );
         return def;
     }
 
@@ -72,11 +80,15 @@ public sealed class EffectLevelTableTests
         kit.AddEffect(target);
 
         var source = EffectTestKit.MinimalInstant("source");
-        source.Chains.Add(new ChainEdgeDef
-        {
-            Trigger = ChainTrigger.OnApplication, EffectName = "target",
-            LevelRule = ChainLevelRule.Fixed, FixedLevel = 6,
-        });
+        source.Chains.Add(
+            new ChainEdgeDef
+            {
+                Trigger = ChainTrigger.OnApplication,
+                EffectName = "target",
+                LevelRule = ChainLevelRule.Fixed,
+                FixedLevel = 6,
+            }
+        );
         kit.AddEffect(source);
 
         Assert.Throws<InvalidOperationException>(() => kit.BuildPipeline());
@@ -90,11 +102,15 @@ public sealed class EffectLevelTableTests
         kit.AddEffect(target);
 
         var source = EffectTestKit.MinimalInstant("source");
-        source.Chains.Add(new ChainEdgeDef
-        {
-            Trigger = ChainTrigger.OnApplication, EffectName = "target",
-            LevelRule = ChainLevelRule.Fixed, FixedLevel = 5,
-        });
+        source.Chains.Add(
+            new ChainEdgeDef
+            {
+                Trigger = ChainTrigger.OnApplication,
+                EffectName = "target",
+                LevelRule = ChainLevelRule.Fixed,
+                FixedLevel = 5,
+            }
+        );
         kit.AddEffect(source);
 
         Assert.DoesNotThrow(() => kit.BuildPipeline());
@@ -105,11 +121,21 @@ public sealed class EffectLevelTableTests
     {
         var def = EffectTestKit.MinimalInstant("bad");
         def.MaxLevel = 3;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { PerLevelValues = new System.Collections.Generic.List<BigNum> { 1, 2 } },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    PerLevelValues = new System.Collections.Generic.List<BigNum>
+                    {
+                        1,
+                        2
+                    },
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -119,11 +145,17 @@ public sealed class EffectLevelTableTests
     public void Level_table_without_max_level_declared_fails_build()
     {
         var def = EffectTestKit.MinimalInstant("bad");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x" },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Formula = "x"
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -134,17 +166,24 @@ public sealed class EffectLevelTableTests
     {
         var def = EffectTestKit.MinimalInstant("bad");
         def.MaxLevel = 5;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef
+        def.Modifiers.Add(
+            new ModifierDef
             {
-                CurveKeys = new System.Collections.Generic.List<LevelKeyDef>
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
                 {
-                    new LevelKeyDef { Level = 2, Value = 10 },
+                    CurveKeys = new System.Collections.Generic.List<LevelKeyDef>
+                    {
+                        new LevelKeyDef
+                        {
+                            Level = 2,
+                            Value = 10
+                        },
+                    },
                 },
-            },
-        });
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -155,18 +194,29 @@ public sealed class EffectLevelTableTests
     {
         var def = EffectTestKit.MinimalDuration("curve", ticks: 100);
         def.MaxLevel = 5;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef
+        def.Modifiers.Add(
+            new ModifierDef
             {
-                CurveKeys = new System.Collections.Generic.List<LevelKeyDef>
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
                 {
-                    new LevelKeyDef { Level = 1, Value = 10 },
-                    new LevelKeyDef { Level = 5, Value = 50 },
+                    CurveKeys = new System.Collections.Generic.List<LevelKeyDef>
+                    {
+                        new LevelKeyDef
+                        {
+                            Level = 1,
+                            Value = 10
+                        },
+                        new LevelKeyDef
+                        {
+                            Level = 5,
+                            Value = 50
+                        },
+                    },
                 },
-            },
-        });
+            }
+        );
 
         var kit = EffectTestKit.Create();
         kit.AddEffect(def);

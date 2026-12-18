@@ -11,7 +11,10 @@ namespace Bun3.Unity.Audio.Tests
         private static SoundDef LoopDef()
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { AudioClip.Create("ts", 4410, 1, 44100, false) };
+            def.Clips = new[]
+            {
+                AudioClip.Create("ts", 4410, 1, 44100, false)
+            };
             def.Loop = true;
             def.Pitch = new FloatRange(1f, 1f);
             return def;
@@ -23,7 +26,7 @@ namespace Bun3.Unity.Audio.Tests
             using var sys = new SoundSystem(new SoundSystemConfig
             {
                 SfxVoices = 2,
-                PitchWithTimescale = true,
+                PitchWithTimescale = true
             });
             var h = sys.Play(LoopDef());
             try
@@ -39,13 +42,18 @@ namespace Bun3.Unity.Audio.Tests
             {
                 Time.timeScale = 1f;
             }
+
             yield break;
         }
 
         [UnityTest]
         public IEnumerator SetPitch_UnderTimescale_Composes()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2, PitchWithTimescale = true });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2,
+                PitchWithTimescale = true
+            });
             var h = sys.Play(LoopDef());
             try
             {
@@ -57,14 +65,21 @@ namespace Bun3.Unity.Audio.Tests
                 sys.Tick(0.02f);
                 Assert.That(sys.SourcePitchForTest(0), Is.EqualTo(2f).Within(0.001f));
             }
-            finally { Time.timeScale = 1f; }
+            finally
+            {
+                Time.timeScale = 1f;
+            }
+
             yield break;
         }
 
         [UnityTest]
         public IEnumerator FlagOff_PitchUntouched()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.Play(LoopDef());
             try
             {
@@ -76,13 +91,18 @@ namespace Bun3.Unity.Audio.Tests
             {
                 Time.timeScale = 1f;
             }
+
             yield break;
         }
 
         [UnityTest]
         public IEnumerator TimescaleChange_UpdatesPlaybackRate()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2, PitchWithTimescale = true });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2,
+                PitchWithTimescale = true
+            });
             sys.Play(LoopDef());
             try
             {
@@ -90,7 +110,11 @@ namespace Bun3.Unity.Audio.Tests
                 sys.Tick(0.02f);
                 Assert.That(sys.Table.Slots[0].PlaybackRate, Is.EqualTo(0.5f).Within(0.001f));
             }
-            finally { Time.timeScale = 1f; }
+            finally
+            {
+                Time.timeScale = 1f;
+            }
+
             yield break;
         }
     }

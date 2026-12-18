@@ -7,6 +7,7 @@ namespace Bun3.State
     public sealed partial class StateBinding
     {
         private readonly GraphValidation _validation = new GraphValidation();
+
         /// <summary>Creates a binding for one item owner.</summary>
         /// <param name="owner">The owner that prepares and observes state changes.</param>
         public StateBinding(IStateOwner owner)
@@ -14,10 +15,17 @@ namespace Bun3.State
             Owner = owner ?? throw new ArgumentNullException(nameof(owner));
         }
 
-        internal IStateOwner Owner { get; }
+        internal IStateOwner Owner
+        {
+            get;
+        }
 
         /// <summary>Gets the state currently attached as this binding's root.</summary>
-        public ITrackedState? Root { get; private set; }
+        public ITrackedState? Root
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Attaches a state root to this item.</summary>
         /// <param name="root">The state root to attach.</param>

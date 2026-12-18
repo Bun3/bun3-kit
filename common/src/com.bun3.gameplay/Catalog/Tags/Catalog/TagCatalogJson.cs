@@ -23,8 +23,16 @@ namespace Bun3.Gameplay.Tags.Catalog
         /// <exception cref="TagCatalogException">The JSON or catalog is invalid.</exception>
         public static TagCatalog Load(Stream utf8Json)
         {
-            if (utf8Json is null) throw new ArgumentNullException(nameof(utf8Json));
-            if (!utf8Json.CanRead) throw new ArgumentException("A readable stream is required.", nameof(utf8Json));
+            if (utf8Json is null)
+            {
+                throw new ArgumentNullException(nameof(utf8Json));
+            }
+
+            if (!utf8Json.CanRead)
+            {
+                throw new ArgumentException("A readable stream is required.", nameof(utf8Json));
+            }
+
             return Loader.Load(utf8Json);
         }
 
@@ -40,7 +48,8 @@ namespace Bun3.Gameplay.Tags.Catalog
                         new UTF8Encoding(false, true),
                         false,
                         1024,
-                        true);
+                        true
+                    );
                     text = streamReader.ReadToEnd();
                 }
                 catch (DecoderFallbackException exception)
@@ -59,11 +68,14 @@ namespace Bun3.Gameplay.Tags.Catalog
                         FloatParseHandling = FloatParseHandling.Decimal,
                         MaxDepth = 8,
                     };
-                    var root = JObject.Load(reader, new JsonLoadSettings
-                    {
-                        DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
-                        LineInfoHandling = LineInfoHandling.Load,
-                    });
+                    var root = JObject.Load(
+                        reader,
+                        new JsonLoadSettings
+                        {
+                            DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
+                            LineInfoHandling = LineInfoHandling.Load,
+                        }
+                    );
                     if (reader.Read())
                     {
                         throw Error("Unexpected token after the root JSON value.", root);
@@ -81,7 +93,8 @@ namespace Bun3.Gameplay.Tags.Catalog
                         exception.Message,
                         string.Empty,
                         Math.Max(1, exception.LineNumber),
-                        Math.Max(1, exception.LinePosition));
+                        Math.Max(1, exception.LinePosition)
+                    );
                 }
             }
 
@@ -89,9 +102,11 @@ namespace Bun3.Gameplay.Tags.Catalog
             {
                 RequireAllowedProperties(root, "schemaVersion", "tags", "redirects");
                 var schemaVersion = RequireProperty(root, "schemaVersion");
-                if (schemaVersion.Type != JTokenType.Integer
+                if (
+                    schemaVersion.Type != JTokenType.Integer
                     || schemaVersion is not JValue { Value: long schemaVersionValue }
-                    || schemaVersionValue != 1)
+                    || schemaVersionValue != 1
+                )
                 {
                     throw Error("schemaVersion must be the integer 1.", schemaVersion);
                 }
@@ -120,18 +135,15 @@ namespace Bun3.Gameplay.Tags.Catalog
 
                     RequireAllowedProperties(tag, "name", "comment");
                     var name = RequireString(tag, "name");
-                    var canonical = TagName.ValidateAndFold(
-                        name.Value,
-                        name.Path,
-                        name.LineNumber,
-                        name.LinePosition);
+                    var canonical = TagName.ValidateAndFold(name.Value, name.Path, name.LineNumber, name.LinePosition);
                     if (!seen.Add(canonical))
                     {
                         throw new TagCatalogException(
                             "Duplicate tag name ignoring case.",
                             name.Path,
                             name.LineNumber,
-                            name.LinePosition);
+                            name.LinePosition
+                        );
                     }
 
                     var comment = tag.Property("comment", StringComparison.Ordinal)?.Value;
@@ -148,7 +160,11 @@ namespace Bun3.Gameplay.Tags.Catalog
 
             private static List<TagCatalog.ParsedRedirect> ReadRedirects(JToken? redirects)
             {
-                if (redirects is null) return new List<TagCatalog.ParsedRedirect>();
+                if (redirects is null)
+                {
+                    return new List<TagCatalog.ParsedRedirect>();
+                }
+
                 if (redirects is not JArray redirectArray)
                 {
                     throw Error("redirects must be an array.", redirects);
@@ -165,17 +181,25 @@ namespace Bun3.Gameplay.Tags.Catalog
                     RequireAllowedProperties(redirect, "from", "to");
                     var from = RequireString(redirect, "from");
                     var to = RequireString(redirect, "to");
-                    var canonicalFrom = TagName.ValidateAndFold(from.Value, from.Path, from.LineNumber, from.LinePosition);
-                    var canonicalTo = TagName.ValidateAndFold(to.Value, to.Path, to.LineNumber, to.LinePosition);
-                    parsedRedirects.Add(new TagCatalog.ParsedRedirect(
-                        canonicalFrom,
-                        canonicalTo,
+                    var canonicalFrom = TagName.ValidateAndFold(
+                        from.Value,
                         from.Path,
                         from.LineNumber,
-                        from.LinePosition,
-                        to.Path,
-                        to.LineNumber,
-                        to.LinePosition));
+                        from.LinePosition
+                    );
+                    var canonicalTo = TagName.ValidateAndFold(to.Value, to.Path, to.LineNumber, to.LinePosition);
+                    parsedRedirects.Add(
+                        new TagCatalog.ParsedRedirect(
+                            canonicalFrom,
+                            canonicalTo,
+                            from.Path,
+                            from.LineNumber,
+                            from.LinePosition,
+                            to.Path,
+                            to.LineNumber,
+                            to.LinePosition
+                        )
+                    );
                 }
 
                 return parsedRedirects;
@@ -194,7 +218,8 @@ namespace Bun3.Gameplay.Tags.Catalog
                     token.Value<string>()!,
                     token.Path,
                     lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1,
-                    lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1);
+                    lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1
+                );
             }
 
             private static JToken RequireProperty(JObject value, string propertyName)
@@ -236,7 +261,8 @@ namespace Bun3.Gameplay.Tags.Catalog
                     message,
                     token.Path,
                     lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1,
-                    lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1);
+                    lineInfo.HasLineInfo() ? lineInfo.LinePosition : 1
+                );
             }
 
             private readonly struct LocatedString
@@ -249,10 +275,25 @@ namespace Bun3.Gameplay.Tags.Catalog
                     LinePosition = linePosition;
                 }
 
-                internal string Value { get; }
-                internal string Path { get; }
-                internal int LineNumber { get; }
-                internal int LinePosition { get; }
+                internal string Value
+                {
+                    get;
+                }
+
+                internal string Path
+                {
+                    get;
+                }
+
+                internal int LineNumber
+                {
+                    get;
+                }
+
+                internal int LinePosition
+                {
+                    get;
+                }
             }
         }
 
@@ -285,15 +326,31 @@ namespace Bun3.Gameplay.Tags.Catalog
                 internal void ParseValue()
                 {
                     SkipWhitespace();
-                    if (End) Fail("A JSON value is required.");
+                    if (End)
+                    {
+                        Fail("A JSON value is required.");
+                    }
+
                     switch (Peek())
                     {
-                        case '{': ParseObject(); return;
-                        case '[': ParseArray(); return;
-                        case '"': ParseString(); return;
-                        case 't': ConsumeLiteral("true"); return;
-                        case 'f': ConsumeLiteral("false"); return;
-                        case 'n': ConsumeLiteral("null"); return;
+                        case '{':
+                            ParseObject();
+                            return;
+                        case '[':
+                            ParseArray();
+                            return;
+                        case '"':
+                            ParseString();
+                            return;
+                        case 't':
+                            ConsumeLiteral("true");
+                            return;
+                        case 'f':
+                            ConsumeLiteral("false");
+                            return;
+                        case 'n':
+                            ConsumeLiteral("null");
+                            return;
                         default:
                             if (Peek() == '-' || IsDigit(Peek()))
                             {
@@ -313,19 +370,34 @@ namespace Bun3.Gameplay.Tags.Catalog
                     {
                         Read();
                         SkipWhitespace();
-                        if (TryConsume('}')) return;
+                        if (TryConsume('}'))
+                        {
+                            return;
+                        }
+
                         while (true)
                         {
-                            if (End || Peek() != '"') Fail("Object property names must be double-quoted strings.");
+                            if (End || Peek() != '"')
+                            {
+                                Fail("Object property names must be double-quoted strings.");
+                            }
+
                             ParseString();
                             SkipWhitespace();
                             Expect(':');
                             ParseValue();
                             SkipWhitespace();
-                            if (TryConsume('}')) return;
+                            if (TryConsume('}'))
+                            {
+                                return;
+                            }
+
                             Expect(',');
                             SkipWhitespace();
-                            if (End || Peek() != '"') Fail("An object property name is required after a comma.");
+                            if (End || Peek() != '"')
+                            {
+                                Fail("An object property name is required after a comma.");
+                            }
                         }
                     }
                     finally
@@ -341,15 +413,26 @@ namespace Bun3.Gameplay.Tags.Catalog
                     {
                         Read();
                         SkipWhitespace();
-                        if (TryConsume(']')) return;
+                        if (TryConsume(']'))
+                        {
+                            return;
+                        }
+
                         while (true)
                         {
                             ParseValue();
                             SkipWhitespace();
-                            if (TryConsume(']')) return;
+                            if (TryConsume(']'))
+                            {
+                                return;
+                            }
+
                             Expect(',');
                             SkipWhitespace();
-                            if (End || Peek() == ']') Fail("An array value is required after a comma.");
+                            if (End || Peek() == ']')
+                            {
+                                Fail("An array value is required after a comma.");
+                            }
                         }
                     }
                     finally
@@ -364,21 +447,47 @@ namespace Bun3.Gameplay.Tags.Catalog
                     while (!End)
                     {
                         var current = Read();
-                        if (current == '"') return;
-                        if (current < 0x20) Fail("Control characters must be escaped in JSON strings.");
-                        if (current != '\\') continue;
+                        if (current == '"')
+                        {
+                            return;
+                        }
 
-                        if (End) Fail("A complete JSON escape is required.");
+                        if (current < 0x20)
+                        {
+                            Fail("Control characters must be escaped in JSON strings.");
+                        }
+
+                        if (current != '\\')
+                        {
+                            continue;
+                        }
+
+                        if (End)
+                        {
+                            Fail("A complete JSON escape is required.");
+                        }
+
                         var escape = Read();
                         if (escape == 'u')
                         {
                             for (var i = 0; i < 4; i++)
                             {
-                                if (End || !IsHex(Read())) Fail("A \\u escape requires four hex digits.");
+                                if (End || !IsHex(Read()))
+                                {
+                                    Fail("A \\u escape requires four hex digits.");
+                                }
                             }
                         }
-                        else if (escape != '"' && escape != '\\' && escape != '/' && escape != 'b'
-                            && escape != 'f' && escape != 'n' && escape != 'r' && escape != 't')
+                        else if (
+                            escape != '"'
+                            && escape != '\\'
+                            && escape != '/'
+                            && escape != 'b'
+                            && escape != 'f'
+                            && escape != 'n'
+                            && escape != 'r'
+                            && escape != 't'
+                        )
                         {
                             Fail("JSON escape not allowed.");
                         }
@@ -389,32 +498,68 @@ namespace Bun3.Gameplay.Tags.Catalog
 
                 internal void ParseNumber()
                 {
-                    if (Peek() == '-') Read();
-                    if (End) Fail("A number requires a digit part.");
+                    if (Peek() == '-')
+                    {
+                        Read();
+                    }
+
+                    if (End)
+                    {
+                        Fail("A number requires a digit part.");
+                    }
+
                     if (Peek() == '0')
                     {
                         Read();
-                        if (!End && IsDigit(Peek())) Fail("Leading zeros are not allowed.");
+                        if (!End && IsDigit(Peek()))
+                        {
+                            Fail("Leading zeros are not allowed.");
+                        }
                     }
                     else
                     {
-                        if (!IsDigitOneToNine(Peek())) Fail("A number requires 0 or 1-9.");
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (!IsDigitOneToNine(Peek()))
+                        {
+                            Fail("A number requires 0 or 1-9.");
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
 
                     if (!End && Peek() == '.')
                     {
                         Read();
-                        if (End || !IsDigit(Peek())) Fail("A digit is required after the decimal point.");
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (End || !IsDigit(Peek()))
+                        {
+                            Fail("A digit is required after the decimal point.");
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
 
                     if (!End && (Peek() == 'e' || Peek() == 'E'))
                     {
                         Read();
-                        if (!End && (Peek() == '+' || Peek() == '-')) Read();
-                        if (End || !IsDigit(Peek())) Fail("A digit is required after the exponent.");
-                        do { Read(); } while (!End && IsDigit(Peek()));
+                        if (!End && (Peek() == '+' || Peek() == '-'))
+                        {
+                            Read();
+                        }
+
+                        if (End || !IsDigit(Peek()))
+                        {
+                            Fail("A digit is required after the exponent.");
+                        }
+
+                        do
+                        {
+                            Read();
+                        } while (!End && IsDigit(Peek()));
                     }
                 }
 
@@ -422,20 +567,31 @@ namespace Bun3.Gameplay.Tags.Catalog
                 {
                     for (var i = 0; i < literal.Length; i++)
                     {
-                        if (End || Read() != literal[i]) Fail("JSON literal not allowed.");
+                        if (End || Read() != literal[i])
+                        {
+                            Fail("JSON literal not allowed.");
+                        }
                     }
                 }
 
                 internal void SkipWhitespace()
                 {
-                    while (!End && (Peek() == ' ' || Peek() == '\t' || Peek() == '\r' || Peek() == '\n')) Read();
+                    while (!End && (Peek() == ' ' || Peek() == '\t' || Peek() == '\r' || Peek() == '\n'))
+                    {
+                        Read();
+                    }
                 }
 
-                internal void Fail(string message) => throw new TagCatalogException(message, string.Empty, _line, _linePosition);
+                internal void Fail(string message) =>
+                    throw new TagCatalogException(message, string.Empty, _line, _linePosition);
 
                 private void EnterContainer()
                 {
-                    if (_depth >= 8) Fail("JSON nesting depth cannot exceed 8.");
+                    if (_depth >= 8)
+                    {
+                        Fail("JSON nesting depth cannot exceed 8.");
+                    }
+
                     _depth++;
                 }
 
@@ -471,18 +627,27 @@ namespace Bun3.Gameplay.Tags.Catalog
 
                 private void Expect(char expected)
                 {
-                    if (End || Read() != expected) Fail($"'{expected}' is required.");
+                    if (End || Read() != expected)
+                    {
+                        Fail($"'{expected}' is required.");
+                    }
                 }
 
                 private bool TryConsume(char expected)
                 {
-                    if (End || Peek() != expected) return false;
+                    if (End || Peek() != expected)
+                    {
+                        return false;
+                    }
+
                     Read();
                     return true;
                 }
 
                 private static bool IsDigit(char value) => value >= '0' && value <= '9';
+
                 private static bool IsDigitOneToNine(char value) => value >= '1' && value <= '9';
+
                 private static bool IsHex(char value) =>
                     (value >= '0' && value <= '9') || (value >= 'a' && value <= 'f') || (value >= 'A' && value <= 'F');
             }

@@ -11,14 +11,26 @@ namespace Bun3.Unity.Telemetry.Popups.Tests
 {
     public class PopupCaptureTests
     {
-        sealed class TestPopup : Popup { }
+        sealed class TestPopup : Popup
+        {
+        }
 
         sealed class RecordingSink : ITelemetrySink
         {
             public readonly List<TelemetryRecord> Written = new();
-            public bool Remote { get; set; }
+
+            public bool Remote
+            {
+                get;
+                set;
+            }
+
             public void Write(TelemetryRecord record) => Written.Add(record);
-            public void Tick(double now) { }
+
+            public void Tick(double now)
+            {
+            }
+
             public UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;
         }
 
@@ -42,7 +54,13 @@ namespace Bun3.Unity.Telemetry.Popups.Tests
             Telemetry.Hub = previousHub;
             idleStack.Dispose();
             foreach (var go in created)
-                if (go) UnityEngine.Object.DestroyImmediate(go);
+            {
+                if (go)
+                {
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
+            }
+
             created.Clear();
         }
 
@@ -58,7 +76,11 @@ namespace Bun3.Unity.Telemetry.Popups.Tests
         [Test]
         public void OpenThenClose_RecordsSecondsOpen()
         {
-            var times = new Queue<double>(new[] { 10d, 12.5 });
+            var times = new Queue<double>(new[]
+            {
+                10d,
+                12.5
+            });
             var capture = new PopupCapture(idleStack, () => times.Dequeue());
             var popup = NewPopup();
             capture.HandleOpened(popup);
@@ -94,12 +116,14 @@ namespace Bun3.Unity.Telemetry.Popups.Tests
         [Test]
         public void InstallUninstall_SubscribesOnce()
         {
-            var manager = new PopupManagerBuilder((key, ct) =>
-            {
-                var go = new GameObject(key.Name);
-                created.Add(go);
-                return UniTask.FromResult<Popup>(go.AddComponent<TestPopup>());
-            }).Build();
+            var manager = new PopupManagerBuilder(
+                (key, ct) =>
+                {
+                    var go = new GameObject(key.Name);
+                    created.Add(go);
+                    return UniTask.FromResult<Popup>(go.AddComponent<TestPopup>());
+                }
+            ).Build();
             try
             {
                 var capture = new PopupCapture(manager.Stack);

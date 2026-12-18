@@ -7,8 +7,17 @@ public sealed class FakeTransport : ITransportListener
 {
     private IConnectionHandler? _handler;
 
-    public bool Started { get; private set; }
-    public bool Stopped { get; private set; }
+    public bool Started
+    {
+        get;
+        private set;
+    }
+
+    public bool Stopped
+    {
+        get;
+        private set;
+    }
 
     public Task StartAsync(IConnectionHandler handler, CancellationToken ct = default)
     {
@@ -47,8 +56,13 @@ public sealed class FakeConnection : IConnection
         _transport = transport;
     }
 
-    public long Id { get; }
+    public long Id
+    {
+        get;
+    }
+
     public string? RemoteAddress => "fake";
+
     public bool IsOpen => Volatile.Read(ref _closed) == 0;
 
     public readonly ConcurrentQueue<byte[]> SentPackets = new();
@@ -58,12 +72,17 @@ public sealed class FakeConnection : IConnection
 
     public ValueTask SendAsync(ReadOnlyMemory<byte> packet, CancellationToken ct = default)
     {
-        if (SendOverride != null) return SendOverride(packet);
+        if (SendOverride != null)
+        {
+            return SendOverride(packet);
+        }
+
         if (IsOpen)
         {
             SentPackets.Enqueue(packet.ToArray());
             SentSignal.Release();
         }
+
         return default;
     }
 

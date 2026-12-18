@@ -50,7 +50,10 @@ namespace Bun3.Gameplay.Catalog
             {
                 writer.WriteTag(execution.CalcTag);
                 writer.WriteInt32(execution.Inputs.Length);
-                foreach (var input in execution.Inputs) writer.WriteOperand(input);
+                foreach (var input in execution.Inputs)
+                {
+                    writer.WriteOperand(input);
+                }
             }
 
             WriteConditions(writer, effect.ApplicationConditions);
@@ -58,7 +61,10 @@ namespace Bun3.Gameplay.Catalog
             WriteTags(writer, effect.GrantedTags);
 
             writer.WriteInt32(effect.GrantedAbilityNames.Length);
-            foreach (var name in effect.GrantedAbilityNames) writer.WriteString(name);
+            foreach (var name in effect.GrantedAbilityNames)
+            {
+                writer.WriteString(name);
+            }
 
             WriteTags(writer, effect.AssetTags);
             WriteTags(writer, effect.ImmunityTags);
@@ -113,7 +119,8 @@ namespace Bun3.Gameplay.Catalog
                 reader.ReadString("overflow effect name"),
                 reader.ReadBool("clear stacks on overflow"),
                 reader.ReadBool("level from stack"),
-                reader.ReadBigNum("extend cap multiplier"));
+                reader.ReadBigNum("extend cap multiplier")
+            );
 
             var modifiers = new CompiledModifier[reader.ReadLength("modifier count")];
             for (var i = 0; i < modifiers.Length; i++)
@@ -128,8 +135,17 @@ namespace Bun3.Gameplay.Catalog
                 var increment = reader.ReadBigNum("modifier increment");
                 var scaleWithStack = reader.ReadBool("modifier scale with stack");
                 modifiers[i] = new CompiledModifier(
-                    attributeId, op, magnitudeBase, perLevel, MagnitudeCalc(seams, calcTag), calcTag,
-                    byLevel, tail, increment, scaleWithStack);
+                    attributeId,
+                    op,
+                    magnitudeBase,
+                    perLevel,
+                    MagnitudeCalc(seams, calcTag),
+                    calcTag,
+                    byLevel,
+                    tail,
+                    increment,
+                    scaleWithStack
+                );
             }
 
             var executions = new CompiledExecution[reader.ReadLength("execution count")];
@@ -137,7 +153,11 @@ namespace Bun3.Gameplay.Catalog
             {
                 var calcTag = reader.ReadTag("execution calc tag");
                 var inputs = new Operand[reader.ReadLength("execution input count")];
-                for (var j = 0; j < inputs.Length; j++) inputs[j] = reader.ReadOperand("execution input");
+                for (var j = 0; j < inputs.Length; j++)
+                {
+                    inputs[j] = reader.ReadOperand("execution input");
+                }
+
                 executions[i] = new CompiledExecution(ExecutionCalc(seams, calcTag), calcTag, inputs);
             }
 
@@ -149,7 +169,7 @@ namespace Bun3.Gameplay.Catalog
             for (var i = 0; i < grantedAbilityNames.Length; i++)
             {
                 grantedAbilityNames[i] = reader.ReadString("granted ability name")
-                                         ?? throw Format("Granted ability name must not be null.");
+                    ?? throw Format("Granted ability name must not be null.");
             }
 
             var assetTags = ReadTags(reader, "asset tag");
@@ -168,8 +188,17 @@ namespace Bun3.Gameplay.Catalog
                 var eventTag = reader.ReadTag("chain event tag");
                 var listen = (ChainListen)reader.ReadByte("chain listen");
                 chains[i] = new CompiledChainEdge(
-                    trigger, effectId, TargetSelector(seams, selectorTag), selectorTag, selectorParams,
-                    conditions, levelRule, fixedLevel, eventTag, listen);
+                    trigger,
+                    effectId,
+                    TargetSelector(seams, selectorTag),
+                    selectorTag,
+                    selectorParams,
+                    conditions,
+                    levelRule,
+                    fixedLevel,
+                    eventTag,
+                    listen
+                );
             }
 
             var overflowEffectId = reader.ReadInt32("overflow effect id");
@@ -185,15 +214,37 @@ namespace Bun3.Gameplay.Catalog
             for (var i = 0; i < raiseEvents.Length; i++)
             {
                 raiseEvents[i] = new CompiledRaiseEvent(
-                    reader.ReadTag("raise event tag"), reader.ReadUInt16("raise event attribute id"));
+                    reader.ReadTag("raise event tag"),
+                    reader.ReadUInt16("raise event attribute id")
+                );
             }
 
             return new CompiledEffect(
-                name, maxLevel, durationType, durationTicks, periodTicks, stack,
-                modifiers, executions, applicationConditions, ongoingConditions,
-                grantedTags, grantedAbilityNames, assetTags, immunityTags, chains, overflowEffectId,
-                removeOnApplyTags, chanceToApply, durationPerLevel, durationScale,
-                drCategory, drWindowTicks, drStageMultipliers, raiseEvents);
+                name,
+                maxLevel,
+                durationType,
+                durationTicks,
+                periodTicks,
+                stack,
+                modifiers,
+                executions,
+                applicationConditions,
+                ongoingConditions,
+                grantedTags,
+                grantedAbilityNames,
+                assetTags,
+                immunityTags,
+                chains,
+                overflowEffectId,
+                removeOnApplyTags,
+                chanceToApply,
+                durationPerLevel,
+                durationScale,
+                drCategory,
+                drWindowTicks,
+                drStageMultipliers,
+                raiseEvents
+            );
         }
     }
 }

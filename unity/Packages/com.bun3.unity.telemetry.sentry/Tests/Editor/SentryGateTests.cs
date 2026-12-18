@@ -9,12 +9,14 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
 {
     public class SentryGateTests
     {
-        bool savedConsent, savedEverOff;
+        bool savedConsent,
+            savedEverOff;
         Func<long> savedClock;
         TelemetryHub savedHub;
         string dir;
 
-        [SetUp] public void SetUp()
+        [SetUp]
+        public void SetUp()
         {
             savedConsent = SentryGate.Consent;
             savedEverOff = SentryGate.ConsentEverOff;
@@ -26,14 +28,18 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             dir = Path.Combine(Application.temporaryCachePath, "telemetry-tests", Guid.NewGuid().ToString("N"));
         }
 
-        [TearDown] public void TearDown()
+        [TearDown]
+        public void TearDown()
         {
             SentryGate.Consent = savedConsent;
             SentryGate.ConsentEverOff = savedEverOff;
             SentryGate.Clock = savedClock;
             SentryGate.ResetAttachmentTurn();
             Telemetry.Hub = savedHub;
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
         }
 
         void UseLocalSink()
@@ -52,7 +58,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             return hint;
         }
 
-        [Test] public void AttachesLocalTail()
+        [Test]
+        public void AttachesLocalTail()
         {
             UseLocalSink();
             var hint = Send(out var e);
@@ -63,7 +70,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             StringAssert.Contains("\"clicked\"", new StreamReader(s).ReadToEnd());
         }
 
-        [Test] public void NoHub_SendsWithoutAttachment()
+        [Test]
+        public void NoHub_SendsWithoutAttachment()
         {
             Telemetry.Hub = null;
             var hint = Send(out var e);
@@ -71,7 +79,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             Assert.AreEqual(0, hint.Attachments.Count);
         }
 
-        [Test] public void NoLocalSink_SendsWithoutAttachment()
+        [Test]
+        public void NoLocalSink_SendsWithoutAttachment()
         {
             Telemetry.Hub = new TelemetryBuilder(null).Add(new HistorySink(), TelemetryTier.All).Build();
             var hint = Send(out var e);
@@ -79,7 +88,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             Assert.AreEqual(0, hint.Attachments.Count);
         }
 
-        [Test] public void ConsentOffOnce_NeverAttachesAgain()
+        [Test]
+        public void ConsentOffOnce_NeverAttachesAgain()
         {
             UseLocalSink();
             SentryGate.Consent = false;
@@ -89,7 +99,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             Assert.AreEqual(0, hint.Attachments.Count);
         }
 
-        [Test] public void AttachmentThrottled_60Seconds()
+        [Test]
+        public void AttachmentThrottled_60Seconds()
         {
             UseLocalSink();
             long now = 1000;
@@ -106,7 +117,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             Assert.AreEqual(1, third.Attachments.Count);
         }
 
-        [Test] public void NoConsent_DropsEventAndBreadcrumb()
+        [Test]
+        public void NoConsent_DropsEventAndBreadcrumb()
         {
             UseLocalSink();
             SentryGate.Consent = false;
@@ -116,13 +128,15 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             Assert.IsNull(SentryGate.BeforeBreadcrumb(new Breadcrumb("m", "t"), new SentryHint()));
         }
 
-        [Test] public void Consent_KeepsBreadcrumb()
+        [Test]
+        public void Consent_KeepsBreadcrumb()
         {
             var b = new Breadcrumb("m", "t");
             Assert.AreSame(b, SentryGate.BeforeBreadcrumb(b, new SentryHint()));
         }
 
-        [Test] public void SubscribeLinksConsentChangesToTheGate()
+        [Test]
+        public void SubscribeLinksConsentChangesToTheGate()
         {
             var consent = true;
             SentryGate.Register(() => consent);
@@ -142,7 +156,8 @@ namespace Bun3.Unity.Telemetry.Sentry.Tests
             }
         }
 
-        [Test] public void ConsentReadFailure_DoesNotLatchOff()
+        [Test]
+        public void ConsentReadFailure_DoesNotLatchOff()
         {
             SentryGate.RefreshFrom(() => throw new InvalidOperationException());
             Assert.IsFalse(SentryGate.Consent);

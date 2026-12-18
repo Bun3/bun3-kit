@@ -19,8 +19,10 @@ namespace Bun3.Unity.Audio.Tests
                 host.Acoustics.Local = local;
                 var serialized = new SerializedObject(host);
 
-                serialized.FindProperty("_acoustics")
-                    .FindPropertyRelative(nameof(SoundAcousticSelection.Profile)).objectReferenceValue = profile;
+                serialized
+                    .FindProperty("_acoustics")
+                    .FindPropertyRelative(nameof(SoundAcousticSelection.Profile))
+                    .objectReferenceValue = profile;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Assert.That(host.Acoustics.Profile, Is.SameAs(profile));
@@ -41,7 +43,8 @@ namespace Bun3.Unity.Audio.Tests
             {
                 host.Acoustics.Local = SoundAcousticSettings.Default;
                 var serialized = new SerializedObject(host);
-                var maxDistance = serialized.FindProperty("_acoustics")
+                var maxDistance = serialized
+                    .FindProperty("_acoustics")
                     .FindPropertyRelative(nameof(SoundAcousticSelection.Local))
                     .FindPropertyRelative(nameof(SoundAcousticSettings.MaxDistance));
 
@@ -69,8 +72,13 @@ namespace Bun3.Unity.Audio.Tests
             {
                 first.Selection.Profile = profile;
                 second.Selection.Profile = null;
-                var serialized = new SerializedObject(new UnityEngine.Object[] { first, second });
-                var property = serialized.FindProperty(nameof(SelectionHost.Selection))
+                var serialized = new SerializedObject(new UnityEngine.Object[]
+                {
+                    first,
+                    second
+                });
+                var property = serialized
+                    .FindProperty(nameof(SelectionHost.Selection))
                     .FindPropertyRelative(nameof(SoundAcousticSelection.Profile));
 
                 Assert.That(property.hasMultipleDifferentValues, Is.True);

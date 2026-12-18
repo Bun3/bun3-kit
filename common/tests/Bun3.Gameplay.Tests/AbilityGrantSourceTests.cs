@@ -14,14 +14,16 @@ public sealed class AbilityGrantSourceTests
     {
         ReadOnlySpan<ushort> attributes = stackalloc ushort[]
         {
-            EffectTestKit.Hp, EffectTestKit.MaxHp, EffectTestKit.Mp,
-            EffectTestKit.Attack, EffectTestKit.Resistance,
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp,
+            EffectTestKit.Mp,
+            EffectTestKit.Attack,
+            EffectTestKit.Resistance,
         };
         return new Unit(new TargetId(id), EffectTestKit.BuildAttributeRegistry(), attributes, kit.TagCatalog);
     }
 
-    private static (World World, Unit Unit, int AbilityId, EffectTestKit Kit) Build(
-        Action<EffectDef> configureGranter)
+    private static (World World, Unit Unit, int AbilityId, EffectTestKit Kit) Build(Action<EffectDef> configureGranter)
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
@@ -31,8 +33,15 @@ public sealed class AbilityGrantSourceTests
         configureGranter(granter);
         kit.AddEffect(granter);
 
-        var ability = new AbilityDef { Name = "fireball", MaxLevel = 1 };
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+        var ability = new AbilityDef
+        {
+            Name = "fireball",
+            MaxLevel = 1
+        };
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
         var abilityBuilder = new AbilityCatalogBuilder();
         abilityBuilder.Add(ability);
         var abilities = abilityBuilder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
@@ -51,7 +60,9 @@ public sealed class AbilityGrantSourceTests
     [Test]
     public void Applying_the_granting_effect_grants_the_ability()
     {
-        var (world, unit, abilityId, kit) = Build(_ => { });
+        var (world, unit, abilityId, kit) = Build(_ =>
+        {
+        });
 
         Assert.That(unit.Abilities.IsGranted(abilityId), Is.False);
         world.EnqueueApply(kit.EffectId("granter"), unit.Id, unit.Id);
@@ -63,7 +74,9 @@ public sealed class AbilityGrantSourceTests
     [Test]
     public void Removing_the_granting_effect_reclaims_the_ability()
     {
-        var (world, unit, abilityId, kit) = Build(_ => { });
+        var (world, unit, abilityId, kit) = Build(_ =>
+        {
+        });
         world.EnqueueApply(kit.EffectId("granter"), unit.Id, unit.Id);
         world.Tick();
 
@@ -78,12 +91,15 @@ public sealed class AbilityGrantSourceTests
     public void Disabling_the_granting_effect_toggles_the_grant_off_and_on()
     {
         var (world, unit, abilityId, kit) = Build(def =>
-            def.OngoingConditions.Add(new ConditionDef
-            {
-                Left = Operand.Attribute(EffectTestKit.Mp),
-                Op = ComparisonOp.Greater,
-                Right = Operand.Constant(0),
-            }));
+            def.OngoingConditions.Add(
+                new ConditionDef
+                {
+                    Left = Operand.Attribute(EffectTestKit.Mp),
+                    Op = ComparisonOp.Greater,
+                    Right = Operand.Constant(0),
+                }
+            )
+        );
 
         world.EnqueueApply(kit.EffectId("granter"), unit.Id, unit.Id);
         world.Tick();
@@ -108,14 +124,16 @@ public sealed class AbilityGrantSourceTests
 
         Assert.That(
             () => new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog),
-            Throws.InvalidOperationException.With.Message.Contains("granter")
-                .And.Message.Contains("nope"));
+            Throws.InvalidOperationException.With.Message.Contains("granter").And.Message.Contains("nope")
+        );
     }
 
     // ---- LevelFromStack: the granted ability's level must track instance.Level, not just its creation-time value ----
 
     private static (World World, Unit Unit, int AbilityId, EffectTestKit Kit) BuildLevelFromStack(
-        StackPolicyDef stackPolicy, int durationTicks)
+        StackPolicyDef stackPolicy,
+        int durationTicks
+    )
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
@@ -126,8 +144,15 @@ public sealed class AbilityGrantSourceTests
         granter.GrantedAbilities.Add("fireball");
         kit.AddEffect(granter);
 
-        var ability = new AbilityDef { Name = "fireball", MaxLevel = 5 };
-        ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+        var ability = new AbilityDef
+        {
+            Name = "fireball",
+            MaxLevel = 5
+        };
+        ability.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
         var abilityBuilder = new AbilityCatalogBuilder();
         abilityBuilder.Add(ability);
         var abilities = abilityBuilder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
@@ -144,8 +169,14 @@ public sealed class AbilityGrantSourceTests
     public void LevelFromStack_reapply_raises_the_granted_ability_level()
     {
         var (world, unit, abilityId, kit) = BuildLevelFromStack(
-            new StackPolicyDef { MaxStack = 5, OnReapply = StackReapply.AddStack, LevelFromStack = true },
-            durationTicks: 100);
+            new StackPolicyDef
+            {
+                MaxStack = 5,
+                OnReapply = StackReapply.AddStack,
+                LevelFromStack = true,
+            },
+            durationTicks: 100
+        );
 
         world.EnqueueApply(kit.EffectId("granter"), unit.Id, unit.Id);
         world.Tick();
@@ -162,10 +193,13 @@ public sealed class AbilityGrantSourceTests
         var (world, unit, abilityId, kit) = BuildLevelFromStack(
             new StackPolicyDef
             {
-                MaxStack = 5, OnReapply = StackReapply.AddStack, LevelFromStack = true,
+                MaxStack = 5,
+                OnReapply = StackReapply.AddStack,
+                LevelFromStack = true,
                 OnExpiration = StackExpiration.RemoveOneAndRefresh,
             },
-            durationTicks: 2);
+            durationTicks: 2
+        );
 
         world.EnqueueApply(kit.EffectId("granter"), unit.Id, unit.Id);
         world.Tick();
@@ -182,8 +216,14 @@ public sealed class AbilityGrantSourceTests
     public void LevelFromStack_reapply_does_not_create_duplicate_grant_rows()
     {
         var (world, unit, abilityId, kit) = BuildLevelFromStack(
-            new StackPolicyDef { MaxStack = 5, OnReapply = StackReapply.AddStack, LevelFromStack = true },
-            durationTicks: 100);
+            new StackPolicyDef
+            {
+                MaxStack = 5,
+                OnReapply = StackReapply.AddStack,
+                LevelFromStack = true,
+            },
+            durationTicks: 100
+        );
 
         for (var i = 0; i < 4; i++)
         {

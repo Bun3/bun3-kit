@@ -14,24 +14,48 @@ namespace Bun3.State.Generator.Tests
 {
     internal static class GeneratorCompilation
     {
-        private static readonly MetadataReference[] References = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator).Select(p => MetadataReference.CreateFromFile(p))
-            .Append(MetadataReference.CreateFromFile(typeof(ITrackedState).Assembly.Location)).ToArray();
+        private static readonly MetadataReference[] References = (
+            (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!
+        )
+            .Split(Path.PathSeparator)
+            .Select(p => MetadataReference.CreateFromFile(p))
+            .Append(MetadataReference.CreateFromFile(typeof(ITrackedState).Assembly.Location))
+            .ToArray();
 
-        internal static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) Generate(params (string Source, string Path)[] sources)
-            => GenerateCore(sources, References);
+        internal static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) Generate(
+            params (string Source, string Path)[] sources
+        ) => GenerateCore(sources, References);
 
-        internal static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) GenerateWithReference(string source, MetadataReference reference)
-            => GenerateCore(new[] { (source, "Schema.cs") }, References.Append(reference).ToArray());
+        internal static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) GenerateWithReference(
+            string source,
+            MetadataReference reference
+        ) => GenerateCore(new[]
+        {
+            (source, "Schema.cs")
+        }, References.Append(reference).ToArray());
 
         private static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) GenerateCore(
-            (string Source, string Path)[] sources, MetadataReference[] references)
+            (string Source, string Path)[] sources,
+            MetadataReference[] references
+        )
         {
             var options = new CSharpParseOptions(LanguageVersion.CSharp9);
-            var compilation = CSharpCompilation.Create("Generated_" + Guid.NewGuid().ToString("N"),
-                sources.Select(s => CSharpSyntaxTree.ParseText(s.Source, options, s.Path)), references,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-            GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new TrackedStateGenerator().AsSourceGenerator() }, parseOptions: options);
+            var compilation = CSharpCompilation.Create(
+                "Generated_" + Guid.NewGuid().ToString("N"),
+                sources.Select(s => CSharpSyntaxTree.ParseText(s.Source, options, s.Path)),
+                references,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: NullableContextOptions.Enable
+                )
+            );
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(
+                new[]
+                {
+                    new TrackedStateGenerator().AsSourceGenerator()
+                },
+                parseOptions: options
+            );
             driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
             return (output, diagnostics);
         }
@@ -44,7 +68,9 @@ namespace Bun3.State.Generator.Tests
         }
 
         internal static Task<ImmutableArray<Diagnostic>> Analyze(Compilation compilation) =>
-            compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new TrackedStateAnalyzer())).GetAnalyzerDiagnosticsAsync();
+            compilation
+                .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new TrackedStateAnalyzer()))
+                .GetAnalyzerDiagnosticsAsync();
 
         internal static Assembly Emit(string source)
         {

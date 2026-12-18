@@ -20,7 +20,8 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             _temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
-                "bun3-tag-workspace-tests-" + Guid.NewGuid().ToString("N"));
+                "bun3-tag-workspace-tests-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(_temporaryDirectory);
             FakeProvider.CatalogIdValue = "test-game";
             FakeProvider.ExternalSourceMetadataPathsValue = Array.Empty<string>();
@@ -43,8 +44,10 @@ namespace Bun3.Gameplay.Unity.Tests
 
             var result = GameplayTagGameSourcePath.Get(dataPath);
 
-            Assert.That(result, Is.EqualTo(Path.GetFullPath(
-                Path.Combine(project, "ProjectSettings", "GameplayTags.json"))));
+            Assert.That(
+                result,
+                Is.EqualTo(Path.GetFullPath(Path.Combine(project, "ProjectSettings", "GameplayTags.json")))
+            );
             Assert.That(result, Does.Not.StartWith(Path.GetFullPath(dataPath) + Path.DirectorySeparatorChar));
         }
 
@@ -58,29 +61,43 @@ namespace Bun3.Gameplay.Unity.Tests
                 gameSourcePath,
                 Array.Empty<Type>(),
                 Array.Empty<string>(),
-                null);
+                null
+            );
             var multiple = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(SecondProvider), typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(SecondProvider),
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                "test-game");
+                "test-game"
+            );
 
             Assert.That(missing.HasCompleteContext, Is.False);
             Assert.That(missing.Context, Is.Null);
             Assert.That(missing.RequiresCatalogConfiguration, Is.True);
-            Assert.That(missing.Diagnostics, Is.EqualTo(new[]
-            {
-                "B3TAG3004: GameplayTag Catalog settings are not configured."
-            }));
+            Assert.That(
+                missing.Diagnostics,
+                Is.EqualTo(new[]
+                {
+                    "B3TAG3004: GameplayTag Catalog settings are not configured."
+                })
+            );
             Assert.That(multiple.HasCompleteContext, Is.False);
             Assert.That(multiple.Context, Is.Null);
             Assert.That(multiple.RequiresCatalogConfiguration, Is.False);
-            Assert.That(multiple.Diagnostics, Is.EqualTo(new[]
-            {
-                "B3TAG3001: Exactly one gameplay tag build context provider is required; found 2. "
-                + "Candidates: Bun3.Gameplay.Unity.Tests.GameplayTagEditorWorkspaceTests+FakeProvider, "
-                + "Bun3.Gameplay.Unity.Tests.GameplayTagEditorWorkspaceTests+SecondProvider."
-            }));
+            Assert.That(
+                multiple.Diagnostics,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "B3TAG3001: Exactly one gameplay tag build context provider is required; found 2. "
+                            + "Candidates: Bun3.Gameplay.Unity.Tests.GameplayTagEditorWorkspaceTests+FakeProvider, "
+                            + "Bun3.Gameplay.Unity.Tests.GameplayTagEditorWorkspaceTests+SecondProvider.",
+                    }
+                )
+            );
         }
 
         /// <summary>Verifies a complete development context is built from the project settings ID even without a code provider.</summary>
@@ -89,7 +106,11 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var path = WriteGameSource("game.json", "ability.jump");
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
-                path, Array.Empty<Type>(), Array.Empty<string>(), "jurassic-paradise");
+                path,
+                Array.Empty<Type>(),
+                Array.Empty<string>(),
+                "jurassic-paradise"
+            );
 
             Assert.That(resolution.HasCompleteContext, Is.True);
             Assert.That(resolution.RequiresCatalogConfiguration, Is.False);
@@ -105,29 +126,44 @@ namespace Bun3.Gameplay.Unity.Tests
 
             var providerWithoutSettings = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                null);
+                null
+            );
             var providerWithMatchingSettings = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                "test-game");
+                "test-game"
+            );
             var providerWithMismatchedSettings = GameplayTagBuildContextResolver.ResolveDevelopment(
                 Path.Combine(_temporaryDirectory, "unopened-game.json"),
-                new[] { typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                "other-game");
+                "other-game"
+            );
 
             Assert.That(providerWithoutSettings.HasCompleteContext, Is.True);
             Assert.That(providerWithoutSettings.Context!.Identity.CatalogId, Is.EqualTo("test-game"));
             Assert.That(providerWithMatchingSettings.HasCompleteContext, Is.True);
             Assert.That(providerWithMatchingSettings.Context!.Identity.CatalogId, Is.EqualTo("test-game"));
             Assert.That(providerWithMismatchedSettings.HasCompleteContext, Is.False);
-            Assert.That(providerWithMismatchedSettings.Diagnostics, Is.EqualTo(new[]
-            {
-                "B3TAG3002: GameplayTag Catalog ID does not match Project Settings."
-            }));
+            Assert.That(
+                providerWithMismatchedSettings.Diagnostics,
+                Is.EqualTo(new[]
+                {
+                    "B3TAG3002: GameplayTag Catalog ID does not match Project Settings."
+                })
+            );
         }
 
         /// <summary>Verifies a non-canonical provider catalog ID is rejected even if it normalizes to the same settings ID.</summary>
@@ -139,16 +175,25 @@ namespace Bun3.Gameplay.Unity.Tests
 
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                "test-game");
+                "test-game"
+            );
 
             Assert.That(resolution.HasCompleteContext, Is.False);
-            Assert.That(resolution.Diagnostics, Is.EqualTo(new[]
-            {
-                "B3TAG3002: Invalid gameplay tag build context provider: "
-                + "Catalog ID must use its canonical lowercase ASCII-hyphen form."
-            }));
+            Assert.That(
+                resolution.Diagnostics,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "B3TAG3002: Invalid gameplay tag build context provider: "
+                            + "Catalog ID must use its canonical lowercase ASCII-hyphen form.",
+                    }
+                )
+            );
         }
 
         /// <summary>Verifies a non-canonical project settings ID is rejected before comparing with the provider.</summary>
@@ -159,16 +204,18 @@ namespace Bun3.Gameplay.Unity.Tests
 
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
                 Array.Empty<string>(),
-                "test--game");
+                "test--game"
+            );
 
             Assert.That(resolution.HasCompleteContext, Is.False);
             Assert.That(resolution.Diagnostics, Has.Count.EqualTo(1));
-            Assert.That(resolution.Diagnostics[0], Does.StartWith(
-                "B3TAG3002: Invalid GameplayTag Project Settings:"));
-            Assert.That(resolution.Diagnostics[0], Does.Contain(
-                "canonical lowercase ASCII-hyphen form"));
+            Assert.That(resolution.Diagnostics[0], Does.StartWith("B3TAG3002: Invalid GameplayTag Project Settings:"));
+            Assert.That(resolution.Diagnostics[0], Does.Contain("canonical lowercase ASCII-hyphen form"));
         }
 
         /// <summary>Verifies global provider discovery does not return doubles from the current Unity test assembly.</summary>
@@ -185,16 +232,26 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Resolver_combines_provider_and_installed_package_metadata_into_development_context()
         {
             var gameSourcePath = WriteGameSource("game.json", "ability.jump");
-            var externalPath = WriteMetadataSource(
-                "external.json", "framework.external", "ability.jump");
-            var installedPath = WriteMetadataSource(
-                "installed.json", "framework.installed", "state.dead");
-            FakeProvider.ExternalSourceMetadataPathsValue = new[] { externalPath };
+            var externalPath = WriteMetadataSource("external.json", "framework.external", "ability.jump");
+            var installedPath = WriteMetadataSource("installed.json", "framework.installed", "state.dead");
+            FakeProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalPath
+            };
 
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(AbstractProvider), typeof(GenericProvider<>), typeof(FakeProvider) },
-                new[] { installedPath });
+                new[]
+                {
+                    typeof(AbstractProvider),
+                    typeof(GenericProvider<>),
+                    typeof(FakeProvider)
+                },
+                new[]
+                {
+                    installedPath
+                }
+            );
 
             Assert.That(resolution.HasCompleteContext, Is.True);
             Assert.That(resolution.Diagnostics, Is.Empty);
@@ -203,11 +260,19 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(resolution.Context.Identity.CatalogVersion, Is.EqualTo("0.0.0-dev"));
             Assert.That(
                 resolution.Context.Sources.Select(source => source.Descriptor.SourceId),
-                Is.EquivalentTo(new[] { "game", "framework.external", "framework.installed" }));
+                Is.EquivalentTo(new[]
+                {
+                    "game",
+                    "framework.external",
+                    "framework.installed"
+                })
+            );
             Assert.That(
-                resolution.Context.Sources.Where(source => source.Descriptor.SourceId != "game")
+                resolution
+                    .Context.Sources.Where(source => source.Descriptor.SourceId != "game")
                     .All(source => source.Descriptor.IsReadOnly),
-                Is.True);
+                Is.True
+            );
         }
 
         [Test]
@@ -217,7 +282,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
                 Array.Empty<Type>(),
-                Array.Empty<string>());
+                Array.Empty<string>()
+            );
 
             var workspace = GameplayTagEditorWorkspace.Open(resolution, gameSourcePath);
 
@@ -237,11 +303,18 @@ namespace Bun3.Gameplay.Unity.Tests
             var gameSourcePath = WriteGameSource("game.json", "ability.jump");
             var externalPath = Path.Combine(_temporaryDirectory, "broken.json");
             File.WriteAllText(externalPath, "{not json", new UTF8Encoding(false));
-            FakeProvider.ExternalSourceMetadataPathsValue = new[] { externalPath };
+            FakeProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalPath
+            };
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
-                Array.Empty<string>());
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
+                Array.Empty<string>()
+            );
 
             var workspace = GameplayTagEditorWorkspace.Open(resolution, gameSourcePath);
 
@@ -259,7 +332,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
                 Array.Empty<Type>(),
-                Array.Empty<string>());
+                Array.Empty<string>()
+            );
 
             var workspace = GameplayTagEditorWorkspace.Open(resolution, gameSourcePath);
 
@@ -274,13 +348,19 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Complete_context_exposes_merged_catalog_provenance_and_source_documents()
         {
             var gameSourcePath = WriteGameSource("game.json", "ability.jump");
-            var externalPath = WriteMetadataSource(
-                "external.json", "framework.external", "ability.jump");
-            FakeProvider.ExternalSourceMetadataPathsValue = new[] { externalPath };
+            var externalPath = WriteMetadataSource("external.json", "framework.external", "ability.jump");
+            FakeProvider.ExternalSourceMetadataPathsValue = new[]
+            {
+                externalPath
+            };
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
                 gameSourcePath,
-                new[] { typeof(FakeProvider) },
-                Array.Empty<string>());
+                new[]
+                {
+                    typeof(FakeProvider)
+                },
+                Array.Empty<string>()
+            );
 
             var workspace = GameplayTagEditorWorkspace.Open(resolution, gameSourcePath);
 
@@ -288,9 +368,7 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(workspace.CanBuildCatalog, Is.True);
             Assert.That(workspace.Snapshot, Is.Not.Null);
             Assert.That(workspace.Snapshot!.Catalog.TryGet("ability.jump", out _), Is.True);
-            Assert.That(
-                workspace.Snapshot.Provenance.GetContributions("ability.jump").Count,
-                Is.EqualTo(2));
+            Assert.That(workspace.Snapshot.Provenance.GetContributions("ability.jump").Count, Is.EqualTo(2));
             Assert.That(workspace.Snapshot.Sources.Count, Is.EqualTo(2));
         }
 
@@ -298,8 +376,7 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Published_context_copies_the_exact_fingerprint()
         {
             var fingerprint = Enumerable.Range(0, 32).Select(value => (byte)value).ToArray();
-            var context = new GameplayTagPublishedCatalogContext(
-                "catalog.bin", "test-game", "1.2.3", fingerprint);
+            var context = new GameplayTagPublishedCatalogContext("catalog.bin", "test-game", "1.2.3", fingerprint);
 
             fingerprint[0] = 255;
 
@@ -307,72 +384,94 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(context.CatalogId, Is.EqualTo("test-game"));
             Assert.That(context.CatalogVersion, Is.EqualTo("1.2.3"));
             Assert.That(context.ExpectedFingerprint.ToArray()[0], Is.Zero);
-            Assert.Throws<ArgumentException>(() => new GameplayTagPublishedCatalogContext(
-                "catalog.bin", "test-game", "1.2.3", new byte[31]));
+            Assert.Throws<ArgumentException>(() =>
+                new GameplayTagPublishedCatalogContext("catalog.bin", "test-game", "1.2.3", new byte[31])
+            );
         }
 
         private string WriteGameSource(string fileName, string tag)
         {
             var path = Path.Combine(_temporaryDirectory, fileName);
-            File.WriteAllText(path,
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"" + tag
-                + "\",\"comment\":\"game\"}],\"redirects\":[]}",
-                new UTF8Encoding(false));
+            File.WriteAllText(
+                path,
+                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"" + tag + "\",\"comment\":\"game\"}],\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
             return path;
         }
 
-        private string WriteMetadataSource(
-            string fileName,
-            string sourceId,
-            string tag)
+        private string WriteMetadataSource(string fileName, string sourceId, string tag)
         {
             var path = Path.Combine(_temporaryDirectory, fileName);
-            File.WriteAllText(path,
-                "{\"schemaVersion\":1,\"source\":{\"id\":\"" + sourceId
-                + "\",\"displayName\":\"" + sourceId
-                + "\",\"kind\":\"packageJson\"},\"tags\":[{\"name\":\""
-                + tag + "\",\"comment\":\"framework\"}],\"redirects\":[]}",
-                new UTF8Encoding(false));
+            File.WriteAllText(
+                path,
+                "{\"schemaVersion\":1,\"source\":{\"id\":\""
+                    + sourceId
+                    + "\",\"displayName\":\""
+                    + sourceId
+                    + "\",\"kind\":\"packageJson\"},\"tags\":[{\"name\":\""
+                    + tag
+                    + "\",\"comment\":\"framework\"}],\"redirects\":[]}",
+                new UTF8Encoding(false)
+            );
             return path;
         }
 
         public sealed class FakeProvider : IGameplayTagBuildContextProvider
         {
-            public static string CatalogIdValue { get; set; } = "test-game";
-            public static IReadOnlyList<string> ExternalSourceMetadataPathsValue { get; set; } =
-                Array.Empty<string>();
+            public static string CatalogIdValue
+            {
+                get;
+                set;
+            } = "test-game";
+
+            public static IReadOnlyList<string> ExternalSourceMetadataPathsValue
+            {
+                get;
+                set;
+            } = Array.Empty<string>();
 
             public string CatalogId => CatalogIdValue;
-            public IReadOnlyList<string> ExternalSourceMetadataPaths =>
-                ExternalSourceMetadataPathsValue;
+
+            public IReadOnlyList<string> ExternalSourceMetadataPaths => ExternalSourceMetadataPathsValue;
+
             public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                new GameplayTagPublishedCatalogContext(
-                    "published.catalog", CatalogId, "1.0.0", new byte[32]);
+                new GameplayTagPublishedCatalogContext("published.catalog", CatalogId, "1.0.0", new byte[32]);
         }
 
         public sealed class SecondProvider : IGameplayTagBuildContextProvider
         {
             public string CatalogId => "second";
+
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
+
             public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                new GameplayTagPublishedCatalogContext(
-                    "published.catalog", CatalogId, "1.0.0", new byte[32]);
+                new GameplayTagPublishedCatalogContext("published.catalog", CatalogId, "1.0.0", new byte[32]);
         }
 
         public abstract class AbstractProvider : IGameplayTagBuildContextProvider
         {
-            public abstract string CatalogId { get; }
-            public abstract IReadOnlyList<string> ExternalSourceMetadataPaths { get; }
+            public abstract string CatalogId
+            {
+                get;
+            }
+
+            public abstract IReadOnlyList<string> ExternalSourceMetadataPaths
+            {
+                get;
+            }
+
             public abstract GameplayTagPublishedCatalogContext GetPublishedCatalog();
         }
 
         public sealed class GenericProvider<T> : IGameplayTagBuildContextProvider
         {
             public string CatalogId => "generic";
+
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
+
             public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                new GameplayTagPublishedCatalogContext(
-                    "published.catalog", CatalogId, "1.0.0", new byte[32]);
+                new GameplayTagPublishedCatalogContext("published.catalog", CatalogId, "1.0.0", new byte[32]);
         }
     }
 }

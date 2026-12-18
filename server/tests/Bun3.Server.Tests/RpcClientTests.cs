@@ -22,42 +22,60 @@ public class RpcClientTests
 
         public void OnConnected(IConnection connection) => Connection = connection;
 
-        public void OnPacket(IConnection connection, byte[] packet) =>
-            OnPacketReceived?.Invoke(connection, packet);
+        public void OnPacket(IConnection connection, byte[] packet) => OnPacketReceived?.Invoke(connection, packet);
 
-        public void OnClosed(IConnection connection, Exception? error) { }
+        public void OnClosed(IConnection connection, Exception? error)
+        {
+        }
     }
 
     private static Task<RpcClient<Request, Response, Update>> ConnectAsync(
-        ScriptedResponder responder, RpcClientOptions? options = null)
+        ScriptedResponder responder,
+        RpcClientOptions? options = null
+    )
     {
-        return RpcClient<Request, Response, Update>
-            .ConnectAsync(new InMemoryConnector(responder), options).AsTask();
+        return RpcClient<Request, Response, Update>.ConnectAsync(new InMemoryConnector(responder), options).AsTask();
     }
 
     private static void RespondOk(IConnection serverConn, byte[] packet)
     {
         var request = Request.Parser.ParseFrom(packet.AsSpan(1).ToArray());
-        var response = new Response { RequestId = request.RequestId, Status = 0 };
+        var response = new Response
+        {
+            RequestId = request.RequestId,
+            Status = 0
+        };
         if (request.BodyCase == Request.BodyOneofCase.GetServerTime)
         {
-            response.GetServerTime = new GetServerTimeResponse { UnixMs = 42 };
+            response.GetServerTime = new GetServerTimeResponse
+            {
+                UnixMs = 42
+            };
         }
         else
         {
-            response.BuyItem = new BuyItemResponse { RemainingGold = 1000 + request.BuyItem.ItemId };
+            response.BuyItem = new BuyItemResponse
+            {
+                RemainingGold = 1000 + request.BuyItem.ItemId
+            };
         }
+
         _ = serverConn.SendAsync(Wrap(Channels.Response, response));
     }
 
     [Test]
     public async Task Request_response_roundtrip()
     {
-        var responder = new ScriptedResponder { OnPacketReceived = RespondOk };
+        var responder = new ScriptedResponder
+        {
+            OnPacketReceived = RespondOk
+        };
         var client = await ConnectAsync(responder);
 
-        var reply = await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
-            .AsTask().WaitAsync(Timeout);
+        var reply = await client
+            .RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
+            .AsTask()
+            .WaitAsync(Timeout);
 
         Assert.That(reply.IsOk, Is.True);
         Assert.That(reply.Value!.UnixMs, Is.EqualTo(42));
@@ -70,12 +88,21 @@ public class RpcClientTests
         responder.OnPacketReceived = (conn, packet) =>
         {
             var request = Request.Parser.ParseFrom(packet.AsSpan(1).ToArray());
-            _ = conn.SendAsync(Wrap(Channels.Response, new Response { RequestId = request.RequestId, Status = -7 }));
+            _ = conn.SendAsync(Wrap(Channels.Response, new Response
+            {
+                RequestId = request.RequestId,
+                Status = -7
+            }));
         };
         var client = await ConnectAsync(responder);
 
-        var reply = await client.RequestAsync<BuyItemResponse>(new BuyItemRequest { ItemId = 3 })
-            .AsTask().WaitAsync(Timeout);
+        var reply = await client
+            .RequestAsync<BuyItemResponse>(new BuyItemRequest
+            {
+                ItemId = 3
+            })
+            .AsTask()
+            .WaitAsync(Timeout);
 
         Assert.That(reply.Status, Is.EqualTo(-7));
         Assert.That(reply.Value, Is.Null);
@@ -84,27 +111,30 @@ public class RpcClientTests
     [Test]
     public async Task Silent_server_causes_TimeoutException()
     {
-        var responder = new ScriptedResponder();   // never responds
-        var client = await ConnectAsync(responder, new RpcClientOptions
-        {
-            RequestTimeout = TimeSpan.FromMilliseconds(200),
-        });
+        var responder = new ScriptedResponder(); // never responds
+        var client = await ConnectAsync(
+            responder,
+            new RpcClientOptions
+            {
+                RequestTimeout = TimeSpan.FromMilliseconds(200)
+            }
+        );
 
         Assert.ThrowsAsync<TimeoutException>(async () =>
-            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
-                .AsTask().WaitAsync(Timeout));
+            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest()).AsTask().WaitAsync(Timeout)
+        );
     }
 
     [Test]
     public async Task Connection_close_fails_pending_requests()
     {
         var responder = new ScriptedResponder();
-        responder.OnPacketReceived = (conn, _) => conn.Close();   // disconnects instead of responding
+        responder.OnPacketReceived = (conn, _) => conn.Close(); // disconnects instead of responding
         var client = await ConnectAsync(responder);
 
         Assert.ThrowsAsync<ConnectionClosedException>(async () =>
-            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
-                .AsTask().WaitAsync(Timeout));
+            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest()).AsTask().WaitAsync(Timeout)
+        );
         Assert.That(client.IsConnected, Is.False);
     }
 
@@ -112,15 +142,19 @@ public class RpcClientTests
     public async Task Request_after_close_throws_immediately_not_after_timeout()
     {
         var responder = new ScriptedResponder();
-        var client = await ConnectAsync(responder, new RpcClientOptions
-        {
-            RequestTimeout = TimeSpan.FromSeconds(30),   // if it leaks into the timeout path, the test fails by exceeding it
-        });
+        var client = await ConnectAsync(
+            responder,
+            new RpcClientOptions
+            {
+                RequestTimeout = TimeSpan.FromSeconds(30), // if it leaks into the timeout path, the test fails by exceeding it
+            }
+        );
         client.Close();
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Assert.ThrowsAsync<ConnectionClosedException>(async () =>
-            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest()).AsTask().WaitAsync(Timeout));
+            await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest()).AsTask().WaitAsync(Timeout)
+        );
         Assert.That(sw.Elapsed, Is.LessThan(TimeSpan.FromSeconds(2)));
     }
 
@@ -135,7 +169,14 @@ public class RpcClientTests
         client.OnUpdate<BroadcastedUpdate>(u => received.TrySetResult(u.Text));
 
         _ = connector.ServerConnection!.SendAsync(
-            Wrap(Channels.Update, new Update { Broadcasted = new BroadcastedUpdate { Text = "hello" } }));
+            Wrap(Channels.Update, new Update
+            {
+                Broadcasted = new BroadcastedUpdate
+                {
+                    Text = "hello"
+                }
+            })
+        );
 
         Assert.That(await received.Task.WaitAsync(Timeout), Is.EqualTo("hello"));
     }
@@ -143,16 +184,28 @@ public class RpcClientTests
     [Test]
     public async Task Unregistered_update_is_ignored_without_closing()
     {
-        var responder = new ScriptedResponder { OnPacketReceived = RespondOk };
+        var responder = new ScriptedResponder
+        {
+            OnPacketReceived = RespondOk
+        };
         var connector = new InMemoryConnector(responder);
         var client = await RpcClient<Request, Response, Update>.ConnectAsync(connector).AsTask();
 
         _ = connector.ServerConnection!.SendAsync(
-            Wrap(Channels.Update, new Update { Broadcasted = new BroadcastedUpdate { Text = "nobody listens" } }));
+            Wrap(Channels.Update, new Update
+            {
+                Broadcasted = new BroadcastedUpdate
+                {
+                    Text = "nobody listens"
+                }
+            })
+        );
 
         // still works normally
-        var reply = await client.RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
-            .AsTask().WaitAsync(Timeout);
+        var reply = await client
+            .RequestAsync<GetServerTimeResponse>(new GetServerTimeRequest())
+            .AsTask()
+            .WaitAsync(Timeout);
         Assert.That(reply.IsOk, Is.True);
         Assert.That(client.IsConnected, Is.True);
     }
@@ -163,18 +216,37 @@ public class RpcClientTests
         var responder = new ScriptedResponder();
         responder.OnPacketReceived = (conn, packet) =>
         {
-            if (packet[0] != Channels.Control) return;
-            var control = Control.Parser.ParseFrom(packet.AsSpan(1).ToArray());
-            if (control.BodyCase != Control.BodyOneofCase.Ping) return;
-            _ = conn.SendAsync(Wrap(Channels.Control, new Control
+            if (packet[0] != Channels.Control)
             {
-                Pong = new Pong { ClientTimeUnixMs = control.Ping.ClientTimeUnixMs },
-            }));
+                return;
+            }
+
+            var control = Control.Parser.ParseFrom(packet.AsSpan(1).ToArray());
+            if (control.BodyCase != Control.BodyOneofCase.Ping)
+            {
+                return;
+            }
+
+            _ = conn.SendAsync(
+                Wrap(
+                    Channels.Control,
+                    new Control
+                    {
+                        Pong = new Pong
+                        {
+                            ClientTimeUnixMs = control.Ping.ClientTimeUnixMs
+                        }
+                    }
+                )
+            );
         };
-        var client = await ConnectAsync(responder, new RpcClientOptions
-        {
-            PingInterval = TimeSpan.FromMilliseconds(100),
-        });
+        var client = await ConnectAsync(
+            responder,
+            new RpcClientOptions
+            {
+                PingInterval = TimeSpan.FromMilliseconds(100)
+            }
+        );
 
         for (var i = 0; i < 50 && client.LastRttMs < 0; i++)
         {
@@ -191,6 +263,7 @@ public class RpcClientTests
         var client = await ConnectAsync(responder);
 
         Assert.ThrowsAsync<ArgumentException>(async () =>
-            await client.RequestAsync<BuyItemResponse>(new GetServerTimeRequest()));
+            await client.RequestAsync<BuyItemResponse>(new GetServerTimeRequest())
+        );
     }
 }

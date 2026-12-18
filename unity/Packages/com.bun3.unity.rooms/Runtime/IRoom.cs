@@ -15,10 +15,16 @@ namespace Bun3.Unity.Rooms
         }
 
         /// <summary>Backend-stable member identifier. A Steam backend uses the decimal SteamID.</summary>
-        public string Id { get; }
+        public string Id
+        {
+            get;
+        }
 
         /// <summary>Join time in backend units; earlier joins have smaller values.</summary>
-        public long JoinedAt { get; }
+        public long JoinedAt
+        {
+            get;
+        }
     }
 
     /// <summary>
@@ -27,34 +33,64 @@ namespace Bun3.Unity.Rooms
     public interface IRoom
     {
         /// <summary>Backend room identifier, accepted by <see cref="IRoomBackend.JoinByIdAsync"/>.</summary>
-        string Id { get; }
+        string Id
+        {
+            get;
+        }
 
         /// <summary>Code players type to join.</summary>
-        RoomCode Code { get; }
+        RoomCode Code
+        {
+            get;
+        }
 
         /// <summary>Display name given at creation; null when the backend does not know it.</summary>
-        string Name { get; }
+        string Name
+        {
+            get;
+        }
 
         /// <summary>Current members, owner included.</summary>
-        IReadOnlyList<RoomMember> Members { get; }
+        IReadOnlyList<RoomMember> Members
+        {
+            get;
+        }
 
         /// <summary>Member capacity including the owner; 0 when the backend does not know it.</summary>
-        int MaxMembers { get; }
+        int MaxMembers
+        {
+            get;
+        }
 
         /// <summary>Id of the local member; null until the backend knows it.</summary>
-        string LocalMemberId { get; }
+        string LocalMemberId
+        {
+            get;
+        }
 
         /// <summary>Id of the member allowed to change the room.</summary>
-        string OwnerId { get; }
+        string OwnerId
+        {
+            get;
+        }
 
         /// <summary>Whether the local member owns the room.</summary>
-        bool IsOwner { get; }
+        bool IsOwner
+        {
+            get;
+        }
 
         /// <summary>Whether the room accepts new members: the owner's latest <see cref="SetJoinableAsync"/>, true when created.</summary>
-        bool IsJoinable { get; }
+        bool IsJoinable
+        {
+            get;
+        }
 
         /// <summary>Whether the room appears in <see cref="IRoomBackend.ListPublicAsync"/>; false when created.</summary>
-        bool IsPublic { get; }
+        bool IsPublic
+        {
+            get;
+        }
 
         /// <summary>Room data for <paramref name="key"/>; null when absent.</summary>
         string GetData(string key);

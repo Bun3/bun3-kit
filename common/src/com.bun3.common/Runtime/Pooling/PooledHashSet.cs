@@ -29,9 +29,15 @@ namespace Bun3.Common.Pooling
         {
             var pool = Interlocked.Exchange(ref _pool, null);
             if (pool == null)
+            {
                 return;
+            }
+
             if (Count > pool.MaxRetainedCount)
+            {
                 return;
+            }
+
             Clear();
             pool.Release(this);
         }

@@ -22,9 +22,14 @@ namespace Bun3.Gameplay.Tests
             Assert.That(readRows, Has.Length.EqualTo(144));
             Assert.That(mutationRows, Has.Length.EqualTo(96));
             foreach (var row in readRows)
+            {
                 TestContext.Out.WriteLine(row.ToLogLine());
+            }
+
             foreach (var row in mutationRows)
+            {
                 TestContext.Out.WriteLine(row.ToLogLine());
+            }
         }
 
         [Test]
@@ -34,13 +39,18 @@ namespace Bun3.Gameplay.Tests
                 catalogSize: 50_000,
                 exactKinds: 64,
                 depth: 16,
-                containerKind: TagContainerKind.TagCountContainer);
+                containerKind: TagContainerKind.TagCountContainer
+            );
             fixture.WarmUp();
 
             var checksum = 0;
             Assert.That(
-                () => { checksum = fixture.RunNewQueries(100_000, TagQueryKind.ParentHit); },
-                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                () =>
+                {
+                    checksum = fixture.RunNewQueries(100_000, TagQueryKind.ParentHit);
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
             Assert.That(checksum, Is.EqualTo(100_000));
         }
 
@@ -52,12 +62,17 @@ namespace Bun3.Gameplay.Tests
                 exactKinds: 64,
                 depth: 16,
                 containerKind: TagContainerKind.TagCountContainer,
-                startEmpty: true);
+                startEmpty: true
+            );
             fixture.WarmUpMutation();
             var checksum = 0;
             Assert.That(
-                () => { checksum = fixture.RunReservedAddRemoveCycles(1_000); },
-                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                () =>
+                {
+                    checksum = fixture.RunReservedAddRemoveCycles(1_000);
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
             Assert.That(checksum, Is.EqualTo(93_000));
         }
     }

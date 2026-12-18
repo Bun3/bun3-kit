@@ -17,7 +17,8 @@ namespace Bun3.Server.Items
             RewardTable table,
             IRandomSource rng,
             out int failedIndex,
-            List<ItemInstance<TState>>? created = null)
+            List<ItemInstance<TState>>? created = null
+        )
         {
             failedIndex = -1;
             if (table == null)

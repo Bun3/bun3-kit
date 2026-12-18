@@ -15,6 +15,7 @@ namespace Bun3.Unity.Audio.Tests
             {
                 def.Intro = AudioClip.Create("intro", 4410, 1, 44100, false); // 0.1 s
             }
+
             def.Loop = AudioClip.Create("loop", 4410, 1, 44100, false);
             def.DefaultFade = defaultFade;
             return def;
@@ -23,7 +24,10 @@ namespace Bun3.Unity.Audio.Tests
         private static SoundDef SoundMusic(float volume = 1f)
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { AudioClip.Create("bgm", 4410, 1, 44100, false) };
+            def.Clips = new[]
+            {
+                AudioClip.Create("bgm", 4410, 1, 44100, false)
+            };
             def.Volume = new FloatRange(volume, volume);
             def.VolumeGroup = "music";
             return def;
@@ -34,11 +38,17 @@ namespace Bun3.Unity.Audio.Tests
         {
             var gain = 0.5f;
             string resolved = null;
-            using var sys = new SoundSystem(new SoundSystemConfig
-            {
-                SfxVoices = 1,
-                GroupGain = group => { resolved = group; return gain; },
-            });
+            using var sys = new SoundSystem(
+                new SoundSystemConfig
+                {
+                    SfxVoices = 1,
+                    GroupGain = group =>
+                    {
+                        resolved = group;
+                        return gain;
+                    },
+                }
+            );
             var def = SoundMusic(volume: 0.8f);
             sys.PlayMusic(def);
             var ch = sys.ActiveMusic;
@@ -58,7 +68,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_SoundDefRouting_IsRestoredForMusicDefOnSameChannel()
         {
-            var config = new SoundSystemConfig { SfxVoices = 1 };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 1
+            };
             using var sys = new SoundSystem(config);
             Assume.That(config.SfxGroup, Is.Not.Null);
             Assume.That(config.MusicGroup, Is.Not.Null);
@@ -81,11 +94,13 @@ namespace Bun3.Unity.Audio.Tests
             var def = SoundMusic();
             def.Priority = 40;
             AudioSource configured = null;
-            using var sys = new SoundSystem(new SoundSystemConfig
-            {
-                SfxVoices = 1,
-                OnVoiceConfigured = (source, _) => configured = source,
-            });
+            using var sys = new SoundSystem(
+                new SoundSystemConfig
+                {
+                    SfxVoices = 1,
+                    OnVoiceConfigured = (source, _) => configured = source
+                }
+            );
             sys.Play(def);
             Assert.That(configured.priority, Is.EqualTo(40));
             for (var i = 0; i < 2; i++)
@@ -93,13 +108,17 @@ namespace Bun3.Unity.Audio.Tests
                 Assert.That(sys.MusicIntroSources[i].priority, Is.Zero);
                 Assert.That(sys.MusicLoopSources[i].priority, Is.Zero);
             }
+
             yield break;
         }
 
         [UnityTest]
         public IEnumerator PlayMusic_WithIntro_HandsOffToLoop()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(Def(withIntro: true));
             Assert.IsTrue(sys.IsMusicPlaying);
             var ch = sys.ActiveMusic;
@@ -114,7 +133,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_NoIntro_StartsOnLoop()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(Def(withIntro: false));
             var ch = sys.ActiveMusic;
             yield return new WaitForSecondsRealtime(0.2f);
@@ -125,7 +147,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator StopMusic_WithFade_EndsTrack()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(Def(withIntro: false));
             yield return null;
             sys.StopMusic(fadeOut: 0.1f);
@@ -139,7 +164,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_FadeIn_RampsFactor()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(Def(withIntro: false), fade: 1f);
             var ch = sys.ActiveMusic;
             sys.TickMusic(0.5f);

@@ -28,7 +28,10 @@ namespace Bun3.Gameplay.Effects
             for (var t = 0; t < count; t++)
             {
                 var target = _resolver.TargetAt(t);
-                if (target.Owner == this && target.NextDueTick > CurrentTick) continue;
+                if (target.Owner == this && target.NextDueTick > CurrentTick)
+                {
+                    continue;
+                }
 
                 AdvanceVisitCount++;
                 Track(target);
@@ -38,7 +41,10 @@ namespace Bun3.Gameplay.Effects
                 for (var i = 0; i < active.Count; i++)
                 {
                     var instance = active[i];
-                    if (instance.CreatedTick == CurrentTick) continue;   // created this tick; starts advancing next tick
+                    if (instance.CreatedTick == CurrentTick)
+                    {
+                        continue; // created this tick; starts advancing next tick
+                    }
 
                     var effect = _catalog.GetEffect(instance.EffectId);
 
@@ -74,7 +80,11 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Number of targets phase 2 processed — targets with nothing due are skipped.</summary>
-        internal long AdvanceVisitCount { get; private set; }
+        internal long AdvanceVisitCount
+        {
+            get;
+            private set;
+        }
 
         // Last tick whose time step (phase 2) has run.
         private long AdvancedThroughTick => _lastAdvancedTick == CurrentTick ? CurrentTick : CurrentTick - 1;
@@ -86,19 +96,37 @@ namespace Bun3.Gameplay.Effects
         {
             var advancedThrough = AdvancedThroughTick;
             var baseline = target.AdvancedThrough;
-            if (baseline != EffectTarget.UnknownTick && baseline >= advancedThrough) return;   // already ahead, e.g. advanced earlier in this time step
+            if (baseline != EffectTarget.UnknownTick && baseline >= advancedThrough)
+            {
+                return; // already ahead, e.g. advanced earlier in this time step
+            }
+
             target.AdvancedThrough = advancedThrough;
-            if (baseline == EffectTarget.UnknownTick) return;
+            if (baseline == EffectTarget.UnknownTick)
+            {
+                return;
+            }
 
             var timed = target.TimedEffects;
             for (var i = 0; i < timed.Count; i++)
             {
                 var instance = timed[i];
                 var owed = advancedThrough - Math.Max(baseline, instance.CreatedTick);
-                if (owed <= 0) continue;
+                if (owed <= 0)
+                {
+                    continue;
+                }
+
                 var effect = _catalog.GetEffect(instance.EffectId);
-                if (effect.PeriodTicks > 0) instance.PeriodCountdown -= (int)owed;
-                if (effect.DurationType == EffectDurationType.Duration) instance.RemainingTicks -= (int)owed;
+                if (effect.PeriodTicks > 0)
+                {
+                    instance.PeriodCountdown -= (int)owed;
+                }
+
+                if (effect.DurationType == EffectDurationType.Duration)
+                {
+                    instance.RemainingTicks -= (int)owed;
+                }
             }
         }
 
@@ -113,18 +141,39 @@ namespace Bun3.Gameplay.Effects
                 var instance = timed[i];
                 var effect = _catalog.GetEffect(instance.EffectId);
                 var from = Math.Max(tick, instance.CreatedTick);
-                if (effect.PeriodTicks > 0 && instance.PeriodCountdown > 0) due = Math.Min(due, from + instance.PeriodCountdown);
-                if (effect.DurationType == EffectDurationType.Duration) due = Math.Min(due, from + Math.Max(1, instance.RemainingTicks));
+                if (effect.PeriodTicks > 0 && instance.PeriodCountdown > 0)
+                {
+                    due = Math.Min(due, from + instance.PeriodCountdown);
+                }
+
+                if (effect.DurationType == EffectDurationType.Duration)
+                {
+                    due = Math.Min(due, from + Math.Max(1, instance.RemainingTicks));
+                }
             }
 
             return due;
         }
 
         // Period elapsed: same path as Instant — Modifiers adjust Base (Add-only, enforced at Build), Executions run.
-        private void FirePeriodic(CompiledEffect effect, EffectTarget target, EffectInstance instance, BigNum eventMagnitude)
+        private void FirePeriodic(
+            CompiledEffect effect,
+            EffectTarget target,
+            EffectInstance instance,
+            BigNum eventMagnitude
+        )
         {
             var hasSource = _resolver.TryResolve(instance.Source, out var source) && source is not null;
-            ExecuteOnBase(effect, target, source, hasSource, instance.Source, instance.Level, instance.Stack, eventMagnitude);
+            ExecuteOnBase(
+                effect,
+                target,
+                source,
+                hasSource,
+                instance.Source,
+                instance.Level,
+                instance.Stack,
+                eventMagnitude
+            );
         }
 
         // Expiry: with the RemoveOneAndRefresh stack policy and stacks remaining, drop one stack and reset
@@ -142,7 +191,13 @@ namespace Bun3.Gameplay.Effects
                 return;
             }
 
-            RemoveInstanceCompletely(target, instance, effect, EffectLifecycleKind.Expired, ChainTrigger.OnCompleteNormal);
+            RemoveInstanceCompletely(
+                target,
+                instance,
+                effect,
+                EffectLifecycleKind.Expired,
+                ChainTrigger.OnCompleteNormal
+            );
         }
 
         /// <summary>Makes this pipeline the target's owner: it advances the target's time and records its
@@ -150,7 +205,11 @@ namespace Bun3.Gameplay.Effects
         /// instances created on another clock count as already existing, so they advance on the next time step.</summary>
         internal void Track(EffectTarget target)
         {
-            if (target.Owner == this) return;
+            if (target.Owner == this)
+            {
+                return;
+            }
+
             target.SyncTime();
             target.Owner = this;
             target.ResetTimeBaseline();
@@ -158,14 +217,21 @@ namespace Bun3.Gameplay.Effects
             var active = target.ActiveEffects;
             for (var i = 0; i < active.Count; i++)
             {
-                if (active[i].CreatedTick >= CurrentTick) active[i].CreatedTick = CurrentTick - 1;
+                if (active[i].CreatedTick >= CurrentTick)
+                {
+                    active[i].CreatedTick = CurrentTick - 1;
+                }
             }
         }
 
         /// <summary>Releases a target this pipeline owns, settling its time first. Time stops until it is tracked again.</summary>
         internal void Untrack(EffectTarget target)
         {
-            if (target.Owner != this) return;
+            if (target.Owner != this)
+            {
+                return;
+            }
+
             CatchUp(target);
             target.Owner = null;
             target.ResetTimeBaseline();

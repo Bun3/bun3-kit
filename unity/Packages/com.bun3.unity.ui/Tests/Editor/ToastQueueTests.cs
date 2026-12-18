@@ -13,6 +13,8 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             public string Last;
             public int BindCount;
+
+            [NonSerialized]
             public UniTaskCompletionSource WaitSource;
 
             protected internal override void OnData(string data)
@@ -21,8 +23,8 @@ namespace Bun3.Unity.UI.Editor.Tests
                 BindCount++;
             }
 
-            protected internal override UniTask WaitAsync(float duration, CancellationToken cancellationToken)
-                => (WaitSource = new UniTaskCompletionSource()).Task;
+            protected internal override UniTask WaitAsync(float duration, CancellationToken cancellationToken) =>
+                (WaitSource = new UniTaskCompletionSource()).Task;
         }
 
         private TestToast _view;
@@ -38,8 +40,12 @@ namespace Bun3.Unity.UI.Editor.Tests
         public void SetUp()
         {
             _view = null; // NUnit reuses the fixture — drop the previous test's destroyed reference.
-            _queue = new ToastQueue<string>(CreateView, defaultDuration: 2f, capacity: 2,
-                duplicateComparer: StringComparer.Ordinal);
+            _queue = new ToastQueue<string>(
+                CreateView,
+                defaultDuration: 2f,
+                capacity: 2,
+                duplicateComparer: StringComparer.Ordinal
+            );
         }
 
         [TearDown]
@@ -47,7 +53,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             _queue.Dispose();
             if (_view)
+            {
                 UnityEngine.Object.DestroyImmediate(_view.gameObject);
+            }
         }
 
         [Test]
@@ -75,9 +83,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         [Test]
         public void Show_OverCapacity_Dropped()
         {
-            _queue.Show("a");           // Showing.
+            _queue.Show("a"); // Showing.
             _queue.Show("b");
-            _queue.Show("c");           // pending 2 = capacity
+            _queue.Show("c"); // pending 2 = capacity
 
             Assert.IsFalse(_queue.Show("d"), "Requests over the pending cap must be dropped.");
             Assert.AreEqual(2, _queue.PendingCount);

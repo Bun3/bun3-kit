@@ -17,7 +17,9 @@ namespace Bun3.Unity.Core.Tests
         public void TearDown()
         {
             if (_target != null)
+            {
                 Object.Destroy(_target);
+            }
         }
 
         [UnityTest]
@@ -38,6 +40,7 @@ namespace Bun3.Unity.Core.Tests
                     Juice.Punch(_target.transform, 1.5f, 0.1f);
                     retriggered = true;
                 }
+
                 yield return null;
             }
 

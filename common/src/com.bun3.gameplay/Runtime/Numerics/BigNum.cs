@@ -60,7 +60,7 @@ namespace Bun3.Gameplay.Numerics
         private static int CountDigits64(ulong value)
         {
             // Branch tree, 4-5 comparisons — hot-path saving over a linear scan (up to 19)
-            if (value < 10_000_000_000UL)   // < 10^10
+            if (value < 10_000_000_000UL) // < 10^10
             {
                 if (value < 100_000UL)
                 {
@@ -80,7 +80,7 @@ namespace Bun3.Gameplay.Numerics
                 return value < 100_000_000UL ? 8 : (value < 1_000_000_000UL ? 9 : 10);
             }
 
-            if (value < 1_000_000_000_000_000UL)   // < 10^15
+            if (value < 1_000_000_000_000_000UL) // < 10^15
             {
                 if (value < 1_000_000_000_000UL)
                 {
@@ -95,9 +95,7 @@ namespace Bun3.Gameplay.Numerics
                 return value < 10_000_000_000_000_000UL ? 16 : 17;
             }
 
-            return value < 1_000_000_000_000_000_000UL
-                ? 18
-                : (value < 10_000_000_000_000_000_000UL ? 19 : 20);
+            return value < 1_000_000_000_000_000_000UL ? 18 : (value < 10_000_000_000_000_000_000UL ? 19 : 20);
         }
 
         private static int CountDigits128(ulong hi, ulong lo)
@@ -154,8 +152,7 @@ namespace Bun3.Gameplay.Numerics
         /// <exception cref="ArgumentOutOfRangeException">
         /// When <paramref name="mantissa"/> is <see cref="long.MinValue"/>, outside the symmetric mantissa range.
         /// </exception>
-        public static BigNum FromParts(long mantissa, int exponent) =>
-            Canonicalize(mantissa, exponent);
+        public static BigNum FromParts(long mantissa, int exponent) => Canonicalize(mantissa, exponent);
 
         /// <summary>long integers convert exactly.</summary>
         /// <exception cref="ArgumentOutOfRangeException">
@@ -206,7 +203,7 @@ namespace Bun3.Gameplay.Numerics
                 exponent--;
             }
 
-            var mantissa = (long)abs;   // truncate toward zero
+            var mantissa = (long)abs; // truncate toward zero
             return Canonicalize(negative ? -mantissa : mantissa, exponent);
         }
 
@@ -260,8 +257,10 @@ namespace Bun3.Gameplay.Numerics
             {
                 // The only value whose absolute negation overflows — outside the symmetric mantissa range
                 throw new ArgumentOutOfRangeException(
-                    nameof(mantissa), mantissa,
-                    "BigNum mantissa must be at least -long.MaxValue.");
+                    nameof(mantissa),
+                    mantissa,
+                    "BigNum mantissa must be at least -long.MaxValue."
+                );
             }
 
             if (mantissa % 10 == 0)
@@ -299,7 +298,7 @@ namespace Bun3.Gameplay.Numerics
 
             if (exponent < -MaxExponent)
             {
-                return default;   // underflow — tiny magnitudes converge to zero
+                return default; // underflow — tiny magnitudes converge to zero
             }
 
             return new BigNum(mantissa, (int)exponent);
@@ -469,13 +468,13 @@ namespace Bun3.Gameplay.Numerics
         {
             if (hi == 0 && lo <= long.MaxValue)
             {
-                return (long)lo;   // no reduction needed — fast path for the common gameplay band
+                return (long)lo; // no reduction needed — fast path for the common gameplay band
             }
 
             var digits = CountDigits128(hi, lo);
             if (digits > MantissaMaxDigits)
             {
-                var k = Math.Min(digits - MantissaMaxDigits, MantissaMaxDigits);   // Pow10 table cap (10^19)
+                var k = Math.Min(digits - MantissaMaxDigits, MantissaMaxDigits); // Pow10 table cap (10^19)
                 Int128Math.DivRem(hi, lo, Pow10[k], out hi, out lo, out _);
                 exponent += k;
             }
@@ -491,16 +490,20 @@ namespace Bun3.Gameplay.Numerics
         }
 
         private static void Add128(
-            ulong leftHi, ulong leftLo, ulong rightHi, ulong rightLo,
-            out ulong resultHi, out ulong resultLo)
+            ulong leftHi,
+            ulong leftLo,
+            ulong rightHi,
+            ulong rightLo,
+            out ulong resultHi,
+            out ulong resultLo
+        )
         {
             resultLo = unchecked(leftLo + rightLo);
             var carry = resultLo < leftLo ? 1UL : 0UL;
             resultHi = unchecked(leftHi + rightHi + carry);
         }
 
-        private static int Compare128(
-            ulong leftHi, ulong leftLo, ulong rightHi, ulong rightLo)
+        private static int Compare128(ulong leftHi, ulong leftLo, ulong rightHi, ulong rightLo)
         {
             if (leftHi != rightHi)
             {
@@ -516,16 +519,20 @@ namespace Bun3.Gameplay.Numerics
         }
 
         private static void Subtract128(
-            ulong largerHi, ulong largerLo, ulong smallerHi, ulong smallerLo,
-            out ulong resultHi, out ulong resultLo)
+            ulong largerHi,
+            ulong largerLo,
+            ulong smallerHi,
+            ulong smallerLo,
+            out ulong resultHi,
+            out ulong resultLo
+        )
         {
             var borrow = largerLo < smallerLo ? 1UL : 0UL;
             resultLo = unchecked(largerLo - smallerLo);
             resultHi = unchecked(largerHi - smallerHi - borrow);
         }
 
-        private static void ScaleMantissa128(
-            ulong mantissa, int decimalShift, out ulong hi, out ulong lo)
+        private static void ScaleMantissa128(ulong mantissa, int decimalShift, out ulong hi, out ulong lo)
         {
             hi = 0;
             lo = mantissa;
@@ -550,8 +557,7 @@ namespace Bun3.Gameplay.Numerics
             }
 
             var magnitude = (long)CountDigits64((ulong)Math.Abs(Mantissa)) + Exponent - 1;
-            var otherMagnitude = (long)CountDigits64((ulong)Math.Abs(other.Mantissa))
-                                 + other.Exponent - 1;
+            var otherMagnitude = (long)CountDigits64((ulong)Math.Abs(other.Mantissa)) + other.Exponent - 1;
             var magnitudeComparison = magnitude.CompareTo(otherMagnitude);
             if (magnitudeComparison != 0)
             {
@@ -559,11 +565,13 @@ namespace Bun3.Gameplay.Numerics
             }
 
             var exponent = Math.Min(Exponent, other.Exponent);
+            ScaleMantissa128((ulong)Math.Abs(Mantissa), Exponent - exponent, out var hi, out var lo);
             ScaleMantissa128(
-                (ulong)Math.Abs(Mantissa), Exponent - exponent, out var hi, out var lo);
-            ScaleMantissa128(
-                (ulong)Math.Abs(other.Mantissa), other.Exponent - exponent,
-                out var otherHi, out var otherLo);
+                (ulong)Math.Abs(other.Mantissa),
+                other.Exponent - exponent,
+                out var otherHi,
+                out var otherLo
+            );
             var alignedComparison = Compare128(hi, lo, otherHi, otherLo);
             return Sign > 0 ? alignedComparison : -alignedComparison;
         }
@@ -609,7 +617,8 @@ namespace Bun3.Gameplay.Numerics
         public override string ToString() =>
             Exponent == 0
                 ? Mantissa.ToString(CultureInfo.InvariantCulture)
-                : Mantissa.ToString(CultureInfo.InvariantCulture) + "e"
-                  + Exponent.ToString(CultureInfo.InvariantCulture);
+                : Mantissa.ToString(CultureInfo.InvariantCulture)
+                    + "e"
+                    + Exponent.ToString(CultureInfo.InvariantCulture);
     }
 }

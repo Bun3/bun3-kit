@@ -19,10 +19,13 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             public UniTaskCompletionSource DelaySource;
 
-            public TestLoadingOverlay(ViewFactory factory) : base(factory, showDelay: 0.2f) { }
+            public TestLoadingOverlay(ViewFactory factory)
+                : base(factory, showDelay: 0.2f)
+            {
+            }
 
-            protected override UniTask DelayAsync(float seconds, CancellationToken cancellationToken)
-                => (DelaySource = new UniTaskCompletionSource()).Task;
+            protected override UniTask DelayAsync(float seconds, CancellationToken cancellationToken) =>
+                (DelaySource = new UniTaskCompletionSource()).Task;
         }
 
         private TestLoadingView _view;
@@ -46,7 +49,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             _overlay.Dispose();
             if (_view)
+            {
                 Object.DestroyImmediate(_view.gameObject);
+            }
         }
 
         [Test]
@@ -57,7 +62,10 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             _overlay.DelaySource.TrySetResult();
 
-            Assert.IsFalse(_overlay.IsVisible, "Work finishing within the delay must never show the overlay (flash prevention).");
+            Assert.IsFalse(
+                _overlay.IsVisible,
+                "Work finishing within the delay must never show the overlay (flash prevention)."
+            );
             Assert.IsNull(_view, "The view must not even be created.");
         }
 

@@ -7,22 +7,40 @@ namespace Bun3.Gameplay.Tags.Catalog
     public sealed class TagCatalogDiagnostic
     {
         /// <summary>Stable machine-readable diagnostic code.</summary>
-        public string Code { get; }
+        public string Code
+        {
+            get;
+        }
 
         /// <summary>Severity of the diagnostic.</summary>
-        public TagCatalogDiagnosticSeverity Severity { get; }
+        public TagCatalogDiagnosticSeverity Severity
+        {
+            get;
+        }
 
         /// <summary>Source identifier for the diagnostic, or empty for catalog-wide diagnostics.</summary>
-        public string SourceId { get; }
+        public string SourceId
+        {
+            get;
+        }
 
         /// <summary>Origin path or declaration label the diagnostic refers to.</summary>
-        public string Origin { get; }
+        public string Origin
+        {
+            get;
+        }
 
         /// <summary>Canonical tag path the diagnostic refers to.</summary>
-        public string CanonicalPath { get; }
+        public string CanonicalPath
+        {
+            get;
+        }
 
         /// <summary>Human-readable diagnostic description.</summary>
-        public string Message { get; }
+        public string Message
+        {
+            get;
+        }
 
         internal TagCatalogDiagnostic(
             string code,
@@ -30,7 +48,8 @@ namespace Bun3.Gameplay.Tags.Catalog
             string sourceId,
             string origin,
             string canonicalPath,
-            string message)
+            string message
+        )
         {
             Code = code ?? throw new ArgumentNullException(nameof(code));
             Severity = severity;

@@ -8,14 +8,21 @@ namespace Bun3.Unity.Telemetry
         /// <summary>Hierarchy path joined with "/" from the root, without "(Clone)".</summary>
         internal static string Of(Transform t)
         {
-            if (t == null) return "";
+            if (t == null)
+            {
+                return "";
+            }
+
             var sb = ZString.CreateStringBuilder();
             try
             {
                 Append(ref sb, t);
                 return sb.ToString();
             }
-            finally { sb.Dispose(); }
+            finally
+            {
+                sb.Dispose();
+            }
         }
 
         static void Append(ref Utf16ValueStringBuilder sb, Transform t)
@@ -25,6 +32,7 @@ namespace Bun3.Unity.Telemetry
                 Append(ref sb, t.parent);
                 sb.Append('/');
             }
+
             sb.Append(Segment(t.name));
         }
 
@@ -32,9 +40,17 @@ namespace Bun3.Unity.Telemetry
         static string Segment(string name)
         {
             name = name.Replace("(Clone)", "");
-            if (!name.StartsWith("Item ")) return name;
+            if (!name.StartsWith("Item "))
+            {
+                return name;
+            }
+
             var i = 5;
-            while (i < name.Length && char.IsDigit(name[i])) i++;
+            while (i < name.Length && char.IsDigit(name[i]))
+            {
+                i++;
+            }
+
             return i > 5 && i < name.Length && name[i] == ':' ? name.Substring(0, i) : name;
         }
     }

@@ -31,33 +31,43 @@ namespace Bun3.Unity.Window.Editor
             if (s.FullScreenMode != FullScreenMode.Windowed)
             {
                 warnings.Add(
-                    $"Fullscreen Mode is {s.FullScreenMode}; overlays need Windowed — exclusive fullscreen bypasses DWM composition entirely.");
+                    $"Fullscreen Mode is {s.FullScreenMode}; overlays need Windowed — exclusive fullscreen bypasses DWM composition entirely."
+                );
             }
+
             if (!s.RunInBackground)
             {
-                warnings.Add(
-                    "Run In Background is off; an overlay must keep animating while other apps have focus.");
+                warnings.Add("Run In Background is off; an overlay must keep animating while other apps have focus.");
             }
+
             if (s.FirstGraphicsApi != GraphicsDeviceType.Direct3D11)
             {
                 warnings.Add(
-                    $"First graphics API is {s.FirstGraphicsApi}; per-pixel (DWM) transparency is only verified on Direct3D11. Other APIs may need the ColorKey method.");
+                    $"First graphics API is {s.FirstGraphicsApi}; per-pixel (DWM) transparency is only verified on Direct3D11. Other APIs may need the ColorKey method."
+                );
             }
+
             if (s.UseFlipModelSwapchain)
             {
                 warnings.Add(
-                    "DXGI Flip Model Swapchain is on; flip-model presentation is believed to discard the alpha channel before DWM composition, breaking per-pixel transparency. Disable it (Player > Resolution and Presentation) or use the ColorKey method.");
+                    "DXGI Flip Model Swapchain is on; flip-model presentation is believed to discard the alpha channel before DWM composition, breaking per-pixel transparency. Disable it (Player > Resolution and Presentation) or use the ColorKey method."
+                );
             }
+
             if (s.AllowHdrDisplaySupport)
             {
                 warnings.Add(
-                    "HDR Display Output is allowed; HDR swapchains do not compose with per-pixel window transparency.");
+                    "HDR Display Output is allowed; HDR swapchains do not compose with per-pixel window transparency."
+                );
             }
+
             if (s.ResizableWindow)
             {
                 warnings.Add(
-                    "Resizable Window is on; the borderless overlay window has no resize affordance and unexpected resizes distort the overlay (recommended off).");
+                    "Resizable Window is on; the borderless overlay window has no resize affordance and unexpected resizes distort the overlay (recommended off)."
+                );
             }
+
             return warnings;
         }
 
@@ -70,6 +80,7 @@ namespace Bun3.Unity.Window.Editor
                 Debug.Log("OverlaySettingsValidator | All overlay-relevant player settings look good.");
                 return;
             }
+
             foreach (var warning in warnings)
             {
                 Debug.LogWarning("OverlaySettingsValidator | " + warning);
@@ -96,11 +107,14 @@ namespace Bun3.Unity.Window.Editor
 
             public void OnPreprocessBuild(BuildReport report)
             {
-                if (report.summary.platform != BuildTarget.StandaloneWindows64
-                    && report.summary.platform != BuildTarget.StandaloneWindows)
+                if (
+                    report.summary.platform != BuildTarget.StandaloneWindows64
+                    && report.summary.platform != BuildTarget.StandaloneWindows
+                )
                 {
                     return;
                 }
+
                 foreach (var warning in CollectWarnings(Capture()))
                 {
                     Debug.LogWarning("OverlaySettingsValidator | " + warning);

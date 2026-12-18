@@ -14,8 +14,11 @@ public sealed class UnitTests
     {
         ReadOnlySpan<ushort> attributes = stackalloc ushort[]
         {
-            EffectTestKit.Hp, EffectTestKit.MaxHp, EffectTestKit.Mp,
-            EffectTestKit.Attack, EffectTestKit.Resistance,
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp,
+            EffectTestKit.Mp,
+            EffectTestKit.Attack,
+            EffectTestKit.Resistance,
         };
         return new Unit(new TargetId(id), EffectTestKit.BuildAttributeRegistry(), attributes, kit.TagCatalog, ownerId);
     }

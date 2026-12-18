@@ -26,8 +26,8 @@ namespace Bun3.Unity.UI.Popups
         private bool _useArranger;
 
         /// <param name="factory">Key to popup instance loader. Becomes the pool's loader when pooling.</param>
-        public PopupManagerBuilder(PopupFactory factory)
-            => _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+        public PopupManagerBuilder(PopupFactory factory) =>
+            _factory = factory ?? throw new ArgumentNullException(nameof(factory));
 
         /// <summary>Wraps the factory in a <see cref="PopupPool"/>. Register pooled keys on the Pool after Build.</summary>
         public PopupManagerBuilder UsePool()
@@ -66,8 +66,11 @@ namespace Bun3.Unity.UI.Popups
         public PopupManager Build()
         {
             if (_usePool && _releaser != null)
+            {
                 throw new InvalidOperationException(
-                    "UsePool and WithReleaser cannot be combined — the pool owns instance release.");
+                    "UsePool and WithReleaser cannot be combined — the pool owns instance release."
+                );
+            }
 
             PopupPool pool = null;
             PopupStack stack;
@@ -90,7 +93,9 @@ namespace Bun3.Unity.UI.Popups
                 router = _backKeyHost.AddComponent<PopupBackKeyRouter>();
                 router.Stack = stack;
                 if (_backUnhandled != null)
+                {
                     router.BackUnhandled += _backUnhandled;
+                }
             }
 
             return new PopupManager(stack, pool, router, arranger);

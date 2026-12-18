@@ -20,11 +20,18 @@ namespace Bun3.Unity.Diagnostics
         [CliCommand(
             "framedebugger_dump",
             "Start dumping the current Frame Debugger capture to Markdown/JSON reports with batching analysis; poll framedebugger_dump_status for the result",
-            MainThreadRequired = true)]
+            MainThreadRequired = true
+        )]
         public static DumpStatusResponse StartDump()
         {
             if (FrameDebuggerDumper.IsRunning)
-                return new DumpStatusResponse { running = true, message = "A dump is already running." };
+            {
+                return new DumpStatusResponse
+                {
+                    running = true,
+                    message = "A dump is already running."
+                };
+            }
 
             _ = FrameDebuggerDumper.DumpAsync();
             bool running = FrameDebuggerDumper.IsRunning;
@@ -32,7 +39,9 @@ namespace Bun3.Unity.Diagnostics
             {
                 running = running,
                 started = true,
-                message = running ? "Dump started. Poll framedebugger_dump_status." : Describe(FrameDebuggerDumper.LastResult),
+                message = running
+                    ? "Dump started. Poll framedebugger_dump_status."
+                    : Describe(FrameDebuggerDumper.LastResult),
                 result = running ? null : FrameDebuggerDumper.LastResult,
             };
         }
@@ -40,7 +49,8 @@ namespace Bun3.Unity.Diagnostics
         [CliCommand(
             "framedebugger_dump_status",
             "Report the running/last Frame Debugger dump state and report paths",
-            MainThreadRequired = true)]
+            MainThreadRequired = true
+        )]
         public static DumpStatusResponse Status()
         {
             bool running = FrameDebuggerDumper.IsRunning;

@@ -4,13 +4,20 @@ using Google.Protobuf;
 namespace Bun3.Server.Rpc
 {
     /// <summary>Result of request handling — success (response message) or failure (status code). Allocation-free readonly struct.</summary>
-    public readonly struct Reply<TRes> where TRes : class, IMessage<TRes>
+    public readonly struct Reply<TRes>
+        where TRes : class, IMessage<TRes>
     {
         /// <summary>0 = OK. 1-99 framework-reserved, negative game-defined.</summary>
-        public int Status { get; }
+        public int Status
+        {
+            get;
+        }
 
         /// <summary>Invariant: Status == 0 iff Value != null.</summary>
-        public TRes? Value { get; }
+        public TRes? Value
+        {
+            get;
+        }
 
         /// <summary>Whether Status is 0 (success).</summary>
         public bool IsOk => Status == 0;
@@ -42,7 +49,10 @@ namespace Bun3.Server.Rpc
     public readonly struct ReplyFailure
     {
         /// <summary>Failure status code.</summary>
-        public int Status { get; }
+        public int Status
+        {
+            get;
+        }
 
         /// <summary>Creates a failure value with the given status code.</summary>
         public ReplyFailure(int status)

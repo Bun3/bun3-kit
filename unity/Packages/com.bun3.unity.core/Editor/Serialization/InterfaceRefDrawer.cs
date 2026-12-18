@@ -18,7 +18,10 @@ namespace Bun3.Unity.Core.Editor.Serialization
             var target = property.FindPropertyRelative("target");
             var refType = RefType(fieldInfo.FieldType);
             var interfaceType = refType.GetGenericArguments()[0];
-            label = new GUIContent(label.text, string.IsNullOrEmpty(label.tooltip) ? interfaceType.Name : label.tooltip);
+            label = new GUIContent(
+                label.text,
+                string.IsNullOrEmpty(label.tooltip) ? interfaceType.Name : label.tooltip
+            );
 
             EditorGUI.BeginProperty(position, label, property);
             EditorGUI.showMixedValue = target.hasMultipleDifferentValues;
@@ -26,10 +29,23 @@ namespace Bun3.Unity.Core.Editor.Serialization
             var dropped = EditorGUI.ObjectField(position, label, target.objectReferenceValue, typeof(Object), true);
             if (EditorGUI.EndChangeCheck())
             {
-                var resolved = (Object)refType.GetMethod("Resolve", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { dropped });
-                if (dropped == null || resolved != null) target.objectReferenceValue = resolved;
-                else Debug.LogWarning(dropped.name + " does not implement " + interfaceType.Name, dropped);
+                var resolved = (Object)
+                    refType
+                        .GetMethod("Resolve", BindingFlags.Public | BindingFlags.Static)
+                        .Invoke(null, new object[]
+                        {
+                            dropped
+                        });
+                if (dropped == null || resolved != null)
+                {
+                    target.objectReferenceValue = resolved;
+                }
+                else
+                {
+                    Debug.LogWarning(dropped.name + " does not implement " + interfaceType.Name, dropped);
+                }
             }
+
             EditorGUI.showMixedValue = false;
             EditorGUI.EndProperty();
         }
@@ -37,8 +53,16 @@ namespace Bun3.Unity.Core.Editor.Serialization
         // The field may be InterfaceRef<T>, an array of it, or a List of it.
         private static Type RefType(Type fieldType)
         {
-            if (fieldType.IsArray) return fieldType.GetElementType();
-            if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(List<>)) return fieldType.GetGenericArguments()[0];
+            if (fieldType.IsArray)
+            {
+                return fieldType.GetElementType();
+            }
+
+            if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(List<>))
+            {
+                return fieldType.GetGenericArguments()[0];
+            }
+
             return fieldType;
         }
     }

@@ -48,7 +48,9 @@ namespace Bun3.Unity.UI.Editor.Tests
             foreach (var popup in _choices)
             {
                 if (popup)
+                {
                     Object.DestroyImmediate(popup.gameObject);
+                }
             }
         }
 
@@ -147,8 +149,11 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             _resultStack.Pop(); // This session closes without a result.
 
-            Assert.AreEqual(0, waiting.GetAwaiter().GetResult(),
-                "The previous session's result (5) must not leak into the new session.");
+            Assert.AreEqual(
+                0,
+                waiting.GetAwaiter().GetResult(),
+                "The previous session's result (5) must not leak into the new session."
+            );
         }
     }
 }

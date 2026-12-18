@@ -105,21 +105,40 @@ public class PacketFormatTests
     [Test]
     public void Negative_length_header_throws_InvalidDataException()
     {
-        using var ms = new MemoryStream(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF }); // -1
+        using var ms = new MemoryStream(new byte[]
+        {
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF
+        }); // -1
         Assert.ThrowsAsync<InvalidDataException>(async () => await PacketFormat.ReadPacketAsync(ms, MaxPacketSize));
     }
 
     [Test]
     public void Eof_mid_header_throws_EndOfStreamException()
     {
-        using var ms = new MemoryStream(new byte[] { 0x05, 0x00 }); // only 2 header bytes arrived
+        using var ms = new MemoryStream(new byte[]
+        {
+            0x05,
+            0x00
+        }); // only 2 header bytes arrived
         Assert.ThrowsAsync<EndOfStreamException>(async () => await PacketFormat.ReadPacketAsync(ms, MaxPacketSize));
     }
 
     [Test]
     public void Eof_mid_body_throws_EndOfStreamException()
     {
-        using var ms = new MemoryStream(new byte[] { 0x0A, 0x00, 0x00, 0x00, 1, 2, 3 }); // length 10, only 3 body bytes
+        using var ms = new MemoryStream(new byte[]
+        {
+            0x0A,
+            0x00,
+            0x00,
+            0x00,
+            1,
+            2,
+            3
+        }); // length 10, only 3 body bytes
         Assert.ThrowsAsync<EndOfStreamException>(async () => await PacketFormat.ReadPacketAsync(ms, MaxPacketSize));
     }
 

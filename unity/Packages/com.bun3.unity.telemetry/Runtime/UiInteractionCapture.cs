@@ -8,28 +8,38 @@ namespace Bun3.Unity.Telemetry
     {
         const float ScanInterval = 0.5f;
 
-        Selectable[] buffer = new Selectable[64];
-        float nextScan;
+        Selectable[] _buffer = new Selectable[64];
+        float _nextScan;
 
         void Update()
         {
             UiControlTracker.TickBurst(Time.realtimeSinceStartupAsDouble);
-            if (Time.unscaledTime < nextScan) return;
-            nextScan = Time.unscaledTime + ScanInterval;
+            if (Time.unscaledTime < _nextScan)
+            {
+                return;
+            }
+
+            _nextScan = Time.unscaledTime + ScanInterval;
             ScanNow();
         }
 
         internal void ScanNow()
         {
-            if (buffer.Length < Selectable.allSelectableCount)
-                buffer = new Selectable[Selectable.allSelectableCount * 2];
-            var n = Selectable.AllSelectablesNoAlloc(buffer);
+            if (_buffer.Length < Selectable.allSelectableCount)
+            {
+                _buffer = new Selectable[Selectable.allSelectableCount * 2];
+            }
+
+            var n = Selectable.AllSelectablesNoAlloc(_buffer);
             for (var i = 0; i < n; i++)
             {
-                var s = buffer[i];
-                buffer[i] = null;
+                var s = _buffer[i];
+                _buffer[i] = null;
                 // Scrollbars are skipped: the tracker's IPointerClickHandler would swallow clicks meant for the parent.
-                if (s != null && s is not Scrollbar && !s.TryGetComponent<UiControlTracker>(out _)) s.gameObject.AddComponent<UiControlTracker>();
+                if (s != null && s is not Scrollbar && !s.TryGetComponent<UiControlTracker>(out _))
+                {
+                    s.gameObject.AddComponent<UiControlTracker>();
+                }
             }
         }
     }

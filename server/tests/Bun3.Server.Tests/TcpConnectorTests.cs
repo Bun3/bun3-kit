@@ -17,7 +17,10 @@ public class TcpConnectorTests
     private static async Task<(TcpTransportListener listener, RecordingHandler serverHandler)> StartListenerAsync()
     {
         var handler = new RecordingHandler();
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0
+        });
         await listener.StartAsync(handler);
         return (listener, handler);
     }
@@ -29,11 +32,13 @@ public class TcpConnectorTests
         try
         {
             var clientHandler = new RecordingHandler();
-            var connector = new TcpConnector(new TcpConnectorOptions
-            {
-                Host = "127.0.0.1",
-                Port = listener.BoundPort!.Value,
-            });
+            var connector = new TcpConnector(
+                new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = listener.BoundPort!.Value
+                }
+            );
 
             var connection = await connector.ConnectAsync(clientHandler).AsTask().WaitAsync(Timeout);
 
@@ -54,11 +59,13 @@ public class TcpConnectorTests
         try
         {
             var clientHandler = new RecordingHandler();
-            var connector = new TcpConnector(new TcpConnectorOptions
-            {
-                Host = "127.0.0.1",
-                Port = listener.BoundPort!.Value,
-            });
+            var connector = new TcpConnector(
+                new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = listener.BoundPort!.Value
+                }
+            );
             var clientConn = await connector.ConnectAsync(clientHandler).AsTask().WaitAsync(Timeout);
             var serverConn = await serverHandler.Connected.Task.WaitAsync(Timeout);
 
@@ -87,11 +94,13 @@ public class TcpConnectorTests
         try
         {
             var clientHandler = new RecordingHandler();
-            var connector = new TcpConnector(new TcpConnectorOptions
-            {
-                Host = "127.0.0.1",
-                Port = listener.BoundPort!.Value,
-            });
+            var connector = new TcpConnector(
+                new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = listener.BoundPort!.Value
+                }
+            );
             var clientConn = await connector.ConnectAsync(clientHandler).AsTask().WaitAsync(Timeout);
             var serverConn = await serverHandler.Connected.Task.WaitAsync(Timeout);
 
@@ -116,9 +125,14 @@ public class TcpConnectorTests
         var deadPort = ((IPEndPoint)deadPortListener.LocalEndpoint).Port;
         deadPortListener.Stop();
 
-        var connector = new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = deadPort });
+        var connector = new TcpConnector(new TcpConnectorOptions
+        {
+            Host = "127.0.0.1",
+            Port = deadPort
+        });
         Assert.ThrowsAsync<SocketException>(async () =>
-            await connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout));
+            await connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout)
+        );
     }
 
     [Test]
@@ -127,14 +141,17 @@ public class TcpConnectorTests
         var (listener, serverHandler) = await StartListenerAsync();
         try
         {
-            var connector = new TcpConnector(new TcpConnectorOptions
-            {
-                Host = "127.0.0.1",
-                Port = listener.BoundPort!.Value,
-            });
+            var connector = new TcpConnector(
+                new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = listener.BoundPort!.Value
+                }
+            );
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await connector.ConnectAsync(new ThrowingHandler()).AsTask().WaitAsync(Timeout));
+                await connector.ConnectAsync(new ThrowingHandler()).AsTask().WaitAsync(Timeout)
+            );
 
             // prove the socket was cleaned up via the server-side close notification
             await serverHandler.Connected.Task.WaitAsync(Timeout);
@@ -150,7 +167,13 @@ public class TcpConnectorTests
     private sealed class ThrowingHandler : IConnectionHandler
     {
         public void OnConnected(IConnection connection) => throw new InvalidOperationException("reject");
-        public void OnPacket(IConnection connection, byte[] packet) { }
-        public void OnClosed(IConnection connection, Exception? error) { }
+
+        public void OnPacket(IConnection connection, byte[] packet)
+        {
+        }
+
+        public void OnClosed(IConnection connection, Exception? error)
+        {
+        }
     }
 }

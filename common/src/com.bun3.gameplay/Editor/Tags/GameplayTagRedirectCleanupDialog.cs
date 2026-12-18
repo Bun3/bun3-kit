@@ -18,8 +18,15 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <param name="candidates">Redirect old paths without project references.</param>
         internal static IReadOnlyList<string> ShowModal(IReadOnlyList<string> candidates)
         {
-            if (candidates is null) throw new ArgumentNullException(nameof(candidates));
-            if (candidates.Count == 0) return Array.Empty<string>();
+            if (candidates is null)
+            {
+                throw new ArgumentNullException(nameof(candidates));
+            }
+
+            if (candidates.Count == 0)
+            {
+                return Array.Empty<string>();
+            }
 
             _result = Array.Empty<string>();
             var dialog = CreateInstance<GameplayTagRedirectCleanupDialog>();
@@ -45,8 +52,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 return;
             }
 
-            EditorGUILayout.HelpBox(
-                GameplayTagRedirectMaintenance.NoProjectReferencesWarning, MessageType.Warning);
+            EditorGUILayout.HelpBox(GameplayTagRedirectMaintenance.NoProjectReferencesWarning, MessageType.Warning);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             for (var index = 0; index < _candidates.Length; index++)
@@ -68,12 +74,18 @@ namespace Bun3.Gameplay.Editor.Tags
                 return;
             }
 
-            if (!accepted) return;
+            if (!accepted)
+            {
+                return;
+            }
 
             var selected = new List<string>(_candidates.Length);
             for (var index = 0; index < _candidates.Length; index++)
             {
-                if (_selected[index]) selected.Add(_candidates[index]);
+                if (_selected[index])
+                {
+                    selected.Add(_candidates[index]);
+                }
             }
 
             _result = selected;

@@ -58,7 +58,15 @@ namespace Bun3.Unity.Window
         private delegate bool EnumThreadWindowsCallback(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
-        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+        public static extern bool SetWindowPos(
+            IntPtr hWnd,
+            IntPtr hWndInsertAfter,
+            int x,
+            int y,
+            int cx,
+            int cy,
+            uint uFlags
+        );
 
         [DllImport("user32.dll")]
         public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -129,6 +137,7 @@ namespace Bun3.Unity.Window
             {
                 return false;
             }
+
             var left = GetSystemMetrics(SM_XVIRTUALSCREEN);
             var top = GetSystemMetrics(SM_YVIRTUALSCREEN);
             var right = left + GetSystemMetrics(SM_CXVIRTUALSCREEN);
@@ -169,11 +178,15 @@ namespace Bun3.Unity.Window
         public static IntPtr FindOwnTopLevelWindow()
         {
             var found = IntPtr.Zero;
-            EnumThreadWindows(GetCurrentThreadId(), (hWnd, _) =>
-            {
-                found = hWnd;
-                return false; // stop at the first window
-            }, IntPtr.Zero);
+            EnumThreadWindows(
+                GetCurrentThreadId(),
+                (hWnd, _) =>
+                {
+                    found = hWnd;
+                    return false; // stop at the first window
+                },
+                IntPtr.Zero
+            );
             return found;
         }
     }

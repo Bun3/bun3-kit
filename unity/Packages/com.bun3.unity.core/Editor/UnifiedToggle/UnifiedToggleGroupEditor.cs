@@ -48,7 +48,9 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
         private void MarkAllDirty(GroupRuntime group)
         {
             if (!Application.isPlaying)
+            {
                 EditorSceneManager.MarkSceneDirty(group.gameObject.scene);
+            }
         }
 
         private void DrawButtons(GroupRuntime group)
@@ -57,7 +59,10 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             EditorGUILayout.BeginHorizontal();
 
             var presets = group.GetPresets();
-            if (presets == null) return;
+            if (presets == null)
+            {
+                return;
+            }
 
             foreach (var value in presets)
             {

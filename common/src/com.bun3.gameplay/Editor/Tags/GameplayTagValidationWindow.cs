@@ -22,17 +22,29 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static string FormatDiagnostic(string filePath, Exception error)
         {
-            if (filePath is null) throw new ArgumentNullException(nameof(filePath));
-            if (error is null) throw new ArgumentNullException(nameof(error));
+            if (filePath is null)
+            {
+                throw new ArgumentNullException(nameof(filePath));
+            }
+
+            if (error is null)
+            {
+                throw new ArgumentNullException(nameof(error));
+            }
 
             for (Exception? current = error; current is not null; current = current.InnerException)
             {
                 if (current is TagCatalogException catalogError)
                 {
-                    return filePath + "\nJSON path: " + catalogError.JsonPath
-                        + "\nLine: " + catalogError.LineNumber
-                        + ", Position: " + catalogError.LinePosition
-                        + "\n" + catalogError.Message;
+                    return filePath
+                        + "\nJSON path: "
+                        + catalogError.JsonPath
+                        + "\nLine: "
+                        + catalogError.LineNumber
+                        + ", Position: "
+                        + catalogError.LinePosition
+                        + "\n"
+                        + catalogError.Message;
                 }
             }
 

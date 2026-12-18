@@ -14,7 +14,9 @@ public sealed class TagSourceJsonTests
     [Test]
     public void Game_source_is_fixed_editable_and_normalizes_names_on_write()
     {
-        using var input = Utf8("{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}],\"redirects\":[]}");
+        using var input = Utf8(
+            "{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}],\"redirects\":[]}"
+        );
         var source = TagSourceJson.LoadGame(input, "ProjectSettings/GameplayTags.json");
 
         Assert.That(source.Descriptor.SourceId, Is.EqualTo("game"));
@@ -28,7 +30,9 @@ public sealed class TagSourceJsonTests
     [Test]
     public void Metadata_requires_source_identity_and_preserves_per_source_comment()
     {
-        using var input = Utf8("{\"schemaVersion\":1,\"source\":{\"id\":\"bun3.gameplay\",\"displayName\":\"Bun3.Gameplay\",\"kind\":\"packageJson\"},\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"framework\"}],\"redirects\":[]}");
+        using var input = Utf8(
+            "{\"schemaVersion\":1,\"source\":{\"id\":\"bun3.gameplay\",\"displayName\":\"Bun3.Gameplay\",\"kind\":\"packageJson\"},\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"framework\"}],\"redirects\":[]}"
+        );
         var source = TagSourceJson.LoadMetadata(input, "Packages/com.bun3.gameplay/Bun3/GameplayTags/TagSource.json");
 
         Assert.That(source.Tags.Single().Comment, Is.EqualTo("framework"));
@@ -46,8 +50,14 @@ public sealed class TagSourceJsonTests
 
         Assert.Throws<TagCatalogException>(() =>
         {
-            if (metadata) TagSourceJson.LoadMetadata(input, "package.json");
-            else TagSourceJson.LoadGame(input, "game.json");
+            if (metadata)
+            {
+                TagSourceJson.LoadMetadata(input, "package.json");
+            }
+            else
+            {
+                TagSourceJson.LoadGame(input, "game.json");
+            }
         });
     }
 
@@ -55,8 +65,12 @@ public sealed class TagSourceJsonTests
     [TestCase("{\"schemaVersion\":1,\"tags\":[],\"tags\":[],\"redirects\":[]}")]
     [TestCase("{\"schemaVersion\":1,\"extra\":true,\"tags\":[],\"redirects\":[]}")]
     [TestCase("{\"schemaVersion\":1,\"redirects\":[]}")]
-    [TestCase("{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\"},{\"name\":\"Ability.Jump\"}],\"redirects\":[]}")]
-    [TestCase("{\"schemaVersion\":1,\"tags\":[],\"redirects\":[{\"from\":\"ability.old\",\"to\":\"ability.new\"},{\"from\":\"Ability.Old\",\"to\":\"ability.other\"}]}")]
+    [TestCase(
+        "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\"},{\"name\":\"Ability.Jump\"}],\"redirects\":[]}"
+    )]
+    [TestCase(
+        "{\"schemaVersion\":1,\"tags\":[],\"redirects\":[{\"from\":\"ability.old\",\"to\":\"ability.new\"},{\"from\":\"Ability.Old\",\"to\":\"ability.other\"}]}"
+    )]
     [TestCase("{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability_bad\"}],\"redirects\":[]}")]
     [TestCase("{\"schemaVersion\":1,\"tags\":[],\"redirects\":[]} true")]
     public void Game_rejects_strict_schema_violations(string json)
@@ -69,7 +83,9 @@ public sealed class TagSourceJsonTests
     [Test]
     public void Metadata_rejects_editable_source_descriptors()
     {
-        using var input = Utf8("{\"schemaVersion\":1,\"source\":{\"id\":\"package\",\"displayName\":\"Package\",\"kind\":\"packageJson\",\"isReadOnly\":false},\"tags\":[],\"redirects\":[]}");
+        using var input = Utf8(
+            "{\"schemaVersion\":1,\"source\":{\"id\":\"package\",\"displayName\":\"Package\",\"kind\":\"packageJson\",\"isReadOnly\":false},\"tags\":[],\"redirects\":[]}"
+        );
 
         Assert.Throws<TagCatalogException>(() => TagSourceJson.LoadMetadata(input, "package.json"));
     }
@@ -77,7 +93,10 @@ public sealed class TagSourceJsonTests
     [Test]
     public void Game_rejects_invalid_utf8()
     {
-        using var input = new MemoryStream(new byte[] { 0xff });
+        using var input = new MemoryStream(new byte[]
+        {
+            0xff
+        });
 
         Assert.Throws<TagCatalogException>(() => TagSourceJson.LoadGame(input, "game.json"));
     }

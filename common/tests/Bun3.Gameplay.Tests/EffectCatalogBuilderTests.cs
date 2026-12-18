@@ -31,12 +31,22 @@ public sealed class EffectCatalogBuilderTests
     {
         var builder = new EffectCatalogBuilder();
         var def = EffectTestKit.MinimalInstant("bolt");
-        def.Modifiers.Add(new ModifierDef
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-1)
+                },
+            }
+        );
+        def.RaiseEvents.Add(new RaiseEventDef
         {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-1) },
+            Tag = "event.damage.typo",
+            AttributeId = EffectTestKit.Hp
         });
-        def.RaiseEvents.Add(new RaiseEventDef { Tag = "event.damage.typo", AttributeId = EffectTestKit.Hp });
         builder.Add(def);
 
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -63,7 +73,11 @@ public sealed class EffectCatalogBuilderTests
     {
         var builder = new EffectCatalogBuilder();
         var def = EffectTestKit.MinimalInstant("bolt");
-        def.RaiseEvents.Add(new RaiseEventDef { Tag = "event.damage.taken", AttributeId = EffectTestKit.Hp });
+        def.RaiseEvents.Add(new RaiseEventDef
+        {
+            Tag = "event.damage.taken",
+            AttributeId = EffectTestKit.Hp
+        });
         builder.Add(def);
 
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -121,7 +135,10 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_executions_on_duration_without_period()
     {
         var def = EffectTestKit.MinimalDuration("d", 10);
-        def.Executions.Add(new ExecutionDef { CalcTag = "calc.execution.dmg" });
+        def.Executions.Add(new ExecutionDef
+        {
+            CalcTag = "calc.execution.dmg"
+        });
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -159,12 +176,17 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_instant_modifier_with_multiply_op()
     {
         var def = EffectTestKit.MinimalInstant("mul");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Multiply,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(-3, -1)) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Multiply,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(BigNum.FromParts(-3, -1))
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -176,12 +198,17 @@ public sealed class EffectCatalogBuilderTests
     {
         var def = EffectTestKit.MinimalDuration("periodic", 100);
         def.PeriodTicks = 10;
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Override,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(0) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Override,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(0)
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -192,12 +219,17 @@ public sealed class EffectCatalogBuilderTests
     public void Build_allows_multiply_op_on_non_periodic_duration_modifier()
     {
         var def = EffectTestKit.MinimalDuration("buff", 100);
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Multiply,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(2, -1)) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Multiply,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(BigNum.FromParts(2, -1))
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.DoesNotThrow(() => EffectTestKit.BuildCatalog(builder));
@@ -221,12 +253,17 @@ public sealed class EffectCatalogBuilderTests
     {
         // "calc.magnitude.x" exists in the shared catalog, but EffectTestKit.BuildCatalog's SeamRegistry is empty.
         var def = EffectTestKit.MinimalInstant("i");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x"
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -238,7 +275,7 @@ public sealed class EffectCatalogBuilderTests
     {
         var a = EffectTestKit.MinimalInstant("a");
         var edge = EffectTestKit.Edge(ChainTrigger.OnCompleteNormal, "a");
-        edge.SelectorTag = "selector.team";   // in the catalog but not registered in the SeamRegistry
+        edge.SelectorTag = "selector.team"; // in the catalog but not registered in the SeamRegistry
         a.Chains.Add(edge);
         var builder = new EffectCatalogBuilder();
         builder.Add(a);
@@ -252,12 +289,17 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_operand_referencing_unregistered_attribute()
     {
         var def = EffectTestKit.MinimalInstant("i");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Attribute(999) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Attribute(999)
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -268,12 +310,14 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_source_attribute_operand_in_ongoing_conditions()
     {
         var def = EffectTestKit.MinimalDuration("d", 5);
-        def.OngoingConditions.Add(new ConditionDef
-        {
-            Left = Operand.SourceAttribute(EffectTestKit.Hp),
-            Op = ComparisonOp.Greater,
-            Right = Operand.Constant(0),
-        });
+        def.OngoingConditions.Add(
+            new ConditionDef
+            {
+                Left = Operand.SourceAttribute(EffectTestKit.Hp),
+                Op = ComparisonOp.Greater,
+                Right = Operand.Constant(0),
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -299,12 +343,18 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_magnitude_with_both_calctag_and_base()
     {
         var def = EffectTestKit.MinimalInstant("i");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x", Base = Operand.Constant(1) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x",
+                    Base = Operand.Constant(1)
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -315,12 +365,14 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_magnitude_with_neither_calctag_nor_base()
     {
         var def = EffectTestKit.MinimalInstant("i");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef(),
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef(),
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -331,12 +383,18 @@ public sealed class EffectCatalogBuilderTests
     public void Build_rejects_perlevel_without_base()
     {
         var def = EffectTestKit.MinimalInstant("i");
-        def.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x", PerLevel = Operand.Constant(1) },
-        });
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x",
+                    PerLevel = Operand.Constant(1)
+                },
+            }
+        );
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         var ex = Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -379,13 +437,22 @@ public sealed class EffectCatalogBuilderTests
     private static EffectDef InstantThatRaises(string name, string eventTag, int hpDelta = -1)
     {
         var def = EffectTestKit.MinimalInstant(name);
-        def.Modifiers.Add(new ModifierDef
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(hpDelta)
+                },
+            }
+        );
+        def.RaiseEvents.Add(new RaiseEventDef
         {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(hpDelta) },
+            Tag = eventTag,
+            AttributeId = EffectTestKit.Hp
         });
-        def.RaiseEvents.Add(new RaiseEventDef { Tag = eventTag, AttributeId = EffectTestKit.Hp });
         return def;
     }
 
@@ -478,12 +545,17 @@ public sealed class EffectCatalogBuilderTests
         var attributes = EffectTestKit.BuildAttributeRegistry();
 
         var bolt = EffectTestKit.MinimalInstant("bolt");
-        bolt.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { CalcTag = "calc.magnitude.x" },
-        });
+        bolt.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    CalcTag = "calc.magnitude.x"
+                },
+            }
+        );
 
         var hasted = EffectTestKit.MinimalDuration("hasted", 100);
         hasted.GrantedTags.Add("state.hasted");
@@ -515,7 +587,12 @@ public sealed class EffectCatalogBuilderTests
     public void Build_copies_the_authoring_stack_policy_so_later_mutation_does_not_leak_into_the_compiled_catalog()
     {
         var kit = EffectTestKit.Create();
-        var stackPolicy = new StackPolicyDef { MaxStack = 3, OnReapply = StackReapply.AddStack, LevelFromStack = true };
+        var stackPolicy = new StackPolicyDef
+        {
+            MaxStack = 3,
+            OnReapply = StackReapply.AddStack,
+            LevelFromStack = true,
+        };
         var def = EffectTestKit.MinimalDuration("leaky", 10);
         def.Stack = stackPolicy;
         kit.AddEffect(def);

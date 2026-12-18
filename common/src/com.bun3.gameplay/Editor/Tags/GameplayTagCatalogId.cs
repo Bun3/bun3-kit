@@ -8,16 +8,23 @@ namespace Bun3.Gameplay.Editor.Tags
     {
         internal static string Normalize(string value)
         {
-            if (value is null) throw new ArgumentNullException(nameof(value));
+            if (value is null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
             var result = new StringBuilder(value.Length);
             var pendingSeparator = false;
             foreach (var input in value)
             {
                 var character = char.ToLowerInvariant(input);
-                if ((character >= 'a' && character <= 'z')
-                    || (character >= '0' && character <= '9'))
+                if ((character >= 'a' && character <= 'z') || (character >= '0' && character <= '9'))
                 {
-                    if (pendingSeparator && result.Length > 0) result.Append('-');
+                    if (pendingSeparator && result.Length > 0)
+                    {
+                        result.Append('-');
+                    }
+
                     result.Append(character);
                     pendingSeparator = false;
                 }
@@ -36,7 +43,9 @@ namespace Bun3.Gameplay.Editor.Tags
             if (result.Length == 0)
             {
                 throw new ArgumentException(
-                    "Catalog ID must contain at least one ASCII letter or digit.", parameterName);
+                    "Catalog ID must contain at least one ASCII letter or digit.",
+                    parameterName
+                );
             }
 
             return result;
@@ -49,7 +58,8 @@ namespace Bun3.Gameplay.Editor.Tags
             {
                 throw new ArgumentException(
                     "Catalog ID must use its canonical lowercase ASCII-hyphen form.",
-                    parameterName);
+                    parameterName
+                );
             }
 
             return value;

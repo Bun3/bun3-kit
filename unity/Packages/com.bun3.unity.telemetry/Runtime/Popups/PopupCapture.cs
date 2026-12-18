@@ -11,42 +11,49 @@ namespace Bun3.Unity.Telemetry.Popups
         // Popups are few; entries of popups destroyed without closing pile up, so the map is cleared at the cap.
         const int MaxTracked = 64;
 
-        readonly PopupStack stack;
-        readonly Func<double> clock;
-        readonly Dictionary<Popup, double> openedAt = new();
+        readonly PopupStack _stack;
+        readonly Func<double> _clock;
+        readonly Dictionary<Popup, double> _openedAt = new();
 
         /// <summary>Creates a capture for <paramref name="stack"/>.</summary>
-        public PopupCapture(PopupStack stack) : this(stack, () => Time.realtimeSinceStartupAsDouble) { }
+        public PopupCapture(PopupStack stack)
+            : this(stack, () => Time.realtimeSinceStartupAsDouble)
+        {
+        }
 
         internal PopupCapture(PopupStack stack, Func<double> clock)
         {
-            this.stack = stack ?? throw new ArgumentNullException(nameof(stack));
-            this.clock = clock;
+            _stack = stack ?? throw new ArgumentNullException(nameof(stack));
+            _clock = clock;
         }
 
         /// <inheritdoc/>
         public void Install()
         {
             Uninstall();
-            stack.Opened += HandleOpened;
-            stack.Closed += HandleClosed;
+            _stack.Opened += HandleOpened;
+            _stack.Closed += HandleClosed;
         }
 
         /// <inheritdoc/>
         public void Uninstall()
         {
-            stack.Opened -= HandleOpened;
-            stack.Closed -= HandleClosed;
-            openedAt.Clear();
+            _stack.Opened -= HandleOpened;
+            _stack.Closed -= HandleClosed;
+            _openedAt.Clear();
         }
 
         internal void HandleOpened(Popup popup)
         {
             try
             {
-                var now = clock();
-                if (openedAt.Count >= MaxTracked) openedAt.Clear();
-                openedAt[popup] = now;
+                var now = _clock();
+                if (_openedAt.Count >= MaxTracked)
+                {
+                    _openedAt.Clear();
+                }
+
+                _openedAt[popup] = now;
                 Telemetry.Track(TelemetryCategory.Popup, "popup_opened", ("popup", popup.Key.Name));
             }
             catch (Exception e)
@@ -61,11 +68,20 @@ namespace Bun3.Unity.Telemetry.Popups
             try
             {
                 var name = popup.Key.Name;
-                var now = clock();
-                if (openedAt.Remove(popup, out var start))
-                    Telemetry.Track(TelemetryCategory.Popup, "popup_closed", ("popup", name), ("seconds_open", now - start));
+                var now = _clock();
+                if (_openedAt.Remove(popup, out var start))
+                {
+                    Telemetry.Track(
+                        TelemetryCategory.Popup,
+                        "popup_closed",
+                        ("popup", name),
+                        ("seconds_open", now - start)
+                    );
+                }
                 else
+                {
                     Telemetry.Track(TelemetryCategory.Popup, "popup_closed", ("popup", name));
+                }
             }
             catch (Exception e)
             {

@@ -25,10 +25,16 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Target item.</summary>
-        public ItemId Item { get; }
+        public ItemId Item
+        {
+            get;
+        }
 
         /// <summary>Amount (positive).</summary>
-        public BigNum Amount { get; }
+        public BigNum Amount
+        {
+            get;
+        }
     }
 
     /// <summary>

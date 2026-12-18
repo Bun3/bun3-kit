@@ -34,26 +34,36 @@ namespace Bun3.BadWords
     {
         internal const int SpanCapacity = 32;
 
-        readonly int[] firstEdge;
-        readonly char[] edgeChar;
-        readonly int[] edgeTarget;
-        readonly int[] fail;
-        readonly int[] statePattern;
-        readonly int[] firstOutput;
-        readonly int[] nextOutput;
-        readonly int[] patternLength;
-        readonly PatternFlags[] patternFlags;
+        readonly int[] _firstEdge;
+        readonly char[] _edgeChar;
+        readonly int[] _edgeTarget;
+        readonly int[] _fail;
+        readonly int[] _statePattern;
+        readonly int[] _firstOutput;
+        readonly int[] _nextOutput;
+        readonly int[] _patternLength;
+        readonly PatternFlags[] _patternFlags;
 
         internal AhoCorasick(IReadOnlyList<string> patterns, IReadOnlyList<PatternFlags> flags)
         {
-            var children = new List<Dictionary<char, int>> { new Dictionary<char, int>() };
-            var terminal = new List<int> { -1 };
-            patternLength = new int[patterns.Count];
-            patternFlags = new PatternFlags[patterns.Count];
+            var children = new List<Dictionary<char, int>>
+            {
+                new Dictionary<char, int>()
+            };
+            var terminal = new List<int>
+            {
+                -1
+            };
+            _patternLength = new int[patterns.Count];
+            _patternFlags = new PatternFlags[patterns.Count];
             for (int p = 0; p < patterns.Count; p++)
             {
                 string pattern = patterns[p];
-                if (string.IsNullOrEmpty(pattern)) throw new ArgumentException("Patterns must be non-empty.", nameof(patterns));
+                if (string.IsNullOrEmpty(pattern))
+                {
+                    throw new ArgumentException("Patterns must be non-empty.", nameof(patterns));
+                }
+
                 int state = 0;
                 foreach (char c in pattern)
                 {
@@ -64,48 +74,63 @@ namespace Bun3.BadWords
                         terminal.Add(-1);
                         children[state].Add(c, next);
                     }
+
                     state = next;
                 }
-                if (terminal[state] >= 0) throw new ArgumentException("Patterns must be distinct.", nameof(patterns));
+
+                if (terminal[state] >= 0)
+                {
+                    throw new ArgumentException("Patterns must be distinct.", nameof(patterns));
+                }
+
                 terminal[state] = p;
-                patternLength[p] = pattern.Length;
-                patternFlags[p] = flags[p];
+                _patternLength[p] = pattern.Length;
+                _patternFlags[p] = flags[p];
             }
 
             int count = children.Count;
-            statePattern = terminal.ToArray();
-            firstEdge = new int[count + 1];
-            for (int s = 0; s < count; s++) firstEdge[s + 1] = firstEdge[s] + children[s].Count;
-            edgeChar = new char[firstEdge[count]];
-            edgeTarget = new int[firstEdge[count]];
+            _statePattern = terminal.ToArray();
+            _firstEdge = new int[count + 1];
             for (int s = 0; s < count; s++)
             {
-                int e = firstEdge[s];
-                foreach (var pair in children[s])
-                {
-                    edgeChar[e] = pair.Key;
-                    edgeTarget[e] = pair.Value;
-                    e++;
-                }
-                Array.Sort(edgeChar, edgeTarget, firstEdge[s], children[s].Count);
+                _firstEdge[s + 1] = _firstEdge[s] + children[s].Count;
             }
 
-            fail = new int[count];
-            firstOutput = new int[count];
-            nextOutput = new int[count];
-            firstOutput[0] = -1;
-            nextOutput[0] = -1;
+            _edgeChar = new char[_firstEdge[count]];
+            _edgeTarget = new int[_firstEdge[count]];
+            for (int s = 0; s < count; s++)
+            {
+                int e = _firstEdge[s];
+                foreach (var pair in children[s])
+                {
+                    _edgeChar[e] = pair.Key;
+                    _edgeTarget[e] = pair.Value;
+                    e++;
+                }
+
+                Array.Sort(_edgeChar, _edgeTarget, _firstEdge[s], children[s].Count);
+            }
+
+            _fail = new int[count];
+            _firstOutput = new int[count];
+            _nextOutput = new int[count];
+            _firstOutput[0] = -1;
+            _nextOutput[0] = -1;
             var queue = new Queue<int>();
-            for (int e = firstEdge[0]; e < firstEdge[1]; e++) queue.Enqueue(edgeTarget[e]);
+            for (int e = _firstEdge[0]; e < _firstEdge[1]; e++)
+            {
+                queue.Enqueue(_edgeTarget[e]);
+            }
+
             while (queue.Count > 0)
             {
                 int s = queue.Dequeue();
-                nextOutput[s] = firstOutput[fail[s]];
-                firstOutput[s] = statePattern[s] >= 0 ? s : nextOutput[s];
-                for (int e = firstEdge[s]; e < firstEdge[s + 1]; e++)
+                _nextOutput[s] = _firstOutput[_fail[s]];
+                _firstOutput[s] = _statePattern[s] >= 0 ? s : _nextOutput[s];
+                for (int e = _firstEdge[s]; e < _firstEdge[s + 1]; e++)
                 {
-                    int target = edgeTarget[e];
-                    fail[target] = Next(fail[s], edgeChar[e]);
+                    int target = _edgeTarget[e];
+                    _fail[target] = Next(_fail[s], _edgeChar[e]);
                     queue.Enqueue(target);
                 }
             }
@@ -129,18 +154,31 @@ namespace Bun3.BadWords
         {
             Span<Match> blocks = stackalloc Match[SpanCapacity];
             Span<Match> allows = stackalloc Match[SpanCapacity];
-            int blockCount = 0, allowCount = 0, found = 0;
+            int blockCount = 0,
+                allowCount = 0,
+                found = 0;
             foreach (Match match in Matches(text))
             {
-                PatternFlags flags = patternFlags[match.Pattern];
-                if (!IsValid(flags, text, match)) continue;
+                PatternFlags flags = _patternFlags[match.Pattern];
+                if (!IsValid(flags, text, match))
+                {
+                    continue;
+                }
+
                 if ((flags & PatternFlags.Allow) != 0)
                 {
-                    if (allowCount < SpanCapacity) allows[allowCount++] = match;
+                    if (allowCount < SpanCapacity)
+                    {
+                        allows[allowCount++] = match;
+                    }
                 }
                 else if (blockCount == SpanCapacity)
                 {
-                    if (found < output.Length) output[found] = match;
+                    if (found < output.Length)
+                    {
+                        output[found] = match;
+                    }
+
                     found++;
                 }
                 else
@@ -148,22 +186,43 @@ namespace Bun3.BadWords
                     blocks[blockCount++] = match;
                 }
             }
+
             for (int b = 0; b < blockCount; b++)
             {
                 bool covered = false;
                 for (int a = 0; a < allowCount && !covered; a++)
+                {
                     covered = allows[a].Start <= blocks[b].Start && blocks[b].End <= allows[a].End;
-                if (covered) continue;
-                if (found < output.Length) output[found] = blocks[b];
+                }
+
+                if (covered)
+                {
+                    continue;
+                }
+
+                if (found < output.Length)
+                {
+                    output[found] = blocks[b];
+                }
+
                 found++;
             }
+
             return found;
         }
 
         static bool IsValid(PatternFlags flags, ReadOnlySpan<char> text, Match match)
         {
-            if ((flags & PatternFlags.BoundaryStart) != 0 && match.Start > 0 && text[match.Start - 1] != ' ') return false;
-            if ((flags & PatternFlags.BoundaryEnd) != 0 && match.End < text.Length && text[match.End] != ' ') return false;
+            if ((flags & PatternFlags.BoundaryStart) != 0 && match.Start > 0 && text[match.Start - 1] != ' ')
+            {
+                return false;
+            }
+
+            if ((flags & PatternFlags.BoundaryEnd) != 0 && match.End < text.Length && text[match.End] != ' ')
+            {
+                return false;
+            }
+
             return true;
         }
 
@@ -172,59 +231,88 @@ namespace Bun3.BadWords
             while (true)
             {
                 int target = Edge(state, c);
-                if (target >= 0) return target;
-                if (state == 0) return 0;
-                state = fail[state];
+                if (target >= 0)
+                {
+                    return target;
+                }
+
+                if (state == 0)
+                {
+                    return 0;
+                }
+
+                state = _fail[state];
             }
         }
 
         int Edge(int state, char c)
         {
-            int low = firstEdge[state], high = firstEdge[state + 1] - 1;
+            int low = _firstEdge[state],
+                high = _firstEdge[state + 1] - 1;
             while (low <= high)
             {
                 int middle = (low + high) >> 1;
-                char key = edgeChar[middle];
-                if (key == c) return edgeTarget[middle];
-                if (key < c) low = middle + 1;
-                else high = middle - 1;
+                char key = _edgeChar[middle];
+                if (key == c)
+                {
+                    return _edgeTarget[middle];
+                }
+
+                if (key < c)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle - 1;
+                }
             }
+
             return -1;
         }
 
         internal ref struct MatchEnumerator
         {
-            readonly AhoCorasick automaton;
-            readonly ReadOnlySpan<char> text;
-            int position;
-            int state;
-            int output;
+            readonly AhoCorasick _automaton;
+            readonly ReadOnlySpan<char> _text;
+            int _position;
+            int _state;
+            int _output;
 
             internal MatchEnumerator(AhoCorasick automaton, ReadOnlySpan<char> text)
             {
-                this.automaton = automaton;
-                this.text = text;
-                position = 0;
-                state = 0;
-                output = -1;
+                _automaton = automaton;
+                _text = text;
+                _position = 0;
+                _state = 0;
+                _output = -1;
                 Current = default;
             }
 
-            public Match Current { get; private set; }
+            public Match Current
+            {
+                get;
+                private set;
+            }
 
             public MatchEnumerator GetEnumerator() => this;
 
             public bool MoveNext()
             {
-                while (output < 0)
+                while (_output < 0)
                 {
-                    if (position == text.Length) return false;
-                    state = automaton.Next(state, text[position++]);
-                    output = automaton.firstOutput[state];
+                    if (_position == _text.Length)
+                    {
+                        return false;
+                    }
+
+                    _state = _automaton.Next(_state, _text[_position++]);
+                    _output = _automaton._firstOutput[_state];
                 }
-                int pattern = automaton.statePattern[output];
-                Current = new Match(position - automaton.patternLength[pattern], position, pattern);
-                output = automaton.nextOutput[output];
+
+                int pattern = _automaton._statePattern[_output];
+                Current = new Match(_position - _automaton._patternLength[pattern], _position, pattern);
+                _output = _automaton._nextOutput[_output];
                 return true;
             }
         }

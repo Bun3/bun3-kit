@@ -6,8 +6,17 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
     {
         private sealed class ResolvedSettings : IResolvedSoundAcousticSettings
         {
-            public bool IsAvailable { get; set; }
-            public SoundAcousticSettings Acoustics { get; set; }
+            public bool IsAvailable
+            {
+                get;
+                set;
+            }
+
+            public SoundAcousticSettings Acoustics
+            {
+                get;
+                set;
+            }
         }
 
         [Test]
@@ -25,7 +34,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             IResolvedSoundAcousticSettings settings = new ResolvedSettings
             {
                 IsAvailable = true,
-                Acoustics = expected,
+                Acoustics = expected
             };
 
             Assert.That(settings.IsAvailable, Is.True);

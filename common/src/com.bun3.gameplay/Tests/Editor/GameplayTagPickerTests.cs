@@ -8,10 +8,11 @@ using Bun3.Gameplay.Tags;
 using Bun3.Gameplay.Tags.Catalog;
 using NUnit.Framework;
 using UnityEditor.IMGUI.Controls;
+using UnityEngine;
 #if UNITY_6000_3_OR_NEWER
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
-using UnityEngine;
+
 
 namespace Bun3.Gameplay.Unity.Tests
 {
@@ -23,13 +24,24 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Duplicate_source_declarations_produce_one_runtime_row_with_ordered_source_details()
         {
-            var model = new GameplayTagPickerModel(CreateSnapshot(
-                CreateSource(
-                    "game", "Game", TagSourceKind.GameJson, false,
-                    new TagSourceTag("ability.jump", "game jump")),
-                CreateSource(
-                    "bun3.gameplay", "Bun3.Gameplay", TagSourceKind.PackageJson, true,
-                    new TagSourceTag("ability.jump", "framework jump"))));
+            var model = new GameplayTagPickerModel(
+                CreateSnapshot(
+                    CreateSource(
+                        "game",
+                        "Game",
+                        TagSourceKind.GameJson,
+                        false,
+                        new TagSourceTag("ability.jump", "game jump")
+                    ),
+                    CreateSource(
+                        "bun3.gameplay",
+                        "Bun3.Gameplay",
+                        TagSourceKind.PackageJson,
+                        true,
+                        new TagSourceTag("ability.jump", "framework jump")
+                    )
+                )
+            );
 
             var row = model.Rows.Single(candidate => candidate.CanonicalPath == "ability.jump");
             var content = GameplayTagPickerTreeView.CreateNameContent(row, isCurrent: false, checkImage: null);
@@ -38,66 +50,106 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(row.SourceCount, Is.EqualTo(2));
             Assert.That(row.SourceDetails, Does.Contain("bun3.gameplay").And.Contain("framework jump"));
             Assert.That(row.SourceDetails, Does.Contain("game").And.Contain("game jump"));
-            Assert.That(row.SourceDetails.IndexOf("bun3.gameplay", StringComparison.Ordinal),
-                Is.LessThan(row.SourceDetails.IndexOf("\ngame (Game)", StringComparison.Ordinal)));
-            Assert.That(content.tooltip,
-                Does.StartWith("ability.jump\n").And.Contain(row.SourceDetails));
+            Assert.That(
+                row.SourceDetails.IndexOf("bun3.gameplay", StringComparison.Ordinal),
+                Is.LessThan(row.SourceDetails.IndexOf("\ngame (Game)", StringComparison.Ordinal))
+            );
+            Assert.That(content.tooltip, Does.StartWith("ability.jump\n").And.Contain(row.SourceDetails));
         }
 
         /// <summary>Verifies an explicit declaration with an empty comment and a truly implicit parent are distinguished by the provenance flag.</summary>
         [Test]
         public void Empty_comment_explicit_contribution_is_not_reported_as_implicit()
         {
-            var model = new GameplayTagPickerModel(CreateSnapshot(
-                CreateSource(
-                    "game", "Game", TagSourceKind.GameJson, false,
-                    new TagSourceTag("ability.jump", string.Empty)),
-                CreateSource(
-                    "bun3.gameplay", "Bun3.Gameplay", TagSourceKind.PackageJson, true,
-                    new TagSourceTag("ability.jump", "framework jump"))));
+            var model = new GameplayTagPickerModel(
+                CreateSnapshot(
+                    CreateSource(
+                        "game",
+                        "Game",
+                        TagSourceKind.GameJson,
+                        false,
+                        new TagSourceTag("ability.jump", string.Empty)
+                    ),
+                    CreateSource(
+                        "bun3.gameplay",
+                        "Bun3.Gameplay",
+                        TagSourceKind.PackageJson,
+                        true,
+                        new TagSourceTag("ability.jump", "framework jump")
+                    )
+                )
+            );
 
             var explicitLeaf = model.Rows.Single(row => row.CanonicalPath == "ability.jump");
             var implicitParent = model.Rows.Single(row => row.CanonicalPath == "ability");
 
-            Assert.That(explicitLeaf.SourceDetails,
-                Does.Contain("game (Game): explicit (no comment)")
-                    .And.Not.Contain("game (Game): implicit"));
-            Assert.That(implicitParent.SourceDetails,
-                Does.Contain("bun3.gameplay (Bun3.Gameplay): implicit")
-                    .And.Contain("game (Game): implicit"));
+            Assert.That(
+                explicitLeaf.SourceDetails,
+                Does.Contain("game (Game): explicit (no comment)").And.Not.Contain("game (Game): implicit")
+            );
+            Assert.That(
+                implicitParent.SourceDetails,
+                Does.Contain("bun3.gameplay (Bun3.Gameplay): implicit").And.Contain("game (Game): implicit")
+            );
         }
 
         /// <summary>Verifies search matches only canonical full paths case-insensitively and keeps ancestors.</summary>
         [Test]
         public void Filter_matches_the_canonical_path_case_insensitively_and_keeps_only_ancestors()
         {
-            var model = new GameplayTagPickerModel(CreateSnapshot(CreateSource(
-                "game", "Game", TagSourceKind.GameJson, false,
-                new TagSourceTag("ability.movement.jump", "jump"),
-                new TagSourceTag("state.dead", "JUMP only in a comment"))));
+            var model = new GameplayTagPickerModel(
+                CreateSnapshot(
+                    CreateSource(
+                        "game",
+                        "Game",
+                        TagSourceKind.GameJson,
+                        false,
+                        new TagSourceTag("ability.movement.jump", "jump"),
+                        new TagSourceTag("state.dead", "JUMP only in a comment")
+                    )
+                )
+            );
 
             var rows = model.Filter("JUMP");
 
-            Assert.That(rows.Select(row => row.CanonicalPath), Is.EqualTo(new[]
+            Assert.That(
+                rows.Select(row => row.CanonicalPath),
+                Is.EqualTo(new[]
+                {
+                    "ability",
+                    "ability.movement",
+                    "ability.movement.jump"
+                })
+            );
+            Assert.That(rows.Select(row => row.IsDirectMatch), Is.EqualTo(new[]
             {
-                "ability",
-                "ability.movement",
-                "ability.movement.jump"
+                false,
+                false,
+                true
             }));
-            Assert.That(rows.Select(row => row.IsDirectMatch),
-                Is.EqualTo(new[] { false, false, true }));
         }
 
         /// <summary>Verifies search expansion is temporary and both scroll axes and normal expansion are restored.</summary>
         [Test]
         public void Picker_filter_temporarily_expands_results_and_preserves_both_scroll_axes()
         {
-            var state = new TreeViewState { scrollPos = new Vector2(31f, 59f) };
+            var state = new TreeViewState
+            {
+                scrollPos = new Vector2(31f, 59f)
+            };
             var tree = new GameplayTagPickerTreeView(state);
-            var model = new GameplayTagPickerModel(CreateSnapshot(CreateSource(
-                "game", "Game", TagSourceKind.GameJson, false,
-                new TagSourceTag("ability.jump", "jump"),
-                new TagSourceTag("state.dead.ghost", "ghost"))));
+            var model = new GameplayTagPickerModel(
+                CreateSnapshot(
+                    CreateSource(
+                        "game",
+                        "Game",
+                        TagSourceKind.GameJson,
+                        false,
+                        new TagSourceTag("ability.jump", "jump"),
+                        new TagSourceTag("state.dead.ghost", "ghost")
+                    )
+                )
+            );
             var ability = model.Rows.Single(row => row.CanonicalPath == "ability");
             var stateRow = model.Rows.Single(row => row.CanonicalPath == "state");
             var dead = model.Rows.Single(row => row.CanonicalPath == "state.dead");
@@ -129,7 +181,8 @@ namespace Bun3.Gameplay.Unity.Tests
                 displaySegment: "jump",
                 sourceCount: 1,
                 sourceDetails: "game (Game): player jump",
-                isDirectMatch: false);
+                isDirectMatch: false
+            );
             var rowRect = new Rect(12f, 8f, 240f, 18f);
             const float childBearingRowContentIndent = 46f;
 
@@ -152,14 +205,14 @@ namespace Bun3.Gameplay.Unity.Tests
             {
                 UnityEngine.Object.DestroyImmediate(selectedIcon);
             }
-            var labelRect = GameplayTagTreeRowGeometry.CalculateLabelRect(
-                rowRect,
-                childBearingRowContentIndent);
 
-            Assert.That(GameplayTagPickerTreeView.CreateNameContent(row, false, null).tooltip,
-                Does.Contain("ability.movement.jump").And.Contain("game (Game): player jump"));
-            Assert.That(labelRect.xMin,
-                Is.EqualTo(rowRect.xMin + childBearingRowContentIndent));
+            var labelRect = GameplayTagTreeRowGeometry.CalculateLabelRect(rowRect, childBearingRowContentIndent);
+
+            Assert.That(
+                GameplayTagPickerTreeView.CreateNameContent(row, false, null).tooltip,
+                Does.Contain("ability.movement.jump").And.Contain("game (Game): player jump")
+            );
+            Assert.That(labelRect.xMin, Is.EqualTo(rowRect.xMin + childBearingRowContentIndent));
             Assert.That(labelRect.xMax, Is.EqualTo(rowRect.xMax));
         }
 
@@ -167,7 +220,10 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Picker_row_geometry_reserves_a_non_overlapping_source_column()
         {
             var rects = GameplayTagPickerRowGeometry.Calculate(
-                new Rect(40f, 8f, 240f, 18f), sourceWidth: 56f, spacing: 8f);
+                new Rect(40f, 8f, 240f, 18f),
+                sourceWidth: 56f,
+                spacing: 8f
+            );
 
             Assert.That(rects.SourceRect.xMax, Is.EqualTo(280f));
             Assert.That(rects.SourceRect.width, Is.EqualTo(56f));
@@ -179,7 +235,10 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Picker_row_geometry_clamps_source_column_when_row_is_narrower_than_source_and_spacing()
         {
             var rects = GameplayTagPickerRowGeometry.Calculate(
-                new Rect(40f, 8f, 40f, 18f), sourceWidth: 56f, spacing: 8f);
+                new Rect(40f, 8f, 40f, 18f),
+                sourceWidth: 56f,
+                spacing: 8f
+            );
 
             Assert.That(rects.SourceRect.xMax, Is.EqualTo(80f));
             Assert.That(rects.SourceRect.width, Is.EqualTo(40f));
@@ -190,20 +249,32 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Picker_current_path_state_survives_projection_replacement_and_invalid_paths_clear_current()
         {
-            var model = new GameplayTagPickerModel(CreateSnapshot(CreateSource(
-                "game", "Game", TagSourceKind.GameJson, false,
-                new TagSourceTag("ability.jump", "jump"),
-                new TagSourceTag("state.dead", "dead"))));
+            var model = new GameplayTagPickerModel(
+                CreateSnapshot(
+                    CreateSource(
+                        "game",
+                        "Game",
+                        TagSourceKind.GameJson,
+                        false,
+                        new TagSourceTag("ability.jump", "jump"),
+                        new TagSourceTag("state.dead", "dead")
+                    )
+                )
+            );
             var tree = new GameplayTagPickerTreeView(new TreeViewState());
             tree.SetRows(model.Rows, isFiltering: false);
             tree.SynchronizeSelection("ABILITY.JUMP");
             var filteredRows = model.Filter("JUMP");
             tree.SetRows(filteredRows, isFiltering: true);
             Assert.That(filteredRows.Count(row => tree.IsCurrent(row)), Is.EqualTo(1));
-            Assert.That(filteredRows.Single(tree.IsCurrent).CanonicalPath,
-                Is.EqualTo("ability.jump"));
+            Assert.That(filteredRows.Single(tree.IsCurrent).CanonicalPath, Is.EqualTo("ability.jump"));
 
-            foreach (var path in new[] { string.Empty, "Legacy..Broken", "ability.missing" })
+            foreach (var path in new[]
+            {
+                string.Empty,
+                "Legacy..Broken",
+                "ability.missing"
+            })
             {
                 tree.SetCurrentPath(path);
                 Assert.That(model.Rows.Any(tree.IsCurrent), Is.False);
@@ -216,11 +287,20 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var snapshot = CreateSnapshot(
                 CreateSource(
-                    "game", "Game", TagSourceKind.GameJson, false,
-                    new TagSourceTag("ability.jump", "game jump")),
+                    "game",
+                    "Game",
+                    TagSourceKind.GameJson,
+                    false,
+                    new TagSourceTag("ability.jump", "game jump")
+                ),
                 CreateSource(
-                    "bun3.gameplay", "Bun3.Gameplay", TagSourceKind.PackageJson, true,
-                    new TagSourceTag("ability.jump", "framework jump")));
+                    "bun3.gameplay",
+                    "Bun3.Gameplay",
+                    TagSourceKind.PackageJson,
+                    true,
+                    new TagSourceTag("ability.jump", "framework jump")
+                )
+            );
             var selected = string.Empty;
             var window = ScriptableObject.CreateInstance<GameplayTagPickerWindow>();
             try
@@ -248,10 +328,17 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Invalid_workspace_keeps_the_raw_current_value_visible_and_disables_new_selection()
         {
             var source = CreateSource(
-                "game", "Game", TagSourceKind.GameJson, false,
-                new TagSourceTag("ability.jump", "game jump"));
+                "game",
+                "Game",
+                TagSourceKind.GameJson,
+                false,
+                new TagSourceTag("ability.jump", "game jump")
+            );
             var resolution = GameplayTagBuildContextResolver.ResolveDevelopment(
-                "GameplayTags.json", Array.Empty<Type>(), Array.Empty<string>());
+                "GameplayTags.json",
+                Array.Empty<Type>(),
+                Array.Empty<string>()
+            );
             var workspace = GameplayTagEditorWorkspace.Open(resolution, source);
             var callbackCount = 0;
             var window = ScriptableObject.CreateInstance<GameplayTagPickerWindow>();
@@ -275,14 +362,18 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Live_workspace_refresh_invalidates_an_open_picker_without_replacing_the_raw_value()
         {
-            var valid = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace(
-                "picker-live-game", "ability.jump");
+            var valid = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace("picker-live-game", "ability.jump");
             var invalid = GameplayTagEditorWorkspace.Open(
                 new GameplayTagBuildContextResolution(
                     null,
-                    new[] { "B3TAG3003: package Source became malformed" },
-                    permitsGameOnlyValidation: false),
-                valid.Snapshot!.Sources.Single(source => source.Descriptor.SourceId == "game"));
+                    new[]
+                    {
+                        "B3TAG3003: package Source became malformed"
+                    },
+                    permitsGameOnlyValidation: false
+                ),
+                valid.Snapshot!.Sources.Single(source => source.Descriptor.SourceId == "game")
+            );
             var callbackCount = 0;
             var window = ScriptableObject.CreateInstance<GameplayTagPickerWindow>();
             try
@@ -306,13 +397,13 @@ namespace Bun3.Gameplay.Unity.Tests
 
         private static GameplayTagWorkspaceSnapshot CreateSnapshot(params TagSourceDocument[] sources)
         {
-            var compilation = TagCatalogCompiler.Compile(
-                sources,
-                new TagCatalogIdentity("picker-tests", "0.0.0-dev"));
-            Assert.That(compilation.Succeeded, Is.True,
-                string.Join(Environment.NewLine, compilation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            return new GameplayTagWorkspaceSnapshot(
-                compilation.Catalog!, compilation.Provenance!, sources);
+            var compilation = TagCatalogCompiler.Compile(sources, new TagCatalogIdentity("picker-tests", "0.0.0-dev"));
+            Assert.That(
+                compilation.Succeeded,
+                Is.True,
+                string.Join(Environment.NewLine, compilation.Diagnostics.Select(diagnostic => diagnostic.Message))
+            );
+            return new GameplayTagWorkspaceSnapshot(compilation.Catalog!, compilation.Provenance!, sources);
         }
 
         private static TagSourceDocument CreateSource(
@@ -320,12 +411,14 @@ namespace Bun3.Gameplay.Unity.Tests
             string displayName,
             TagSourceKind kind,
             bool isReadOnly,
-            params TagSourceTag[] tags) =>
+            params TagSourceTag[] tags
+        ) =>
             new TagSourceDocument(
                 new TagSourceDescriptor(sourceId, displayName, kind, isReadOnly),
                 sourceId + ".json",
                 tags,
-                Array.Empty<TagSourceRedirect>());
+                Array.Empty<TagSourceRedirect>()
+            );
     }
 }
 #pragma warning restore CS0618

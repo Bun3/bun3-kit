@@ -10,23 +10,36 @@ namespace Bun3.Gameplay.Tags.Catalog
     public sealed class TagSourceDocument
     {
         /// <summary>Descriptor of the source that owns the document.</summary>
-        public TagSourceDescriptor Descriptor { get; }
+        public TagSourceDescriptor Descriptor
+        {
+            get;
+        }
 
         /// <summary>Origin path or declaration label used in error diagnostics.</summary>
-        public string Origin { get; }
+        public string Origin
+        {
+            get;
+        }
 
         /// <summary>Tags the source declared explicitly.</summary>
-        public IReadOnlyList<TagSourceTag> Tags { get; }
+        public IReadOnlyList<TagSourceTag> Tags
+        {
+            get;
+        }
 
         /// <summary>Tag redirects the source declared.</summary>
-        public IReadOnlyList<TagSourceRedirect> Redirects { get; }
+        public IReadOnlyList<TagSourceRedirect> Redirects
+        {
+            get;
+        }
 
         /// <summary>Creates a defensively copied tag source document.</summary>
         public TagSourceDocument(
             TagSourceDescriptor descriptor,
             string origin,
             IReadOnlyList<TagSourceTag> tags,
-            IReadOnlyList<TagSourceRedirect> redirects)
+            IReadOnlyList<TagSourceRedirect> redirects
+        )
         {
             Descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
             Origin = origin ?? throw new ArgumentNullException(nameof(origin));
@@ -36,7 +49,11 @@ namespace Bun3.Gameplay.Tags.Catalog
 
         private static T[] Copy<T>(IReadOnlyList<T> values, string parameterName)
         {
-            if (values is null) throw new ArgumentNullException(parameterName);
+            if (values is null)
+            {
+                throw new ArgumentNullException(parameterName);
+            }
+
             var copy = new T[values.Count];
             for (var i = 0; i < copy.Length; i++)
             {

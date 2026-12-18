@@ -19,7 +19,9 @@ namespace Bun3.Common.Tests
             {
                 var list = PooledList<byte>.Get();
                 if (!owned.TryAdd(list, 0))
+                {
                     Interlocked.Increment(ref doubleRentals);
+                }
 
                 list.Add(1);
 

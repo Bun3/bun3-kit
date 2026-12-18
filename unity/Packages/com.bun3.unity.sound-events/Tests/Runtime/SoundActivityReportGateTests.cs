@@ -1,7 +1,7 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.SoundEvents.Tests
 {
@@ -46,13 +46,21 @@ namespace Bun3.Unity.SoundEvents.Tests
         {
             var gate = new SoundActivityReportGate(0);
             gate.TryAccept(0, 0);
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]),
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
                 UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
-            Assert.That(() =>
-            {
-                for (ulong i = 1; i < 1000; i++) gate.TryAccept(i, i);
-            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
+            Assert.That(
+                () =>
+                {
+                    for (ulong i = 1; i < 1000; i++)
+                    {
+                        gate.TryAccept(i, i);
+                    }
+                },
+                UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+            );
             Assert.That(gate.TryAccept(ulong.MaxValue, 1000), Is.True);
             Assert.That(gate.TryAccept(0, 1001), Is.False);
         }

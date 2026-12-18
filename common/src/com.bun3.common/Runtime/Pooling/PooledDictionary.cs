@@ -9,7 +9,8 @@ namespace Bun3.Common.Pooling
     /// transfers with the reference.
     /// </summary>
     public class PooledDictionary<TKey, TValue>
-        : Dictionary<TKey, TValue>, IPooledObject<PooledDictionary<TKey, TValue>>
+        : Dictionary<TKey, TValue>,
+            IPooledObject<PooledDictionary<TKey, TValue>>
     {
         private static readonly ConcurrentObjectPool<PooledDictionary<TKey, TValue>> SharedPool =
             new ConcurrentObjectPool<PooledDictionary<TKey, TValue>>();
@@ -22,8 +23,7 @@ namespace Bun3.Common.Pooling
             return SharedPool.Get();
         }
 
-        void IPooledObject<PooledDictionary<TKey, TValue>>.SetPool(
-            IObjectPool<PooledDictionary<TKey, TValue>> pool)
+        void IPooledObject<PooledDictionary<TKey, TValue>>.SetPool(IObjectPool<PooledDictionary<TKey, TValue>> pool)
         {
             _pool = pool;
         }
@@ -32,9 +32,15 @@ namespace Bun3.Common.Pooling
         {
             var pool = Interlocked.Exchange(ref _pool, null);
             if (pool == null)
+            {
                 return;
+            }
+
             if (Count > pool.MaxRetainedCount)
+            {
                 return;
+            }
+
             Clear();
             pool.Release(this);
         }

@@ -1,0 +1,33 @@
+{
+  "name": "bun3-skills",
+  "plugins": [
+    {
+      "name": "cleaning-repository-artifacts",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Bun3/ai-skills.git",
+        "path": "./plugins/cleaning-repository-artifacts",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "writing-gitmoji-commits",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Bun3/ai-skills.git",
+        "path": "./plugins/writing-gitmoji-commits",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

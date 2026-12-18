@@ -21,7 +21,9 @@ namespace Bun3.Server.Auth
         {
             var subject = credential?.Trim() ?? string.Empty;
             if (subject.Length == 0 || subject.Length > MaxSubjectLength || !IsValidSubject(subject))
+            {
                 return new ValueTask<AuthResult>(AuthResult.Fail(AuthFailure.InvalidCredential, "invalid device id"));
+            }
 
             return new ValueTask<AuthResult>(AuthResult.Success(new ProviderIdentity(Provider, subject)));
         }
@@ -31,8 +33,13 @@ namespace Bun3.Server.Auth
         {
             foreach (var c in subject)
             {
-                var ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-                    || c == '-' || c == '_' || c == '.';
+                var ok =
+                    (c >= '0' && c <= '9')
+                    || (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || c == '-'
+                    || c == '_'
+                    || c == '.';
                 if (!ok)
                 {
                     return false;

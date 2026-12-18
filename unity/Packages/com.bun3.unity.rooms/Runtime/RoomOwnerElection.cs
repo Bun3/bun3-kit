@@ -16,14 +16,22 @@ namespace Bun3.Unity.Rooms
             for (int i = 0; i < members.Count; i++)
             {
                 var member = members[i];
-                if (member.Id == excludedId) continue;
-                if (oldest == null || member.JoinedAt < joinedAt ||
-                    member.JoinedAt == joinedAt && string.CompareOrdinal(member.Id, oldest) < 0)
+                if (member.Id == excludedId)
+                {
+                    continue;
+                }
+
+                if (
+                    oldest == null
+                    || member.JoinedAt < joinedAt
+                    || member.JoinedAt == joinedAt && string.CompareOrdinal(member.Id, oldest) < 0
+                )
                 {
                     oldest = member.Id;
                     joinedAt = member.JoinedAt;
                 }
             }
+
             return oldest;
         }
     }

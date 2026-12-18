@@ -17,10 +17,17 @@ namespace Bun3.Unity.Rooms.Ngo
             Transport = transport != null ? transport : throw new ArgumentNullException(nameof(transport));
 
         /// <summary>The wrapped transport.</summary>
-        public UnityTransport Transport { get; }
+        public UnityTransport Transport
+        {
+            get;
+        }
 
         /// <summary>Port the host listens on; 0 picks a free port in <see cref="PrepareHost"/>.</summary>
-        public ushort ListenPort { get; set; }
+        public ushort ListenPort
+        {
+            get;
+            set;
+        }
 
         /// <inheritdoc/>
         public string PrepareHost(NetworkManager manager, IRoom room)
@@ -36,8 +43,19 @@ namespace Bun3.Unity.Rooms.Ngo
         public void PrepareClient(NetworkManager manager, IRoom room, string endpoint)
         {
             int split = endpoint != null ? endpoint.LastIndexOf(':') : -1;
-            if (split <= 0 || !ushort.TryParse(endpoint.Substring(split + 1), NumberStyles.None, CultureInfo.InvariantCulture, out ushort port))
+            if (
+                split <= 0
+                || !ushort.TryParse(
+                    endpoint.Substring(split + 1),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out ushort port
+                )
+            )
+            {
                 throw new FormatException("The host endpoint is not host:port.");
+            }
+
             Transport.SetConnectionData(endpoint.Substring(0, split), port);
             manager.NetworkConfig.NetworkTransport = Transport;
         }

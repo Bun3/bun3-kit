@@ -17,13 +17,19 @@ namespace Bun3.Common.Network
 
         /// <summary>Writes one packet to the stream with a length prefix.</summary>
         public static ValueTask WritePacketAsync(
-            Stream stream, ReadOnlyMemory<byte> packet, CancellationToken ct = default) =>
-            WritePacketAsync(stream, packet, new byte[HeaderSize], ct);
+            Stream stream,
+            ReadOnlyMemory<byte> packet,
+            CancellationToken ct = default
+        ) => WritePacketAsync(stream, packet, new byte[HeaderSize], ct);
 
         /// <summary>Overload reusing a header scratch buffer (length &#8805; 4) to avoid a per-packet header allocation.
         /// The caller must ensure no concurrent calls share the scratch (e.g. serialize sends per connection).</summary>
         public static async ValueTask WritePacketAsync(
-            Stream stream, ReadOnlyMemory<byte> packet, byte[] headerScratch, CancellationToken ct = default)
+            Stream stream,
+            ReadOnlyMemory<byte> packet,
+            byte[] headerScratch,
+            CancellationToken ct = default
+        )
         {
             var length = packet.Length;
             var header = headerScratch;
@@ -44,14 +50,20 @@ namespace Bun3.Common.Network
         /// a negative length or one above maxPacketSize throws <see cref="InvalidDataException"/>.
         /// </summary>
         public static ValueTask<byte[]?> ReadPacketAsync(
-            Stream stream, int maxPacketSize, CancellationToken ct = default) =>
-            ReadPacketAsync(stream, maxPacketSize, new byte[HeaderSize], ct);
+            Stream stream,
+            int maxPacketSize,
+            CancellationToken ct = default
+        ) => ReadPacketAsync(stream, maxPacketSize, new byte[HeaderSize], ct);
 
         /// <summary>Overload reusing a header scratch buffer (length &#8805; 4) to avoid a per-packet header allocation.
         /// The caller must ensure no concurrent calls share the scratch (e.g. a single receive loop per connection).
         /// The caller owns the returned body array.</summary>
         public static async ValueTask<byte[]?> ReadPacketAsync(
-            Stream stream, int maxPacketSize, byte[] headerScratch, CancellationToken ct = default)
+            Stream stream,
+            int maxPacketSize,
+            byte[] headerScratch,
+            CancellationToken ct = default
+        )
         {
             var header = headerScratch;
             var got = await ReadExactAsync(stream, header, HeaderSize, allowCleanEof: true, ct).ConfigureAwait(false);
@@ -76,7 +88,12 @@ namespace Bun3.Common.Network
         }
 
         private static async ValueTask<int> ReadExactAsync(
-            Stream stream, byte[] buffer, int count, bool allowCleanEof, CancellationToken ct)
+            Stream stream,
+            byte[] buffer,
+            int count,
+            bool allowCleanEof,
+            CancellationToken ct
+        )
         {
             var total = 0;
             while (total < count)

@@ -30,8 +30,7 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var saveCount = 0;
 
-            Assert.Throws<ArgumentException>(() =>
-                GameplayTagProjectSettings.ApplyCatalogId("---", _ => saveCount++));
+            Assert.Throws<ArgumentException>(() => GameplayTagProjectSettings.ApplyCatalogId("---", _ => saveCount++));
 
             Assert.That(saveCount, Is.Zero);
         }
@@ -58,17 +57,17 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Reading_catalog_id_does_not_create_or_modify_the_settings_asset()
         {
-            var path = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "ProjectSettings",
-                "GameplayTagSettings.asset");
+            var path = Path.Combine(Directory.GetCurrentDirectory(), "ProjectSettings", "GameplayTagSettings.asset");
             var existed = File.Exists(path);
             var before = existed ? File.ReadAllBytes(path) : Array.Empty<byte>();
 
             _ = GameplayTagProjectSettings.ReadConfiguredCatalogId();
 
             Assert.That(File.Exists(path), Is.EqualTo(existed));
-            if (existed) Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
+            if (existed)
+            {
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
+            }
         }
 
         /// <summary>Verifies the settings provider registers at the fixed Unity project settings path.</summary>
@@ -97,14 +96,19 @@ namespace Bun3.Gameplay.Unity.Tests
                 {
                     observedValues.Add(value);
                     return observedValues.Count == 1 ? "edited-game" : value;
-                });
+                }
+            );
 
             provider.activateHandler!(string.Empty, null!);
             provider.guiHandler!(string.Empty);
             provider.guiHandler!(string.Empty);
 
             Assert.That(initialized, Is.EqualTo(1));
-            Assert.That(observedValues, Is.EqualTo(new[] { "saved-game", "edited-game" }));
+            Assert.That(observedValues, Is.EqualTo(new[]
+            {
+                "saved-game",
+                "edited-game"
+            }));
         }
 
         /// <summary>Verifies save and editor refresh notification are skipped when the normalized result equals the stored raw value.</summary>
@@ -122,7 +126,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     saveCount++;
                     return value;
                 },
-                () => refreshCount++);
+                () => refreshCount++
+            );
 
             Assert.That(result, Is.EqualTo("configured-game"));
             Assert.That(saveCount, Is.Zero);
@@ -144,7 +149,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     persisted = value;
                     return value;
                 },
-                () => refreshCount++);
+                () => refreshCount++
+            );
 
             Assert.That(result, Is.EqualTo("next-game"));
             Assert.That(persisted, Is.EqualTo("next-game"));
@@ -162,7 +168,9 @@ namespace Bun3.Gameplay.Unity.Tests
                     "next-game",
                     "configured-game",
                     _ => throw new InvalidOperationException("save failed"),
-                    () => refreshCount++));
+                    () => refreshCount++
+                )
+            );
 
             Assert.That(refreshCount, Is.Zero);
         }
@@ -176,28 +184,25 @@ namespace Bun3.Gameplay.Unity.Tests
                 var error = Assert.Throws<InvalidOperationException>(() =>
                     GameplayTagProjectSettings.SaveCatalogId("next-game", () =>
                     {
-                        Assert.That(
-                            GameplayTagProjectSettings.ReadConfiguredCatalogId(),
-                            Is.EqualTo("next-game"));
+                        Assert.That(GameplayTagProjectSettings.ReadConfiguredCatalogId(), Is.EqualTo("next-game"));
                         throw new InvalidOperationException("persistence failed");
-                    }));
+                    })
+                );
 
                 Assert.That(error!.Message, Is.EqualTo("persistence failed"));
-                Assert.That(
-                    GameplayTagProjectSettings.ReadConfiguredCatalogId(),
-                    Is.EqualTo("previous--raw"));
+                Assert.That(GameplayTagProjectSettings.ReadConfiguredCatalogId(), Is.EqualTo("previous--raw"));
             });
         }
 
         /// <summary>Verifies the production development resolver rejects a malformed raw setting instead of normalizing it.</summary>
         [TestCase("test--game")]
         [TestCase(" TEST-GAME ")]
-        public void Production_development_resolution_rejects_noncanonical_raw_settings(
-            string rawCatalogId)
+        public void Production_development_resolution_rejects_noncanonical_raw_settings(string rawCatalogId)
         {
             var temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
-                "bun3-project-settings-" + Guid.NewGuid().ToString("N"));
+                "bun3-project-settings-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(temporaryDirectory);
             var gameSourcePath = Path.Combine(temporaryDirectory, "GameplayTags.json");
             GameplayTagCatalogFileAdapter.CreateGameSource(gameSourcePath);
@@ -226,7 +231,8 @@ namespace Bun3.Gameplay.Unity.Tests
             WithRawCatalogId("RELEASE GAME", () =>
             {
                 var error = Assert.Throws<BuildFailedException>(() =>
-                    GameplayTagPublishedCatalogValidator.ResolvePublishedCatalog());
+                    GameplayTagPublishedCatalogValidator.ResolvePublishedCatalog()
+                );
 
                 Assert.That(error!.Message, Does.Contain("Project Settings"));
                 Assert.That(error.Message, Does.Contain("canonical"));
@@ -237,8 +243,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Provider_status_reports_the_development_fallback_when_no_provider_exists()
         {
-            var status = GameplayTagProjectSettingsProvider.GetProviderStatus(
-                Array.Empty<Type>(), "configured-game");
+            var status = GameplayTagProjectSettingsProvider.GetProviderStatus(Array.Empty<Type>(), "configured-game");
 
             Assert.That(status.MessageType, Is.EqualTo(MessageType.Info));
             Assert.That(status.Message, Does.Contain("Development"));
@@ -249,7 +254,12 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Provider_status_shows_the_full_name_for_a_matching_catalog_id()
         {
             var status = GameplayTagProjectSettingsProvider.GetProviderStatus(
-                new[] { typeof(MatchingProvider) }, "configured-game");
+                new[]
+                {
+                    typeof(MatchingProvider)
+                },
+                "configured-game"
+            );
 
             Assert.That(status.MessageType, Is.EqualTo(MessageType.Info));
             Assert.That(status.Message, Does.Contain(typeof(MatchingProvider).FullName));
@@ -261,8 +271,10 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Provider_status_treats_a_provider_without_project_settings_as_active()
         {
-            var status = GameplayTagProjectSettingsProvider.GetProviderStatus(
-                new[] { typeof(MatchingProvider) }, null);
+            var status = GameplayTagProjectSettingsProvider.GetProviderStatus(new[]
+            {
+                typeof(MatchingProvider)
+            }, null);
 
             Assert.That(status.MessageType, Is.EqualTo(MessageType.Info));
             Assert.That(status.Message, Does.Contain(typeof(MatchingProvider).FullName));
@@ -274,7 +286,12 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Provider_status_reports_an_error_for_a_mismatching_catalog_id()
         {
             var status = GameplayTagProjectSettingsProvider.GetProviderStatus(
-                new[] { typeof(MismatchingProvider) }, "configured-game");
+                new[]
+                {
+                    typeof(MismatchingProvider)
+                },
+                "configured-game"
+            );
 
             Assert.That(status.MessageType, Is.EqualTo(MessageType.Error));
             Assert.That(status.Message, Does.Contain(typeof(MismatchingProvider).FullName));
@@ -287,15 +304,23 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Provider_status_reports_multiple_providers_in_ordinal_full_name_order()
         {
             var status = GameplayTagProjectSettingsProvider.GetProviderStatus(
-                new[] { typeof(ZebraProvider), typeof(AlphaProvider) }, "configured-game");
+                new[]
+                {
+                    typeof(ZebraProvider),
+                    typeof(AlphaProvider)
+                },
+                "configured-game"
+            );
             var alpha = typeof(AlphaProvider).FullName!;
             var zebra = typeof(ZebraProvider).FullName!;
 
             Assert.That(status.MessageType, Is.EqualTo(MessageType.Error));
             Assert.That(status.Message, Does.Contain(alpha));
             Assert.That(status.Message, Does.Contain(zebra));
-            Assert.That(status.Message.IndexOf(alpha, StringComparison.Ordinal),
-                Is.LessThan(status.Message.IndexOf(zebra, StringComparison.Ordinal)));
+            Assert.That(
+                status.Message.IndexOf(alpha, StringComparison.Ordinal),
+                Is.LessThan(status.Message.IndexOf(zebra, StringComparison.Ordinal))
+            );
         }
 
         private sealed class MatchingProvider : IGameplayTagBuildContextProvider
@@ -307,8 +332,7 @@ namespace Bun3.Gameplay.Unity.Tests
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
 
             /// <inheritdoc />
-            public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                throw new InvalidOperationException();
+            public GameplayTagPublishedCatalogContext GetPublishedCatalog() => throw new InvalidOperationException();
         }
 
         private sealed class MismatchingProvider : IGameplayTagBuildContextProvider
@@ -320,8 +344,7 @@ namespace Bun3.Gameplay.Unity.Tests
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
 
             /// <inheritdoc />
-            public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                throw new InvalidOperationException();
+            public GameplayTagPublishedCatalogContext GetPublishedCatalog() => throw new InvalidOperationException();
         }
 
         private sealed class AlphaProvider : IGameplayTagBuildContextProvider
@@ -333,8 +356,7 @@ namespace Bun3.Gameplay.Unity.Tests
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
 
             /// <inheritdoc />
-            public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                throw new InvalidOperationException();
+            public GameplayTagPublishedCatalogContext GetPublishedCatalog() => throw new InvalidOperationException();
         }
 
         private sealed class ZebraProvider : IGameplayTagBuildContextProvider
@@ -346,17 +368,25 @@ namespace Bun3.Gameplay.Unity.Tests
             public IReadOnlyList<string> ExternalSourceMetadataPaths => Array.Empty<string>();
 
             /// <inheritdoc />
-            public GameplayTagPublishedCatalogContext GetPublishedCatalog() =>
-                throw new InvalidOperationException();
+            public GameplayTagPublishedCatalogContext GetPublishedCatalog() => throw new InvalidOperationException();
         }
 
         private static void WithRawCatalogId(string rawCatalogId, Action action)
         {
-            if (rawCatalogId is null) throw new ArgumentNullException(nameof(rawCatalogId));
-            if (action is null) throw new ArgumentNullException(nameof(action));
+            if (rawCatalogId is null)
+            {
+                throw new ArgumentNullException(nameof(rawCatalogId));
+            }
+
+            if (action is null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
             var field = typeof(GameplayTagProjectSettings).GetField(
                 "_catalogId",
-                BindingFlags.Instance | BindingFlags.NonPublic)!;
+                BindingFlags.Instance | BindingFlags.NonPublic
+            )!;
             var settings = GameplayTagProjectSettings.instance;
             var previous = (string?)field.GetValue(settings);
             field.SetValue(settings, rawCatalogId);

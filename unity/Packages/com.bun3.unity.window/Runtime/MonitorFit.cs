@@ -30,7 +30,11 @@ namespace Bun3.Unity.Window
         /// display at startup, and fitting "wherever it happens to be" would keep it
         /// there. False fits the monitor the window currently occupies.
         /// </summary>
-        public static bool FitToPrimary { get; set; } = true;
+        public static bool FitToPrimary
+        {
+            get;
+            set;
+        } = true;
 
         /// <summary>
         /// Fits the window to the target monitor's work area when it is not already
@@ -59,16 +63,25 @@ namespace Bun3.Unity.Window
             else
             {
                 var monitor = Win32Native.MonitorFromWindow(hwnd, Win32Native.MONITOR_DEFAULTTONEAREST);
-                var info = new Win32Native.MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32Native.MonitorInfo>() };
+                var info = new Win32Native.MonitorInfo
+                {
+                    Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32Native.MonitorInfo>(),
+                };
                 if (monitor == IntPtr.Zero || !Win32Native.GetMonitorInfo(monitor, ref info))
                 {
                     return false;
                 }
+
                 work = info.Work;
             }
-            if (Win32Native.GetWindowRect(hwnd, out var current)
-                && current.Left == work.Left && current.Top == work.Top
-                && current.Right == work.Right && current.Bottom == work.Bottom)
+
+            if (
+                Win32Native.GetWindowRect(hwnd, out var current)
+                && current.Left == work.Left
+                && current.Top == work.Top
+                && current.Right == work.Right
+                && current.Bottom == work.Bottom
+            )
             {
                 return true; // already fitted — no write
             }
@@ -76,8 +89,15 @@ namespace Bun3.Unity.Window
             return Win32Native.SetWindowPos(
                 hwnd,
                 IntPtr.Zero,
-                work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top,
-                Win32Native.SWP_NOZORDER | Win32Native.SWP_FRAMECHANGED | Win32Native.SWP_SHOWWINDOW | Win32Native.SWP_NOACTIVATE);
+                work.Left,
+                work.Top,
+                work.Right - work.Left,
+                work.Bottom - work.Top,
+                Win32Native.SWP_NOZORDER
+                    | Win32Native.SWP_FRAMECHANGED
+                    | Win32Native.SWP_SHOWWINDOW
+                    | Win32Native.SWP_NOACTIVATE
+            );
 #else
             return false;
 #endif

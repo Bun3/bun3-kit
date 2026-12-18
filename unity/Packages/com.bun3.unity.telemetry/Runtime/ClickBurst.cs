@@ -5,25 +5,31 @@ namespace Bun3.Unity.Telemetry
     {
         internal const double Window = 1.0;
 
-        string path;
-        double last;
-        int count;
+        string _path;
+        double _last;
+        int _count;
 
         /// <returns>True when this click is recorded now. endedPath is the burst that just ended (meaningful only for 2 or more clicks).</returns>
         internal bool Register(string clickPath, double now, out string endedPath, out int endedCount)
         {
             endedPath = null;
             endedCount = 0;
-            if (path != null && path == clickPath && now - last <= Window)
+            if (_path != null && _path == clickPath && now - _last <= Window)
             {
-                count++;
-                last = now;
+                _count++;
+                _last = now;
                 return false;
             }
-            if (path != null && count >= 2) { endedPath = path; endedCount = count; }
-            path = clickPath;
-            last = now;
-            count = 1;
+
+            if (_path != null && _count >= 2)
+            {
+                endedPath = _path;
+                endedCount = _count;
+            }
+
+            _path = clickPath;
+            _last = now;
+            _count = 1;
             return true;
         }
 
@@ -32,11 +38,20 @@ namespace Bun3.Unity.Telemetry
         {
             endedPath = null;
             endedCount = 0;
-            if (path == null || now - last <= Window) return false;
-            var summarize = count >= 2;
-            if (summarize) { endedPath = path; endedCount = count; }
-            path = null;
-            count = 0;
+            if (_path == null || now - _last <= Window)
+            {
+                return false;
+            }
+
+            var summarize = _count >= 2;
+            if (summarize)
+            {
+                endedPath = _path;
+                endedCount = _count;
+            }
+
+            _path = null;
+            _count = 0;
             return summarize;
         }
     }

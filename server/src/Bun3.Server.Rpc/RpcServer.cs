@@ -29,7 +29,8 @@ namespace Bun3.Server.Rpc
             Func<IConnection, TSession> sessionFactory,
             RpcConfig<TSession> config,
             RpcServerOptions? options = null,
-            ILogger? logger = null)
+            ILogger? logger = null
+        )
             // options is defaulted exactly once while evaluating the base(...) arguments,
             // and the body reuses the same (now non-null) value.
             : base(transport, logger, (options ??= new RpcServerOptions()).MaxQueuedPackets, options.SlowWorkWarning)
@@ -39,7 +40,8 @@ namespace Bun3.Server.Rpc
                 RpcSchema<TRequest, TResponse, TUpdate>.Create(),
                 config,
                 options,
-                new SafeLogger(logger ?? NullLogger.Instance));
+                new SafeLogger(logger ?? NullLogger.Instance)
+            );
         }
 
         /// <summary>Creates a session and attaches the runtime.</summary>

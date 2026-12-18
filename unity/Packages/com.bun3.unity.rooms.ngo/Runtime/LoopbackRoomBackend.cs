@@ -25,10 +25,10 @@ namespace Bun3.Unity.Rooms.Ngo
         private const string HostMemberId = "local-0";
         private const int HeartbeatMs = 2000;
         private static readonly TimeSpan Expiry = TimeSpan.FromSeconds(6);
-        private readonly NetworkManager manager;
-        private readonly UtpRoomTransport transport;
-        private readonly string registry;
-        private LoopbackRoom current;
+        private readonly NetworkManager _manager;
+        private readonly UtpRoomTransport _transport;
+        private readonly string _registry;
+        private LoopbackRoom _current;
 
         /// <summary>
         /// Creates a backend; the code of a created room is the port set on <paramref name="transport"/>.
@@ -36,13 +36,21 @@ namespace Bun3.Unity.Rooms.Ngo
         /// </summary>
         public LoopbackRoomBackend(NetworkManager manager, UtpRoomTransport transport, string registryDirectory = null)
         {
-            this.manager = manager != null ? manager : throw new ArgumentNullException(nameof(manager));
-            this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
-            registry = registryDirectory ?? Path.Combine(Application.temporaryCachePath, "bun3-rooms");
+            _manager = manager != null ? manager : throw new ArgumentNullException(nameof(manager));
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            _registry = registryDirectory ?? Path.Combine(Application.temporaryCachePath, "bun3-rooms");
         }
 
         /// <summary>Never raised: loopback rooms have no invites.</summary>
-        public event Action<string> JoinRequested { add { } remove { } }
+        public event Action<string> JoinRequested
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
 
         /// <inheritdoc/>
         public bool TryOpenInviteOverlay(IRoom room) => false;
@@ -52,80 +60,155 @@ namespace Bun3.Unity.Rooms.Ngo
         {
             EnsureNoRoom();
             ushort port = UtpRoomTransport.FreeUdpPort();
-            transport.ListenPort = port;
-            current = new LoopbackRoom(this, manager, RoomCode.FromValue(port), options.Name, options.Version, options.MaxMembers, true);
-            return UniTask.FromResult<IRoom>(current);
+            _transport.ListenPort = port;
+            _current = new LoopbackRoom(
+                this,
+                _manager,
+                RoomCode.FromValue(port),
+                options.Name,
+                options.Version,
+                options.MaxMembers,
+                true
+            );
+            return UniTask.FromResult<IRoom>(_current);
         }
 
         /// <summary>Builds a room pointing at <c>127.0.0.1:{code value}</c>. Codes outside the port range are not found.</summary>
-        public UniTask<IRoom> JoinByCodeAsync(RoomCode code, RoomJoinOptions options, CancellationToken cancellationToken = default)
+        public UniTask<IRoom> JoinByCodeAsync(
+            RoomCode code,
+            RoomJoinOptions options,
+            CancellationToken cancellationToken = default
+        )
         {
             EnsureNoRoom();
-            if (code.Value == 0 || code.Value > ushort.MaxValue) throw new RoomException(RoomFailure.NotFound);
-            var room = new LoopbackRoom(this, manager, code, null, null, 0, false);
+            if (code.Value == 0 || code.Value > ushort.MaxValue)
+            {
+                throw new RoomException(RoomFailure.NotFound);
+            }
+
+            var room = new LoopbackRoom(this, _manager, code, null, null, 0, false);
             room.Preset(NgoRoomSession.HostMemberKey, HostMemberId);
-            room.Preset(NgoRoomSession.HostKey, string.Concat("127.0.0.1:", code.Value.ToString(CultureInfo.InvariantCulture)));
+            room.Preset(
+                NgoRoomSession.HostKey,
+                string.Concat("127.0.0.1:", code.Value.ToString(CultureInfo.InvariantCulture))
+            );
             room.Preset(NgoRoomSession.HostEpochKey, "1");
-            current = room;
+            _current = room;
             return UniTask.FromResult<IRoom>(room);
         }
 
         /// <summary>Loopback room ids are their codes.</summary>
-        public UniTask<IRoom> JoinByIdAsync(string roomId, RoomJoinOptions options, CancellationToken cancellationToken = default) =>
+        public UniTask<IRoom> JoinByIdAsync(
+            string roomId,
+            RoomJoinOptions options,
+            CancellationToken cancellationToken = default
+        ) =>
             RoomCode.TryNormalize(roomId, out var code)
                 ? JoinByCodeAsync(code, options, cancellationToken)
                 : throw new RoomException(RoomFailure.NotFound);
 
         /// <summary>Reads the registry. Unreadable, expired, closed, full and other-version entries are skipped.</summary>
-        public UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(RoomListOptions options, CancellationToken cancellationToken = default)
+        public UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(
+            RoomListOptions options,
+            CancellationToken cancellationToken = default
+        )
         {
             var rooms = new List<RoomListing>();
-            if (!Directory.Exists(registry)) return UniTask.FromResult<IReadOnlyList<RoomListing>>(rooms);
-            DateTime now = DateTime.UtcNow;
-            foreach (string path in Directory.GetFiles(registry, "*.json"))
+            if (!Directory.Exists(_registry))
             {
-                if (rooms.Count >= options.Count) break;
+                return UniTask.FromResult<IReadOnlyList<RoomListing>>(rooms);
+            }
+
+            DateTime now = DateTime.UtcNow;
+            foreach (string path in Directory.GetFiles(_registry, "*.json"))
+            {
+                if (rooms.Count >= options.Count)
+                {
+                    break;
+                }
+
                 Entry entry;
                 try
                 {
-                    if (now - File.GetLastWriteTimeUtc(path) > Expiry) continue;
+                    if (now - File.GetLastWriteTimeUtc(path) > Expiry)
+                    {
+                        continue;
+                    }
+
                     entry = JsonUtility.FromJson<Entry>(File.ReadAllText(path));
                 }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
+                catch (Exception error)
+                    when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
                 {
                     continue;
                 }
-                if (entry == null || !entry.open || (entry.isPrivate && !options.IncludePrivate) || !RoomCode.TryNormalize(entry.code, out _) ||
-                    !string.Equals(entry.version ?? string.Empty, options.Version ?? string.Empty, StringComparison.Ordinal) ||
-                    (entry.max > 0 && entry.members >= entry.max))
+
+                if (
+                    entry == null
+                    || !entry.open
+                    || (entry.isPrivate && !options.IncludePrivate)
+                    || !RoomCode.TryNormalize(entry.code, out _)
+                    || !string.Equals(
+                        entry.version ?? string.Empty,
+                        options.Version ?? string.Empty,
+                        StringComparison.Ordinal
+                    )
+                    || (entry.max > 0 && entry.members >= entry.max)
+                )
+                {
                     continue;
-                rooms.Add(new RoomListing(entry.code, string.IsNullOrEmpty(entry.name) ? null : entry.name, entry.members, entry.max,
-                    Requested(entry, options.DataKeys), !entry.isPrivate));
+                }
+
+                rooms.Add(
+                    new RoomListing(
+                        entry.code,
+                        string.IsNullOrEmpty(entry.name) ? null : entry.name,
+                        entry.members,
+                        entry.max,
+                        Requested(entry, options.DataKeys),
+                        !entry.isPrivate
+                    )
+                );
             }
+
             return UniTask.FromResult<IReadOnlyList<RoomListing>>(rooms);
         }
 
         private static Dictionary<string, string> Requested(Entry entry, IReadOnlyList<string> keys)
         {
-            if (keys == null || entry.keys == null || entry.values == null) return null;
+            if (keys == null || entry.keys == null || entry.values == null)
+            {
+                return null;
+            }
+
             var data = new Dictionary<string, string>(keys.Count, StringComparer.Ordinal);
             for (int i = 0; i < entry.keys.Length && i < entry.values.Length; i++)
+            {
                 for (int k = 0; k < keys.Count; k++)
-                    if (entry.keys[i] == keys[k]) data[keys[k]] = entry.values[i];
+                {
+                    if (entry.keys[i] == keys[k])
+                    {
+                        data[keys[k]] = entry.values[i];
+                    }
+                }
+            }
+
             return data;
         }
 
-        private string EntryPath(string code) => Path.Combine(registry, string.Concat(code, ".json"));
+        private string EntryPath(string code) => Path.Combine(_registry, string.Concat(code, ".json"));
 
         private bool IsListedPublic(string code)
         {
             try
             {
                 string path = EntryPath(code);
-                return File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) <= Expiry &&
-                    JsonUtility.FromJson<Entry>(File.ReadAllText(path)) is { isPrivate: false };
+                return File.Exists(path)
+                    && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) <= Expiry
+                    && JsonUtility.FromJson<Entry>(File.ReadAllText(path)) is { isPrivate: false };
             }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
+            catch (Exception error)
+                when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
             {
                 return false;
             }
@@ -133,7 +216,10 @@ namespace Bun3.Unity.Rooms.Ngo
 
         private void EnsureNoRoom()
         {
-            if (current != null) throw new InvalidOperationException("Leave the current room first.");
+            if (_current != null)
+            {
+                throw new InvalidOperationException("Leave the current room first.");
+            }
         }
 
         [Serializable]
@@ -152,20 +238,28 @@ namespace Bun3.Unity.Rooms.Ngo
 
         private sealed class LoopbackRoom : IRoom
         {
-            private readonly LoopbackRoomBackend backend;
-            private readonly NetworkManager manager;
-            private readonly string version;
-            private readonly Dictionary<string, string> data = new Dictionary<string, string>();
-            private readonly Dictionary<ulong, string> memberIds = new Dictionary<ulong, string>();
-            private readonly List<RoomMember> members = new List<RoomMember>();
-            private CancellationTokenSource timer;
-            private bool released;
+            private readonly LoopbackRoomBackend _backend;
+            private readonly NetworkManager _manager;
+            private readonly string _version;
+            private readonly Dictionary<string, string> _data = new Dictionary<string, string>();
+            private readonly Dictionary<ulong, string> _memberIds = new Dictionary<ulong, string>();
+            private readonly List<RoomMember> _members = new List<RoomMember>();
+            private CancellationTokenSource _timer;
+            private bool _released;
 
-            public LoopbackRoom(LoopbackRoomBackend backend, NetworkManager manager, RoomCode code, string name, string version, int maxMembers, bool owner)
+            public LoopbackRoom(
+                LoopbackRoomBackend backend,
+                NetworkManager manager,
+                RoomCode code,
+                string name,
+                string version,
+                int maxMembers,
+                bool owner
+            )
             {
-                this.backend = backend;
-                this.manager = manager;
-                this.version = version;
+                _backend = backend;
+                _manager = manager;
+                _version = version;
                 Code = code;
                 Name = name;
                 MaxMembers = maxMembers;
@@ -176,49 +270,92 @@ namespace Bun3.Unity.Rooms.Ngo
                 StartTimer(owner ? HeartbeatAsync : PollAsync);
             }
 
-            public string Id { get; }
-            public RoomCode Code { get; }
-            public string Name { get; }
-            public bool IsOwner { get; }
-            public int MaxMembers { get; }
-            public bool IsJoinable { get; private set; } = true;
-            public bool IsPublic { get; private set; }
+            public string Id
+            {
+                get;
+            }
+
+            public RoomCode Code
+            {
+                get;
+            }
+
+            public string Name
+            {
+                get;
+            }
+
+            public bool IsOwner
+            {
+                get;
+            }
+
+            public int MaxMembers
+            {
+                get;
+            }
+
+            public bool IsJoinable
+            {
+                get;
+                private set;
+            } = true;
+
+            public bool IsPublic
+            {
+                get;
+                private set;
+            }
+
             public string OwnerId => HostMemberId;
 
             public string LocalMemberId =>
-                manager.IsListening && (manager.IsServer || manager.IsConnectedClient) ? MemberId(manager.LocalClientId) : null;
+                _manager.IsListening && (_manager.IsServer || _manager.IsConnectedClient)
+                    ? MemberId(_manager.LocalClientId)
+                    : null;
 
             public IReadOnlyList<RoomMember> Members
             {
                 get
                 {
-                    members.Clear();
-                    if (manager.IsServer)
+                    _members.Clear();
+                    if (_manager.IsServer)
                     {
-                        var ids = manager.ConnectedClientsIds;
+                        var ids = _manager.ConnectedClientsIds;
                         for (int i = 0; i < ids.Count; i++)
-                            members.Add(new RoomMember(MemberId(ids[i]), (long)ids[i]));
+                        {
+                            _members.Add(new RoomMember(MemberId(ids[i]), (long)ids[i]));
+                        }
                     }
-                    else if (manager.IsConnectedClient)
+                    else if (_manager.IsConnectedClient)
                     {
-                        members.Add(new RoomMember(HostMemberId, 0));
-                        members.Add(new RoomMember(MemberId(manager.LocalClientId), (long)manager.LocalClientId));
+                        _members.Add(new RoomMember(HostMemberId, 0));
+                        _members.Add(new RoomMember(MemberId(_manager.LocalClientId), (long)_manager.LocalClientId));
                     }
-                    return members;
+
+                    return _members;
                 }
             }
 
             public event Action MembersChanged;
-            public event Action OwnerChanged { add { } remove { } }
+            public event Action OwnerChanged
+            {
+                add
+                {
+                }
+                remove
+                {
+                }
+            }
             public event Action DataChanged;
             public event Action Closed;
 
-            public string GetData(string key) => data.TryGetValue(key, out string value) ? value : null;
+            public string GetData(string key) => _data.TryGetValue(key, out string value) ? value : null;
 
             public UniTask SetDataAsync(string key, string value)
             {
                 RequireOwner();
-                data[key] = value;
+                _data[key] = value;
                 WriteEntry();
                 DataChanged?.Invoke();
                 return UniTask.CompletedTask;
@@ -237,7 +374,11 @@ namespace Bun3.Unity.Rooms.Ngo
             public UniTask SetPublicAsync(bool isPublic)
             {
                 RequireOwner();
-                if (IsPublic == isPublic) return UniTask.CompletedTask;
+                if (IsPublic == isPublic)
+                {
+                    return UniTask.CompletedTask;
+                }
+
                 IsPublic = isPublic;
                 WriteEntry();
                 DataChanged?.Invoke();
@@ -257,60 +398,97 @@ namespace Bun3.Unity.Rooms.Ngo
                 return UniTask.CompletedTask;
             }
 
-            public void Preset(string key, string value) => data[key] = value;
+            public void Preset(string key, string value) => _data[key] = value;
 
             private void OnConnectionEvent(NetworkManager source, ConnectionEventData eventData)
             {
-                if (!manager.IsServer) return;
+                if (!_manager.IsServer)
+                {
+                    return;
+                }
+
                 WriteEntry();
                 MembersChanged?.Invoke();
             }
 
             private void OnClientStopped(bool wasHost)
             {
-                if (IsOwner || released) return;
+                if (IsOwner || _released)
+                {
+                    return;
+                }
+
                 Release();
                 Closed?.Invoke();
             }
 
             private void Release()
             {
-                if (released) return;
-                released = true;
+                if (_released)
+                {
+                    return;
+                }
+
+                _released = true;
                 StopTimer();
-                if (IsOwner) DeleteEntry();
-                manager.OnConnectionEvent -= OnConnectionEvent;
-                manager.OnClientStopped -= OnClientStopped;
-                if (backend.current == this) backend.current = null;
+                if (IsOwner)
+                {
+                    DeleteEntry();
+                }
+
+                _manager.OnConnectionEvent -= OnConnectionEvent;
+                _manager.OnClientStopped -= OnClientStopped;
+                if (_backend._current == this)
+                {
+                    _backend._current = null;
+                }
             }
 
             private void StartTimer(Func<CancellationToken, UniTaskVoid> loop)
             {
                 StopTimer();
-                timer = new CancellationTokenSource();
-                loop(timer.Token).Forget();
+                _timer = new CancellationTokenSource();
+                loop(_timer.Token).Forget();
             }
 
             private void StopTimer()
             {
-                if (timer == null) return;
-                timer.Cancel();
-                timer.Dispose();
-                timer = null;
+                if (_timer == null)
+                {
+                    return;
+                }
+
+                _timer.Cancel();
+                _timer.Dispose();
+                _timer = null;
             }
 
             private async UniTaskVoid HeartbeatAsync(CancellationToken token)
             {
-                while (!await UniTask.Delay(HeartbeatMs, DelayType.Realtime, cancellationToken: token).SuppressCancellationThrow())
+                while (
+                    !await UniTask
+                        .Delay(HeartbeatMs, DelayType.Realtime, cancellationToken: token)
+                        .SuppressCancellationThrow()
+                )
+                {
                     WriteEntry();
+                }
             }
 
             private async UniTaskVoid PollAsync(CancellationToken token)
             {
-                while (!await UniTask.Delay(HeartbeatMs, DelayType.Realtime, cancellationToken: token).SuppressCancellationThrow())
+                while (
+                    !await UniTask
+                        .Delay(HeartbeatMs, DelayType.Realtime, cancellationToken: token)
+                        .SuppressCancellationThrow()
+                )
                 {
-                    bool listed = backend.IsListedPublic(Id);
-                    if (listed == IsPublic) continue;
+                    bool listed = _backend.IsListedPublic(Id);
+                    if (listed == IsPublic)
+                    {
+                        continue;
+                    }
+
                     IsPublic = listed;
                     DataChanged?.Invoke();
                 }
@@ -318,24 +496,36 @@ namespace Bun3.Unity.Rooms.Ngo
 
             private void WriteEntry()
             {
-                if (!IsOwner || released) return;
-                var keys = new string[data.Count];
-                var values = new string[data.Count];
+                if (!IsOwner || _released)
+                {
+                    return;
+                }
+
+                var keys = new string[_data.Count];
+                var values = new string[_data.Count];
                 int i = 0;
-                foreach (var pair in data)
+                foreach (var pair in _data)
                 {
                     keys[i] = pair.Key;
                     values[i++] = pair.Value;
                 }
+
                 var entry = new Entry
                 {
-                    code = Id, name = Name, version = version, members = Members.Count, max = MaxMembers, open = IsJoinable, isPrivate = !IsPublic,
-                    keys = keys, values = values,
+                    code = Id,
+                    name = Name,
+                    version = _version,
+                    members = Members.Count,
+                    max = MaxMembers,
+                    open = IsJoinable,
+                    isPrivate = !IsPublic,
+                    keys = keys,
+                    values = values,
                 };
                 try
                 {
-                    Directory.CreateDirectory(backend.registry);
-                    File.WriteAllText(backend.EntryPath(Id), JsonUtility.ToJson(entry));
+                    Directory.CreateDirectory(_backend._registry);
+                    File.WriteAllText(_backend.EntryPath(Id), JsonUtility.ToJson(entry));
                 }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                 {
@@ -345,22 +535,31 @@ namespace Bun3.Unity.Rooms.Ngo
 
             private void DeleteEntry()
             {
-                try { File.Delete(backend.EntryPath(Id)); }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+                try
+                {
+                    File.Delete(_backend.EntryPath(Id));
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                }
             }
 
             private void RequireOwner()
             {
-                if (!IsOwner) throw new InvalidOperationException("Only the room owner can change a loopback room.");
+                if (!IsOwner)
+                {
+                    throw new InvalidOperationException("Only the room owner can change a loopback room.");
+                }
             }
 
             private string MemberId(ulong clientId)
             {
-                if (!memberIds.TryGetValue(clientId, out string id))
+                if (!_memberIds.TryGetValue(clientId, out string id))
                 {
                     id = string.Concat("local-", clientId.ToString(CultureInfo.InvariantCulture));
-                    memberIds[clientId] = id;
+                    _memberIds[clientId] = id;
                 }
+
                 return id;
             }
         }

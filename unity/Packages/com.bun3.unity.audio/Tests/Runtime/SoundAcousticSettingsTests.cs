@@ -1,8 +1,8 @@
 using System;
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Bun3.Unity.Audio.Tests
 {
@@ -26,7 +26,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void Resolve_ProfileTakesPrecedence_AndClearingItRestoresLocalValues()
         {
-            var selection = new SoundAcousticSelection { Local = SoundAcousticSettings.Default };
+            var selection = new SoundAcousticSelection
+            {
+                Local = SoundAcousticSettings.Default
+            };
             var local = selection.Local;
             local.DistanceAttenuation = false;
             selection.Local = local;
@@ -48,7 +51,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void Resolve_DestroyedProfileReference_FallsBackToLocalValues()
         {
-            var selection = new SoundAcousticSelection { Local = SoundAcousticSettings.Default };
+            var selection = new SoundAcousticSelection
+            {
+                Local = SoundAcousticSettings.Default
+            };
             var local = selection.Local;
             local.MaxDistance = 73f;
             selection.Local = local;
@@ -62,14 +68,20 @@ namespace Bun3.Unity.Audio.Tests
             }
             finally
             {
-                if (profile != null) UnityEngine.Object.DestroyImmediate(profile);
+                if (profile != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(profile);
+                }
             }
         }
 
         [Test]
         public void Resolve_WarmedLoop_AllocatesNoManagedMemory()
         {
-            var selection = new SoundAcousticSelection { Local = SoundAcousticSettings.Default };
+            var selection = new SoundAcousticSelection
+            {
+                Local = SoundAcousticSettings.Default
+            };
             var retained = selection.Resolve();
             long before = GC.GetAllocatedBytesForCurrentThread();
 
@@ -96,7 +108,11 @@ namespace Bun3.Unity.Audio.Tests
                 var local = SoundAcousticSettings.Default;
                 local.MinDistance = 5f;
                 local.MaxDistance = 18f;
-                var selection = new SoundAcousticSelection { Profile = profile, Local = local };
+                var selection = new SoundAcousticSelection
+                {
+                    Profile = profile,
+                    Local = local
+                };
 
                 Assert.That(selection.Resolve().MinDistance, Is.EqualTo(2f));
                 Assert.That(selection.Resolve().MaxDistance, Is.EqualTo(40f));
@@ -128,14 +144,23 @@ namespace Bun3.Unity.Audio.Tests
                     Local = SoundAcousticSettings.Default,
                     Overrides = SoundAcousticField.MaxDistance | SoundAcousticField.MonoDistance,
                 };
-                Assert.That(() => GC.KeepAlive(new byte[1024]),
+                Assert.That(
+                    () => GC.KeepAlive(new byte[1024]),
                     UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                    "GC allocation recorder must detect a known allocation before measuring this path.");
+                    "GC allocation recorder must detect a known allocation before measuring this path."
+                );
                 TestDelegate read = () =>
                 {
                     float sum = 0f;
-                    for (int i = 0; i < 1000; i++) sum += selection.Resolve().MaxDistance;
-                    if (float.IsNaN(sum)) throw new InvalidOperationException();
+                    for (int i = 0; i < 1000; i++)
+                    {
+                        sum += selection.Resolve().MaxDistance;
+                    }
+
+                    if (float.IsNaN(sum))
+                    {
+                        throw new InvalidOperationException();
+                    }
                 };
                 read();
                 Assert.That(read, Is.Not.AllocatingGCMemory());

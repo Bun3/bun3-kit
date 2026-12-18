@@ -15,8 +15,10 @@ namespace Bun3.Server.Abstractions
     {
         /// <summary>Invoked by the transport when a new connection is established.</summary>
         void OnConnected(IConnection connection);
+
         /// <summary>Invoked by the transport when one packet is received. Array ownership transfers to the receiver.</summary>
         void OnPacket(IConnection connection, byte[] packet);
+
         /// <summary>error is null on a clean close.</summary>
         void OnClosed(IConnection connection, Exception? error);
     }

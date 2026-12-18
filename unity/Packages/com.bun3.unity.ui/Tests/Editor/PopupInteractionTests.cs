@@ -45,13 +45,18 @@ namespace Bun3.Unity.UI.Editor.Tests
             Stack.Push("p1");
             var popup = Created[0];
 
-            Assert.IsNull(popup.GetComponent<CanvasGroup>(), "An open that ends in the same call must not toggle raycasts.");
+            Assert.IsNull(
+                popup.GetComponent<CanvasGroup>(),
+                "An open that ends in the same call must not toggle raycasts."
+            );
 
             var host = popup.gameObject;
             Stack.Close(popup);
 
-            Assert.IsTrue(host == null || host.GetComponent<CanvasGroup>() == null,
-                "A close that ends in the same call must not toggle raycasts.");
+            Assert.IsTrue(
+                host == null || host.GetComponent<CanvasGroup>() == null,
+                "A close that ends in the same call must not toggle raycasts."
+            );
         }
 
         [Test]
@@ -76,8 +81,11 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             using (popup.BlockClose())
             {
-                ExecuteEvents.Execute<IPointerClickHandler>(popup.BackgroundDim, eventData,
-                    ExecuteEvents.pointerClickHandler);
+                ExecuteEvents.Execute<IPointerClickHandler>(
+                    popup.BackgroundDim,
+                    eventData,
+                    ExecuteEvents.pointerClickHandler
+                );
                 Assert.AreEqual(PopupPhase.Open, popup.Phase, "A dim click while locked must only be deferred.");
             }
 
@@ -85,8 +93,11 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             Stack.Push("p2");
             var second = Created[1];
-            ExecuteEvents.Execute<IPointerClickHandler>(second.BackgroundDim, eventData,
-                ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.Execute<IPointerClickHandler>(
+                second.BackgroundDim,
+                eventData,
+                ExecuteEvents.pointerClickHandler
+            );
 
             Assert.AreEqual(0, Stack.Count, "The dim click must close the popup.");
         }
@@ -156,8 +167,7 @@ namespace Bun3.Unity.UI.Editor.Tests
         [Test]
         public void WaitUntilEmptyAsync_CompletesImmediately_WhenAlreadyEmpty()
         {
-            Assert.AreEqual(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded,
-                Stack.WaitUntilEmptyAsync().Status);
+            Assert.AreEqual(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded, Stack.WaitUntilEmptyAsync().Status);
         }
     }
 }

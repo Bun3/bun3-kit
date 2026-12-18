@@ -10,10 +10,16 @@ namespace Bun3.Gameplay.Tags.Catalog
     public sealed class TagSourceTag
     {
         /// <summary>Lowercase-normalized tag name.</summary>
-        public string Name { get; }
+        public string Name
+        {
+            get;
+        }
 
         /// <summary>Tag comment the source provided.</summary>
-        public string Comment { get; }
+        public string Comment
+        {
+            get;
+        }
 
         /// <summary>Creates a tag source row.</summary>
         public TagSourceTag(string name, string comment)

@@ -27,7 +27,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void NullMixerConfig_FallsBackToBundled_ChannelVolumeRoundTrips()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.SetChannelVolume(SoundChannel.Sfx, 0.5f);
             Assert.That(sys.GetChannelVolume(SoundChannel.Sfx), Is.EqualTo(0.5f).Within(0.01f));
         }

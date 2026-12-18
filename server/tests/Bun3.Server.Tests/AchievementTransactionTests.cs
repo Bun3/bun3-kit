@@ -21,11 +21,13 @@ public class AchievementTransactionTests
     [SetUp]
     public void SetUp()
     {
-        _catalog = new AchievementCatalog<AchievementDefinition>(new[]
-        {
-            new AchievementDefinition("kill", 10),
-            new AchievementDefinition("daily", 5, repeatable: true),
-        });
+        _catalog = new AchievementCatalog<AchievementDefinition>(
+            new[]
+            {
+                new AchievementDefinition("kill", 10),
+                new AchievementDefinition("daily", 5, repeatable: true)
+            }
+        );
         _kill = _catalog.GetRequired("kill");
         _daily = _catalog.GetRequired("daily");
 
@@ -45,7 +47,8 @@ public class AchievementTransactionTests
             onDirty: () => _dirty++,
             log: _log,
             logLabel: "ach",
-            transaction: _transaction)
+            transaction: _transaction
+        )
         {
             OnCompleted = (id, def, count) => _completed.Add($"{def.Id}:{count}"),
         };
@@ -107,7 +110,10 @@ public class AchievementTransactionTests
         }
 
         Assert.That(_dirty, Is.EqualTo(1));
-        Assert.That(_completed, Is.EqualTo(new[] { "kill:1" }));
+        Assert.That(_completed, Is.EqualTo(new[]
+        {
+            "kill:1"
+        }));
         Assert.That(_achievements.GetState(_kill).CompletedCount, Is.EqualTo(1));
     }
 
@@ -129,7 +135,10 @@ public class AchievementTransactionTests
         _achievements.Increase(_kill, 10);
 
         Assert.That(_dirty, Is.EqualTo(1));
-        Assert.That(_completed, Is.EqualTo(new[] { "kill:1" }));
+        Assert.That(_completed, Is.EqualTo(new[]
+        {
+            "kill:1"
+        }));
     }
 
     [Test]
@@ -149,11 +158,13 @@ public class AchievementTransactionTests
     public void Completion_and_claim_are_attached_to_the_action_log()
     {
         using (_log.BeginScope("DailyClear"))
-        using (var scope = _transaction.Begin())
         {
-            _achievements.Increase(_daily, 5);
-            _achievements.TryClaim(_daily);
-            scope.Commit();
+            using (var scope = _transaction.Begin())
+            {
+                _achievements.Increase(_daily, 5);
+                _achievements.TryClaim(_daily);
+                scope.Commit();
+            }
         }
 
         var data = _entries.Where(e => e.Kind == ActionLogEntryKind.Data).ToList();
@@ -174,10 +185,12 @@ public class AchievementTransactionTests
     public void Rolled_back_changes_never_reach_the_action_log()
     {
         using (_log.BeginScope("DailyClear"))
-        using (_transaction.Begin())
         {
-            _achievements.Increase(_daily, 5);
-            _achievements.TryClaim(_daily);
+            using (_transaction.Begin())
+            {
+                _achievements.Increase(_daily, 5);
+                _achievements.TryClaim(_daily);
+            }
         }
 
         Assert.That(_entries.Where(e => e.Kind == ActionLogEntryKind.Data), Is.Empty);
@@ -201,7 +214,10 @@ public class AchievementTransactionTests
     [Test]
     public void Restore_inside_a_transaction_throws()
     {
-        var state = new AchievementState { Progress = 3 };
+        var state = new AchievementState
+        {
+            Progress = 3
+        };
 
         using (_transaction.Begin())
         {
@@ -214,7 +230,10 @@ public class AchievementTransactionTests
     [Test]
     public void Restore_outside_a_transaction_still_loads()
     {
-        _achievements.Restore(_kill, new AchievementState { Progress = 3 });
+        _achievements.Restore(_kill, new AchievementState
+        {
+            Progress = 3
+        });
 
         Assert.That(_achievements.GetState(_kill).Progress, Is.EqualTo(3));
         Assert.That(_dirty, Is.Zero);

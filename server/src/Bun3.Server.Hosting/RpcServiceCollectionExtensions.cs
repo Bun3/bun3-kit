@@ -24,7 +24,8 @@ public static class RpcServiceCollectionExtensions
         this IServiceCollection services,
         Action<RpcConfig<TSession>> configure,
         Action<ServerOptions>? serverOptions = null,
-        Action<RpcServerOptions>? rpcOptions = null)
+        Action<RpcServerOptions>? rpcOptions = null
+    )
         where TSession : RpcSession
         where TRequest : class, IMessage<TRequest>, new()
         where TResponse : class, IMessage<TResponse>, new()
@@ -44,8 +45,7 @@ public static class RpcServiceCollectionExtensions
             rpcServerOptions.SlowWorkWarning = options.SlowWorkWarning;
             rpcOptions?.Invoke(rpcServerOptions);
 
-            TSession Factory(IConnection connection) =>
-                ActivatorUtilities.CreateInstance<TSession>(sp, connection);
+            TSession Factory(IConnection connection) => ActivatorUtilities.CreateInstance<TSession>(sp, connection);
 
             // The RpcServer ctor builds the schema and validates it exhaustively — a throw here
             // fails the host's StartAsync with RpcValidationException (fail-fast).
@@ -54,13 +54,17 @@ public static class RpcServiceCollectionExtensions
                 Factory,
                 config,
                 rpcServerOptions,
-                ServerServiceCollectionExtensions.ResolveLogger(sp));
+                ServerServiceCollectionExtensions.ResolveLogger(sp)
+            );
         });
 
-        services.AddHostedService(sp =>
-            new ServerLifetimeService<RpcServer<TSession, TRequest, TResponse, TUpdate>, TSession>(
-                sp.GetRequiredService<RpcServer<TSession, TRequest, TResponse, TUpdate>>(),
-                sp.GetRequiredService<IOptions<ServerOptions>>()));
+        services.AddHostedService(sp => new ServerLifetimeService<
+            RpcServer<TSession, TRequest, TResponse, TUpdate>,
+            TSession
+        >(
+            sp.GetRequiredService<RpcServer<TSession, TRequest, TResponse, TUpdate>>(),
+            sp.GetRequiredService<IOptions<ServerOptions>>()
+        ));
 
         return services;
     }

@@ -18,7 +18,9 @@ namespace Bun3.Common.Tests
                 SetPoolCalls++;
             }
 
-            public void Dispose() { }
+            public void Dispose()
+            {
+            }
         }
 
         [Test]
@@ -56,8 +58,8 @@ namespace Bun3.Common.Tests
             pool.Release(first);
             pool.Release(second); // over capacity — dropped
 
-            var fromPool = pool.Get();      // the one retained item
-            var created = pool.Get();       // pool empty again — freshly created
+            var fromPool = pool.Get(); // the one retained item
+            var created = pool.Get(); // pool empty again — freshly created
 
             Assert.That(fromPool, Is.SameAs(first).Or.SameAs(second));
             Assert.That(created, Is.Not.SameAs(first));
@@ -87,8 +89,7 @@ namespace Bun3.Common.Tests
         public void Defaults_MatchSpec()
         {
             var pool = new ConcurrentObjectPool<TestItem>();
-            Assert.That(pool.MaxCapacity,
-                Is.EqualTo(Math.Max(32, 2 * Environment.ProcessorCount)));
+            Assert.That(pool.MaxCapacity, Is.EqualTo(Math.Max(32, 2 * Environment.ProcessorCount)));
             Assert.That(pool.MaxRetainedCount, Is.EqualTo(8192));
         }
     }

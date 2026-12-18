@@ -15,7 +15,11 @@ namespace Bun3.Gameplay.Attributes
 
         internal void Append(in AttributeChange change)
         {
-            if (_count == _changes.Length) Array.Resize(ref _changes, _changes.Length * 2);
+            if (_count == _changes.Length)
+            {
+                Array.Resize(ref _changes, _changes.Length * 2);
+            }
+
             _changes[_count++] = change;
         }
     }

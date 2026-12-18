@@ -57,7 +57,9 @@ namespace Bun3.Unity.UI.Popups
         public UniTask WaitUntilEmptyAsync()
         {
             if (IsEmpty)
+            {
                 return UniTask.CompletedTask;
+            }
 
             _emptySource ??= new UniTaskCompletionSource();
             return _emptySource.Task;
@@ -66,7 +68,9 @@ namespace Bun3.Unity.UI.Popups
         private void NotifyIfEmpty()
         {
             if (!IsEmpty)
+            {
                 return;
+            }
 
             var source = _emptySource;
             _emptySource = null;
@@ -100,15 +104,17 @@ namespace Bun3.Unity.UI.Popups
             for (int i = 0; i < _stack.Count; i++)
             {
                 if (_stack[i].Key == key && _stack[i].Phase != PopupPhase.Closing)
+                {
                     return true;
+                }
             }
 
             return false;
         }
 
         /// <summary>Whether a popup with the type key is open.</summary>
-        public bool IsOpen<TPopup>(string popupName = null) where TPopup : Popup
-            => IsOpen(PopupKey.Of<TPopup>(popupName));
+        public bool IsOpen<TPopup>(string popupName = null)
+            where TPopup : Popup => IsOpen(PopupKey.Of<TPopup>(popupName));
 
         /// <summary>
         /// Releases everything immediately, skipping transitions. In-flight loads/transitions are
@@ -151,7 +157,9 @@ namespace Bun3.Unity.UI.Popups
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             Clear();
             _disposed = true;
@@ -182,7 +190,9 @@ namespace Bun3.Unity.UI.Popups
                 var popup = _stack[i];
 
                 if (popup.BackgroundDim)
+                {
                     popup.BackgroundDim.SetActive(ReferenceEquals(popup, dimOwner));
+                }
 
                 popup.UpdateTopmost(ReferenceEquals(popup, top));
                 popup.OnStackOrderChanged(i, ReferenceEquals(popup, top));
@@ -193,7 +203,9 @@ namespace Bun3.Unity.UI.Popups
         {
             int index = _stack.Count;
             while (index > 0 && _stack[index - 1].Layer > layer)
+            {
                 index--;
+            }
 
             _stack.Insert(index, popup);
         }
@@ -203,7 +215,9 @@ namespace Bun3.Unity.UI.Popups
             for (int i = _stack.Count - 1; i >= 0; i--)
             {
                 if (_stack[i].Key == key && _stack[i].Phase != PopupPhase.Closing)
+                {
                     return _stack[i];
+                }
             }
 
             return null;
@@ -214,7 +228,9 @@ namespace Bun3.Unity.UI.Popups
             for (int i = 0; i < _loading.Count; i++)
             {
                 if (_loading[i] == key)
+                {
                     return true;
+                }
             }
 
             return false;
@@ -223,24 +239,33 @@ namespace Bun3.Unity.UI.Popups
         internal static void DeliverArg<TArg>(Popup popup, TArg arg)
         {
             if (popup is IPopupArg<TArg> receiver)
+            {
                 receiver.OnPopupArg(arg);
+            }
             else
-                // Game wiring error — low-frequency path, string allocation OK.
+            // Game wiring error — low-frequency path, string allocation OK.
+            {
                 Debug.LogError(
                     $"Popup {popup.GetType().Name} does not implement IPopupArg<{typeof(TArg).Name}>; dropping the initial data.",
-                    popup);
+                    popup
+                );
+            }
         }
 
         private void ThrowIfDisposed()
         {
             if (_disposed)
+            {
                 throw new ObjectDisposedException(nameof(PopupStack));
+            }
         }
 
         private static void DestroyPopup(Popup popup)
         {
             if (popup)
+            {
                 popup.gameObject.SafeDestroy();
+            }
         }
     }
 }

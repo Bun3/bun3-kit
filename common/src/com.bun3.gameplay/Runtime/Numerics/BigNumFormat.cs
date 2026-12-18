@@ -25,36 +25,82 @@ namespace Bun3.Gameplay.Numerics
         private readonly string[] _units;
 
         /// <summary>Decimal digits one unit covers (Korean style 4, alphabetic style 3).</summary>
-        public int GroupDigits { get; }
+        public int GroupDigits
+        {
+            get;
+        }
 
         /// <summary>Read-only view of the unit string table. [0] is the empty (no-unit) string.</summary>
-        public IReadOnlyList<string> Units { get; }
+        public IReadOnlyList<string> Units
+        {
+            get;
+        }
 
         internal string GetUnit(int index) => _units[index];
 
         /// <summary>Maximum unit applications (index of the highest unit used). At most Units.Length - 1.</summary>
-        public int MaxUnits { get; }
+        public int MaxUnits
+        {
+            get;
+        }
 
         /// <summary>Maximum fraction digits (0-9).</summary>
-        public int MaxFractionDigits { get; }
+        public int MaxFractionDigits
+        {
+            get;
+        }
 
         /// <summary>True trims trailing fraction zeros ("1.5K", "2M"); false keeps a fixed
         /// fraction ("1.50K", "2.00M" — display width stays stable as values change).</summary>
-        public bool TrimFractionZeros { get; }
+        public bool TrimFractionZeros
+        {
+            get;
+        }
 
         /// <summary>Thousands separator for the integer part (e.g. ','). Null for none.</summary>
-        public char? IntegerGroupSeparator { get; }
+        public char? IntegerGroupSeparator
+        {
+            get;
+        }
 
         /// <summary>How values beyond the unit cap are rendered.</summary>
-        public BigNumOverflowStyle OverflowStyle { get; }
+        public BigNumOverflowStyle OverflowStyle
+        {
+            get;
+        }
 
         /// <summary>Alphabetic abbreviations (1K = 10^3): "", K, M, B, T, Qa, Qi. Beyond the cap, defaults to the top unit.</summary>
-        public static readonly BigNumFormat Base =
-            new BigNumFormat(3, new[] { "", "K", "M", "B", "T", "Qa", "Qi" });
+        public static readonly BigNumFormat Base = new BigNumFormat(3, new[]
+        {
+            "",
+            "K",
+            "M",
+            "B",
+            "T",
+            "Qa",
+            "Qi"
+        });
 
         /// <summary>Korean-style units (one unit per 10^4), 12 units up to 10^48. Beyond the cap, defaults to the top unit.</summary>
-        public static readonly BigNumFormat Korean =
-            new BigNumFormat(4, new[] { "", "만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극" });
+        public static readonly BigNumFormat Korean = new BigNumFormat(
+            4,
+            new[]
+            {
+                "",
+                "만",
+                "억",
+                "조",
+                "경",
+                "해",
+                "자",
+                "양",
+                "구",
+                "간",
+                "정",
+                "재",
+                "극"
+            }
+        );
 
         /// <summary>Creates a format. A negative maxUnits uses the whole unit table (Units.Length - 1).</summary>
         public BigNumFormat(
@@ -64,7 +110,8 @@ namespace Bun3.Gameplay.Numerics
             int maxFractionDigits = 2,
             bool trimFractionZeros = true,
             char? integerGroupSeparator = null,
-            BigNumOverflowStyle overflowStyle = BigNumOverflowStyle.TopUnit)
+            BigNumOverflowStyle overflowStyle = BigNumOverflowStyle.TopUnit
+        )
         {
             if (groupDigits < 1 || groupDigits > 9)
             {

@@ -47,11 +47,18 @@ namespace Bun3.Unity.Audio.Dissonance.Tests.PlayMode
                 {
                     Assert.That(registry.Register(replacement.AddComponent<AudioSource>(), default).IsValid, Is.True);
                 }
-                finally { UnityEngine.Object.Destroy(replacement); }
+                finally
+                {
+                    UnityEngine.Object.Destroy(replacement);
+                }
             }
             finally
             {
-                if (go != null) UnityEngine.Object.Destroy(go);
+                if (go != null)
+                {
+                    UnityEngine.Object.Destroy(go);
+                }
+
                 registry.Dispose();
             }
         }

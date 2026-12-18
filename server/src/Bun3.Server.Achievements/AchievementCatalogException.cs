@@ -6,7 +6,8 @@ namespace Bun3.Server.Achievements
     public class AchievementCatalogException : Exception
     {
         /// <summary>Creates the exception with a message.</summary>
-        public AchievementCatalogException(string message) : base(message)
+        public AchievementCatalogException(string message)
+            : base(message)
         {
         }
 

@@ -5,7 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace Bun3.Server.Hosting;
 
 /// <summary>Hosting server that implements CreateSession with a DI-provided session factory.</summary>
-internal sealed class HostedServer<TSession> : ServerBase<TSession> where TSession : Session
+internal sealed class HostedServer<TSession> : ServerBase<TSession>
+    where TSession : Session
 {
     private readonly Func<IConnection, TSession> _sessionFactory;
 
@@ -14,7 +15,8 @@ internal sealed class HostedServer<TSession> : ServerBase<TSession> where TSessi
         Func<IConnection, TSession> sessionFactory,
         ILogger logger,
         int maxQueuedPackets,
-        TimeSpan slowWorkWarning)
+        TimeSpan slowWorkWarning
+    )
         : base(transport, logger, maxQueuedPackets, slowWorkWarning)
     {
         _sessionFactory = sessionFactory;

@@ -27,12 +27,21 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Change kind.</summary>
-        public ItemChangeKind Kind { get; }
+        public ItemChangeKind Kind
+        {
+            get;
+        }
 
         /// <summary>Target instance id.</summary>
-        public long InstanceId { get; }
+        public long InstanceId
+        {
+            get;
+        }
 
         /// <summary>Target instance — null for <see cref="ItemChangeKind.Removed"/>.</summary>
-        public ItemInstance<TState>? Instance { get; }
+        public ItemInstance<TState>? Instance
+        {
+            get;
+        }
     }
 }

@@ -20,7 +20,9 @@ namespace Bun3.Gameplay.Tags
             : base(catalog)
         {
             if ((uint)expectedExactKinds > MaximumExactKinds)
+            {
                 throw new ArgumentOutOfRangeException(nameof(expectedExactKinds));
+            }
 
             var capacity = expectedExactKinds * MaximumDepth;
             _indices = capacity == 0 ? Array.Empty<ushort>() : new ushort[capacity];
@@ -38,27 +40,37 @@ namespace Bun3.Gameplay.Tags
         public int CopyExactEntries(Span<TagCountEntry> destination)
         {
             if (destination.Length < _exactKindCount)
-                throw new ArgumentException(
-                    "Buffer is smaller than the exact entry count.", nameof(destination));
+            {
+                throw new ArgumentException("Buffer is smaller than the exact entry count.", nameof(destination));
+            }
 
             var copied = 0;
             for (var i = 0; i < _entryCount; i++)
             {
                 if (_exactCounts[i] == 0)
+                {
                     continue;
+                }
 
-                destination[copied++] = new TagCountEntry(
-                    new GameplayTag(_indices[i]), _exactCounts[i]);
+                destination[copied++] = new TagCountEntry(new GameplayTag(_indices[i]), _exactCounts[i]);
             }
 
             return copied;
         }
 
         /// <summary>Gets the number of merge or compaction passes used by the last successful mutation.</summary>
-        internal int LastMutationPassCount { get; private set; }
+        internal int LastMutationPassCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Gets the number of tags and ancestors collected by the last successful mutation.</summary>
-        internal int LastMutationDepth { get; private set; }
+        internal int LastMutationDepth
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Increments the aggregate count of the tag and all its ancestors.</summary>
         /// <param name="tag">Tag to add.</param>
@@ -75,9 +87,12 @@ namespace Bun3.Gameplay.Tags
             Span<ushort> ancestors = stackalloc ushort[MaximumDepth];
             var ancestorCount = CollectAncestors(tag, ancestors);
             var exactPosition = TagSearch.LowerBound(_indices, _entryCount, tag.Index, out _);
-            var hasExact = exactPosition < _entryCount && _indices[exactPosition] == tag.Index && _exactCounts[exactPosition] != 0;
+            var hasExact =
+                exactPosition < _entryCount && _indices[exactPosition] == tag.Index && _exactCounts[exactPosition] != 0;
             if (!hasExact && _exactKindCount == MaximumExactKinds)
+            {
                 throw new InvalidOperationException("TagCountContainer holds at most 64 exact tag kinds.");
+            }
 
             var newEntryCount = _entryCount;
             for (var ancestorPosition = 0; ancestorPosition < ancestorCount; ancestorPosition++)
@@ -91,18 +106,26 @@ namespace Bun3.Gameplay.Tags
                 {
                     _ = checked(_aggregateCounts[index] + count);
                     if (ancestors[ancestorPosition] == tag.Index)
+                    {
                         _ = checked(_exactCounts[index] + count);
+                    }
                 }
             }
 
             if (newEntryCount > MaximumEntries)
+            {
                 throw new InvalidOperationException("TagCountContainer holds at most 1,024 aggregate entries.");
+            }
+
             EnsureCapacity(newEntryCount);
 
             MergeAddedCounts(tag.Index, count, ancestors, ancestorCount, newEntryCount);
             _entryCount = newEntryCount;
             if (!hasExact)
+            {
                 _exactKindCount++;
+            }
+
             LastMutationDepth = ancestorCount;
             LastMutationPassCount = 1;
         }
@@ -119,8 +142,14 @@ namespace Bun3.Gameplay.Tags
             ValidateMutationCount(count);
 
             var exactPosition = TagSearch.LowerBound(_indices, _entryCount, tag.Index, out _);
-            if (exactPosition == _entryCount || _indices[exactPosition] != tag.Index || _exactCounts[exactPosition] == 0)
+            if (
+                exactPosition == _entryCount
+                || _indices[exactPosition] != tag.Index
+                || _exactCounts[exactPosition] == 0
+            )
+            {
                 return 0;
+            }
 
             var removed = Math.Min(count, _exactCounts[exactPosition]);
             var removesExactKind = removed == _exactCounts[exactPosition];
@@ -139,7 +168,10 @@ namespace Bun3.Gameplay.Tags
                 {
                     aggregate -= removed;
                     if (index == tag.Index)
+                    {
                         exact -= removed;
+                    }
+
                     ancestorPosition--;
                 }
 
@@ -161,7 +193,10 @@ namespace Bun3.Gameplay.Tags
 
             _entryCount = destination;
             if (removesExactKind)
+            {
                 _exactKindCount--;
+            }
+
             LastMutationDepth = ancestorCount;
             LastMutationPassCount = 1;
             return removed;
@@ -238,14 +273,23 @@ namespace Bun3.Gameplay.Tags
             return count;
         }
 
-        private void MergeAddedCounts(ushort tagIndex, int count, Span<ushort> ancestors, int ancestorCount, int newEntryCount)
+        private void MergeAddedCounts(
+            ushort tagIndex,
+            int count,
+            Span<ushort> ancestors,
+            int ancestorCount,
+            int newEntryCount
+        )
         {
             var source = _entryCount - 1;
             var ancestorPosition = 0;
             var destination = newEntryCount - 1;
             while (source >= 0 || ancestorPosition < ancestorCount)
             {
-                if (ancestorPosition == ancestorCount || (source >= 0 && _indices[source] > ancestors[ancestorPosition]))
+                if (
+                    ancestorPosition == ancestorCount
+                    || (source >= 0 && _indices[source] > ancestors[ancestorPosition])
+                )
                 {
                     _indices[destination] = _indices[source];
                     _exactCounts[destination] = _exactCounts[source];
@@ -262,7 +306,8 @@ namespace Bun3.Gameplay.Tags
                 else
                 {
                     _indices[destination] = _indices[source];
-                    _exactCounts[destination] = _exactCounts[source] + (ancestors[ancestorPosition] == tagIndex ? count : 0);
+                    _exactCounts[destination] =
+                        _exactCounts[source] + (ancestors[ancestorPosition] == tagIndex ? count : 0);
                     _aggregateCounts[destination] = _aggregateCounts[source] + count;
                     source--;
                     ancestorPosition++;
@@ -277,27 +322,42 @@ namespace Bun3.Gameplay.Tags
             for (var ancestorPosition = 0; ancestorPosition < ancestorCount; ancestorPosition++)
             {
                 var index = TagSearch.LowerBound(_indices, _entryCount, ancestors[ancestorPosition], out _);
-                if (index == _entryCount || _indices[index] != ancestors[ancestorPosition] || _aggregateCounts[index] < removed)
+                if (
+                    index == _entryCount
+                    || _indices[index] != ancestors[ancestorPosition]
+                    || _aggregateCounts[index] < removed
+                )
+                {
                     throw new InvalidOperationException("TagCountContainer aggregate state is corrupted.");
+                }
             }
         }
 
         private static void ValidateMutationCount(int count)
         {
             if (count <= 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(count));
+            }
         }
 
         private void EnsureCapacity(int required)
         {
             if (required <= _indices.Length)
+            {
                 return;
+            }
 
             var capacity = _indices.Length == 0 ? 4 : _indices.Length * 2;
             if (capacity < required)
+            {
                 capacity = required;
+            }
+
             if (capacity > MaximumEntries)
+            {
                 capacity = MaximumEntries;
+            }
 
             var indices = new ushort[capacity];
             var exactCounts = new int[capacity];

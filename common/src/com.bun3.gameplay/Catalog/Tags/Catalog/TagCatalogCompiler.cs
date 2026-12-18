@@ -22,10 +22,18 @@ namespace Bun3.Gameplay.Tags.Catalog
         /// <exception cref="ArgumentNullException">The input list, a list item, or the identity is null.</exception>
         public static TagCatalogCompilation Compile(
             IReadOnlyList<TagSourceDocument> sources,
-            TagCatalogIdentity identity)
+            TagCatalogIdentity identity
+        )
         {
-            if (sources is null) throw new ArgumentNullException(nameof(sources));
-            if (identity is null) throw new ArgumentNullException(nameof(identity));
+            if (sources is null)
+            {
+                throw new ArgumentNullException(nameof(sources));
+            }
+
+            if (identity is null)
+            {
+                throw new ArgumentNullException(nameof(identity));
+            }
 
             var orderedSources = new TagSourceDocument[sources.Count];
             for (var i = 0; i < orderedSources.Length; i++)
@@ -36,20 +44,26 @@ namespace Bun3.Gameplay.Tags.Catalog
             Array.Sort(orderedSources, CompareSources);
             var diagnostics = new List<TagCatalogDiagnostic>();
             ValidateUniqueSourceIds(orderedSources, diagnostics);
-            if (HasErrors(diagnostics)) return Failure(diagnostics);
+            if (HasErrors(diagnostics))
+            {
+                return Failure(diagnostics);
+            }
 
             var activeNames = new HashSet<string>(StringComparer.Ordinal);
             var provenanceLists = new Dictionary<string, List<TagSourceContribution>>(StringComparer.Ordinal);
             BuildTagUnion(orderedSources, activeNames, provenanceLists);
             if (activeNames.Count > ushort.MaxValue)
             {
-                diagnostics.Add(new TagCatalogDiagnostic(
-                    CapacityCode,
-                    TagCatalogDiagnosticSeverity.Error,
-                    string.Empty,
-                    string.Empty,
-                    string.Empty,
-                    "Runtime tag capacity exceeds 65,535"));
+                diagnostics.Add(
+                    new TagCatalogDiagnostic(
+                        CapacityCode,
+                        TagCatalogDiagnosticSeverity.Error,
+                        string.Empty,
+                        string.Empty,
+                        string.Empty,
+                        "Runtime tag capacity exceeds 65,535"
+                    )
+                );
                 return Failure(diagnostics);
             }
 
@@ -57,11 +71,11 @@ namespace Bun3.Gameplay.Tags.Catalog
             var parents = BuildParents(canonicalNames);
             var subtreeEnds = BuildSubtreeEnds(parents);
             var redirectDeclarations = BuildRedirectDeclarations(orderedSources);
-            var redirects = MergeAndFlattenRedirects(
-                redirectDeclarations,
-                activeNames,
-                diagnostics);
-            if (HasErrors(diagnostics)) return Failure(diagnostics);
+            var redirects = MergeAndFlattenRedirects(redirectDeclarations, activeNames, diagnostics);
+            if (HasErrors(diagnostics))
+            {
+                return Failure(diagnostics);
+            }
 
             SortDiagnostics(diagnostics);
             var catalog = TagCatalog.CreateCompiled(identity, canonicalNames, parents, subtreeEnds, redirects);
@@ -72,23 +86,31 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static int CompareSources(TagSourceDocument left, TagSourceDocument right)
         {
             var comparison = StringComparer.Ordinal.Compare(left.Descriptor.SourceId, right.Descriptor.SourceId);
-            if (comparison != 0) return comparison;
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+
             comparison = StringComparer.Ordinal.Compare(left.Origin, right.Origin);
-            if (comparison != 0) return comparison;
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+
             return StringComparer.Ordinal.Compare(left.Descriptor.DisplayName, right.Descriptor.DisplayName);
         }
 
-        private static void ValidateUniqueSourceIds(
-            TagSourceDocument[] sources,
-            List<TagCatalogDiagnostic> diagnostics)
+        private static void ValidateUniqueSourceIds(TagSourceDocument[] sources, List<TagCatalogDiagnostic> diagnostics)
         {
             var index = 0;
             while (index < sources.Length)
             {
                 var end = index + 1;
                 var sourceId = sources[index].Descriptor.SourceId;
-                while (end < sources.Length
-                    && string.Equals(sourceId, sources[end].Descriptor.SourceId, StringComparison.Ordinal))
+                while (
+                    end < sources.Length
+                    && string.Equals(sourceId, sources[end].Descriptor.SourceId, StringComparison.Ordinal)
+                )
                 {
                     end++;
                 }
@@ -97,13 +119,16 @@ namespace Bun3.Gameplay.Tags.Catalog
                 {
                     for (var duplicate = index; duplicate < end; duplicate++)
                     {
-                        diagnostics.Add(new TagCatalogDiagnostic(
-                            DuplicateSourceCode,
-                            TagCatalogDiagnosticSeverity.Error,
-                            sourceId,
-                            sources[duplicate].Origin,
-                            string.Empty,
-                            "Duplicate Source ID"));
+                        diagnostics.Add(
+                            new TagCatalogDiagnostic(
+                                DuplicateSourceCode,
+                                TagCatalogDiagnosticSeverity.Error,
+                                sourceId,
+                                sources[duplicate].Origin,
+                                string.Empty,
+                                "Duplicate Source ID"
+                            )
+                        );
                     }
                 }
 
@@ -114,7 +139,8 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static void BuildTagUnion(
             TagSourceDocument[] sources,
             HashSet<string> activeNames,
-            Dictionary<string, List<TagSourceContribution>> provenanceLists)
+            Dictionary<string, List<TagSourceContribution>> provenanceLists
+        )
         {
             for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
             {
@@ -139,13 +165,16 @@ namespace Bun3.Gameplay.Tags.Catalog
                         provenanceLists.Add(path, contributions);
                     }
 
-                    contributions.Add(new TagSourceContribution(
-                        source.Descriptor.SourceId,
-                        source.Descriptor.DisplayName,
-                        source.Origin,
-                        candidate.Comment,
-                        candidate.IsExplicit,
-                        source.Descriptor.IsReadOnly));
+                    contributions.Add(
+                        new TagSourceContribution(
+                            source.Descriptor.SourceId,
+                            source.Descriptor.DisplayName,
+                            source.Origin,
+                            candidate.Comment,
+                            candidate.IsExplicit,
+                            source.Descriptor.IsReadOnly
+                        )
+                    );
                 }
             }
         }
@@ -153,7 +182,8 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static void AddTagAndParents(
             TagSourceTag tag,
             HashSet<string> activeNames,
-            Dictionary<string, ContributionCandidate> perSource)
+            Dictionary<string, ContributionCandidate> perSource
+        )
         {
             var start = 0;
             while (true)
@@ -164,9 +194,11 @@ namespace Bun3.Gameplay.Tags.Catalog
                 activeNames.Add(path);
                 if (dot < 0)
                 {
-                    if (!perSource.TryGetValue(path, out var existing)
+                    if (
+                        !perSource.TryGetValue(path, out var existing)
                         || !existing.IsExplicit
-                        || StringComparer.Ordinal.Compare(tag.Comment, existing.Comment) < 0)
+                        || StringComparer.Ordinal.Compare(tag.Comment, existing.Comment) < 0
+                    )
                     {
                         perSource[path] = new ContributionCandidate(true, tag.Comment);
                     }
@@ -237,7 +269,8 @@ namespace Bun3.Gameplay.Tags.Catalog
         }
 
         private static Dictionary<string, List<RedirectDeclaration>> BuildRedirectDeclarations(
-            TagSourceDocument[] sources)
+            TagSourceDocument[] sources
+        )
         {
             var byFrom = new Dictionary<string, List<RedirectDeclaration>>(StringComparer.Ordinal);
             for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
@@ -262,7 +295,8 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static CompiledRedirect[] MergeAndFlattenRedirects(
             Dictionary<string, List<RedirectDeclaration>> declarationsByFrom,
             HashSet<string> activeNames,
-            List<TagCatalogDiagnostic> diagnostics)
+            List<TagCatalogDiagnostic> diagnostics
+        )
         {
             var fromNames = new string[declarationsByFrom.Count];
             declarationsByFrom.Keys.CopyTo(fromNames, 0);
@@ -286,7 +320,8 @@ namespace Bun3.Gameplay.Tags.Catalog
                         declarations,
                         ConflictingRedirectCode,
                         TagCatalogDiagnosticSeverity.Error,
-                        "Conflicting targets for one redirect source");
+                        "Conflicting targets for one redirect source"
+                    );
                     continue;
                 }
 
@@ -302,19 +337,36 @@ namespace Bun3.Gameplay.Tags.Catalog
                         declarations,
                         ShadowedRedirectCode,
                         TagCatalogDiagnosticSeverity.Warning,
-                        "Redirect is shadowed by an active old name");
+                        "Redirect is shadowed by an active old name"
+                    );
                 }
             }
 
-            if (HasErrors(diagnostics)) return Array.Empty<CompiledRedirect>();
+            if (HasErrors(diagnostics))
+            {
+                return Array.Empty<CompiledRedirect>();
+            }
+
             AddRedirectCycleDiagnostics(fromNames, mergedTargets, declarationsByFrom, diagnostics);
-            if (HasErrors(diagnostics)) return Array.Empty<CompiledRedirect>();
+            if (HasErrors(diagnostics))
+            {
+                return Array.Empty<CompiledRedirect>();
+            }
 
             var resolvedTargets = new Dictionary<string, string>(fromNames.Length, StringComparer.Ordinal);
             for (var fromIndex = 0; fromIndex < fromNames.Length; fromIndex++)
             {
                 var from = fromNames[fromIndex];
-                if (TryResolveRedirect(from, mergedTargets, activeNames, resolvedTargets, out var finalTarget, out var cycle))
+                if (
+                    TryResolveRedirect(
+                        from,
+                        mergedTargets,
+                        activeNames,
+                        resolvedTargets,
+                        out var finalTarget,
+                        out var cycle
+                    )
+                )
                 {
                     resolvedTargets[from] = finalTarget;
                     continue;
@@ -325,10 +377,14 @@ namespace Bun3.Gameplay.Tags.Catalog
                     declarationsByFrom[from],
                     cycle ? RedirectCycleCode : MissingRedirectTargetCode,
                     TagCatalogDiagnosticSeverity.Error,
-                    cycle ? "Redirect self-reference or cycle" : "Redirect target is not active");
+                    cycle ? "Redirect self-reference or cycle" : "Redirect target is not active"
+                );
             }
 
-            if (HasErrors(diagnostics)) return Array.Empty<CompiledRedirect>();
+            if (HasErrors(diagnostics))
+            {
+                return Array.Empty<CompiledRedirect>();
+            }
 
             var redirects = new CompiledRedirect[fromNames.Length];
             for (var index = 0; index < redirects.Length; index++)
@@ -343,20 +399,23 @@ namespace Bun3.Gameplay.Tags.Catalog
             string[] fromNames,
             Dictionary<string, string> mergedTargets,
             Dictionary<string, List<RedirectDeclaration>> declarationsByFrom,
-            List<TagCatalogDiagnostic> diagnostics)
+            List<TagCatalogDiagnostic> diagnostics
+        )
         {
             var completed = new HashSet<string>(StringComparer.Ordinal);
             var cycleNames = new HashSet<string>(StringComparer.Ordinal);
             for (var fromIndex = 0; fromIndex < fromNames.Length; fromIndex++)
             {
                 var root = fromNames[fromIndex];
-                if (completed.Contains(root)) continue;
+                if (completed.Contains(root))
+                {
+                    continue;
+                }
 
                 var path = new List<string>();
                 var positions = new Dictionary<string, int>(StringComparer.Ordinal);
                 var current = root;
-                while (mergedTargets.TryGetValue(current, out var target)
-                    && !completed.Contains(current))
+                while (mergedTargets.TryGetValue(current, out var target) && !completed.Contains(current))
                 {
                     if (positions.TryGetValue(current, out var cycleStart))
                     {
@@ -382,13 +441,18 @@ namespace Bun3.Gameplay.Tags.Catalog
             for (var fromIndex = 0; fromIndex < fromNames.Length; fromIndex++)
             {
                 var from = fromNames[fromIndex];
-                if (!cycleNames.Contains(from)) continue;
+                if (!cycleNames.Contains(from))
+                {
+                    continue;
+                }
+
                 AddDiagnosticsForDeclarations(
                     diagnostics,
                     declarationsByFrom[from],
                     RedirectCycleCode,
                     TagCatalogDiagnosticSeverity.Error,
-                    "Redirect self-reference or cycle");
+                    "Redirect self-reference or cycle"
+                );
             }
         }
 
@@ -398,7 +462,8 @@ namespace Bun3.Gameplay.Tags.Catalog
             HashSet<string> activeNames,
             Dictionary<string, string> resolvedTargets,
             out string finalTarget,
-            out bool cycle)
+            out bool cycle
+        )
         {
             var path = new List<string>();
             var positions = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -443,7 +508,8 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static void CacheResolvedPath(
             List<string> path,
             string finalTarget,
-            Dictionary<string, string> resolvedTargets)
+            Dictionary<string, string> resolvedTargets
+        )
         {
             for (var index = 0; index < path.Count; index++)
             {
@@ -456,27 +522,37 @@ namespace Bun3.Gameplay.Tags.Catalog
             List<RedirectDeclaration> declarations,
             string code,
             TagCatalogDiagnosticSeverity severity,
-            string message)
+            string message
+        )
         {
             var sourceIds = new HashSet<string>(StringComparer.Ordinal);
             for (var index = 0; index < declarations.Count; index++)
             {
                 var declaration = declarations[index];
-                if (!sourceIds.Add(declaration.Source.Descriptor.SourceId)) continue;
-                diagnostics.Add(new TagCatalogDiagnostic(
-                    code,
-                    severity,
-                    declaration.Source.Descriptor.SourceId,
-                    declaration.Source.Origin,
-                    declaration.From,
-                    message));
+                if (!sourceIds.Add(declaration.Source.Descriptor.SourceId))
+                {
+                    continue;
+                }
+
+                diagnostics.Add(
+                    new TagCatalogDiagnostic(
+                        code,
+                        severity,
+                        declaration.Source.Descriptor.SourceId,
+                        declaration.Source.Origin,
+                        declaration.From,
+                        message
+                    )
+                );
             }
         }
 
-        private static TagCatalogProvenance CreateProvenance(
-            Dictionary<string, List<TagSourceContribution>> lists)
+        private static TagCatalogProvenance CreateProvenance(Dictionary<string, List<TagSourceContribution>> lists)
         {
-            var entries = new Dictionary<string, IReadOnlyList<TagSourceContribution>>(lists.Count, StringComparer.Ordinal);
+            var entries = new Dictionary<string, IReadOnlyList<TagSourceContribution>>(
+                lists.Count,
+                StringComparer.Ordinal
+            );
             foreach (var pair in lists)
             {
                 entries.Add(pair.Key, Array.AsReadOnly(pair.Value.ToArray()));
@@ -489,7 +565,10 @@ namespace Bun3.Gameplay.Tags.Catalog
         {
             for (var i = 0; i < diagnostics.Count; i++)
             {
-                if (diagnostics[i].Severity == TagCatalogDiagnosticSeverity.Error) return true;
+                if (diagnostics[i].Severity == TagCatalogDiagnosticSeverity.Error)
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -507,11 +586,23 @@ namespace Bun3.Gameplay.Tags.Catalog
         private static int CompareDiagnostics(TagCatalogDiagnostic left, TagCatalogDiagnostic right)
         {
             var comparison = StringComparer.Ordinal.Compare(left.SourceId, right.SourceId);
-            if (comparison != 0) return comparison;
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+
             comparison = StringComparer.Ordinal.Compare(left.CanonicalPath, right.CanonicalPath);
-            if (comparison != 0) return comparison;
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+
             comparison = StringComparer.Ordinal.Compare(left.Code, right.Code);
-            if (comparison != 0) return comparison;
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+
             return StringComparer.Ordinal.Compare(left.Origin, right.Origin);
         }
 
@@ -523,8 +614,15 @@ namespace Bun3.Gameplay.Tags.Catalog
                 Comment = comment;
             }
 
-            internal bool IsExplicit { get; }
-            internal string Comment { get; }
+            internal bool IsExplicit
+            {
+                get;
+            }
+
+            internal string Comment
+            {
+                get;
+            }
         }
 
         private sealed class RedirectDeclaration
@@ -536,9 +634,20 @@ namespace Bun3.Gameplay.Tags.Catalog
                 To = to;
             }
 
-            internal TagSourceDocument Source { get; }
-            internal string From { get; }
-            internal string To { get; }
+            internal TagSourceDocument Source
+            {
+                get;
+            }
+
+            internal string From
+            {
+                get;
+            }
+
+            internal string To
+            {
+                get;
+            }
         }
     }
 }

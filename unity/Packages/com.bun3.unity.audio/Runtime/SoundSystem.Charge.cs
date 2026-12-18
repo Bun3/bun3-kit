@@ -7,13 +7,21 @@ namespace Bun3.Unity.Audio
     public sealed partial class SoundSystem
     {
         // spatial: None forces 2D, Positional maps like the static PlayAt, null keeps each part's own mode.
-        internal ChargeSoundHandle PlayChargeCore(SoundDef loop, SoundDef start, SoundDef complete, SoundDef cancel,
-            Vector3 position, Transform follow, SpatialMode? spatial = null)
+        internal ChargeSoundHandle PlayChargeCore(
+            SoundDef loop,
+            SoundDef start,
+            SoundDef complete,
+            SoundDef cancel,
+            Vector3 position,
+            Transform follow,
+            SpatialMode? spatial = null
+        )
         {
             if (_disposed)
             {
                 throw new ObjectDisposedException(nameof(SoundSystem));
             }
+
             if (loop == null)
             {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -24,7 +32,9 @@ namespace Bun3.Unity.Audio
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             if (!loop.EffectiveLoop)
             {
-                Debug.LogWarning("SoundSystem.PlayCharge: Loop definition does not loop; the charge ends with its clip.");
+                Debug.LogWarning(
+                    "SoundSystem.PlayCharge: Loop definition does not loop; the charge ends with its clip."
+                );
             }
 #endif
             // Curve-zero volume goes in before the source starts; pitch follows in the same call.
@@ -33,17 +43,19 @@ namespace Bun3.Unity.Audio
             {
                 return ChargeSoundHandle.Invalid;
             }
+
             var charge = new ChargeSoundHandle(handle, loop, complete, cancel, Table.Slots[slot].Pitch, spatial);
             ApplyChargePitch(slot, charge, 0f);
             if (start != null)
             {
                 PlayCore(start, position, follow, 0f, PartSpatial(start, spatial));
             }
+
             return charge;
         }
 
-        internal bool IsChargeActive(in ChargeSoundHandle charge, out int slot)
-            => TryGetSlot(charge.Loop, out slot) && Table.Slots[slot].State != VoiceState.FadingOut;
+        internal bool IsChargeActive(in ChargeSoundHandle charge, out int slot) =>
+            TryGetSlot(charge.Loop, out slot) && Table.Slots[slot].State != VoiceState.FadingOut;
 
         internal void SetChargeProgress(in ChargeSoundHandle charge, float progress)
         {
@@ -51,6 +63,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             Table.Slots[slot].VolumeScale = charge.LoopDef.Charge.VolumeAt(progress);
             ApplyChargePitch(slot, charge, progress);
         }
@@ -61,6 +74,7 @@ namespace Bun3.Unity.Audio
             {
                 return SoundHandle.Invalid;
             }
+
             var settings = charge.LoopDef.Charge;
             var follow = Table.Slots[slot].Follow;
             var position = _sources[slot].transform.position;
@@ -71,6 +85,7 @@ namespace Bun3.Unity.Audio
             {
                 return SoundHandle.Invalid;
             }
+
             var spatial = PartSpatial(stinger, charge.Spatial);
             return follow != null
                 ? PlayCore(stinger, follow.position, follow, 0f, spatial)
@@ -84,7 +99,7 @@ namespace Bun3.Unity.Audio
             SetSourcePitch(slot, pitch);
         }
 
-        private static SpatialMode? PartSpatial(SoundDef def, SpatialMode? spatial)
-            => spatial == SpatialMode.Positional && def.EffectiveSpatial == SpatialMode.None ? SpatialMode.None : spatial;
+        private static SpatialMode? PartSpatial(SoundDef def, SpatialMode? spatial) =>
+            spatial == SpatialMode.Positional && def.EffectiveSpatial == SpatialMode.None ? SpatialMode.None : spatial;
     }
 }

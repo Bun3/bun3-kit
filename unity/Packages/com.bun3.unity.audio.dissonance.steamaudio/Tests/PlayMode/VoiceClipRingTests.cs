@@ -51,7 +51,11 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio.Tests
             Plan(ring, 0);
             var writes = Plan(ring, 10000);
             Assert.That(ring.Underruns, Is.EqualTo(1));
-            Assert.That(ring.SkipFrames, Is.EqualTo(10080 - 2880), "The speech the play position passed is consumed, not written.");
+            Assert.That(
+                ring.SkipFrames,
+                Is.EqualTo(10080 - 2880),
+                "The speech the play position passed is consumed, not written."
+            );
             AssertWrite(writes[0], 10080, 2880, false);
             Plan(ring, 10560);
             Assert.That(ring.SkipFrames, Is.Zero);
@@ -100,8 +104,11 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio.Tests
             Plan(ring, 10000);
             Assert.That(ring.Underruns, Is.EqualTo(1));
             Plan(ring, 10560);
-            Assert.That(ring.SpeechFramesPlayed, Is.EqualTo(10560),
-                "Skipped speech is consumed from the stream, so it counts as delivered.");
+            Assert.That(
+                ring.SpeechFramesPlayed,
+                Is.EqualTo(10560),
+                "Skipped speech is consumed from the stream, so it counts as delivered."
+            );
         }
 
         [Test]

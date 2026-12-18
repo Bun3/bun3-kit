@@ -19,34 +19,43 @@ namespace Bun3.Server.GameplayTags
         /// <exception cref="ArgumentNullException">When <paramref name="services"/> is null.</exception>
         public static IServiceCollection AddGameplayTagCatalog(
             this IServiceCollection services,
-            Action<GameplayTagCatalogOptions>? configure = null)
+            Action<GameplayTagCatalogOptions>? configure = null
+        )
         {
             ArgumentNullException.ThrowIfNull(services);
 
-            var optionsBuilder = services.AddOptions<GameplayTagCatalogOptions>()
+            var optionsBuilder = services
+                .AddOptions<GameplayTagCatalogOptions>()
                 .BindConfiguration(GameplayTagCatalogOptions.SectionName)
-                .Validate(
-                    options => Enum.IsDefined(options.Mode),
-                    "GameplayTag catalog Mode must be a defined value.")
+                .Validate(options => Enum.IsDefined(options.Mode), "GameplayTag catalog Mode must be a defined value.")
                 .Validate(
                     options => !string.IsNullOrWhiteSpace(options.CatalogId),
-                    "GameplayTag catalog ID is required.")
+                    "GameplayTag catalog ID is required."
+                )
                 .Validate(
-                    options => options.Mode != GameplayTagCatalogMode.Packaged
+                    options =>
+                        options.Mode != GameplayTagCatalogMode.Packaged
                         || !string.IsNullOrWhiteSpace(options.CatalogVersion),
-                    "Packaged GameplayTag catalog version is required.")
+                    "Packaged GameplayTag catalog version is required."
+                )
                 .Validate(
-                    options => options.Mode != GameplayTagCatalogMode.Packaged
+                    options =>
+                        options.Mode != GameplayTagCatalogMode.Packaged
                         || !TagCatalogVersions.IsDevelopment(options.CatalogVersion),
-                    "Packaged GameplayTag catalog version must not be the reserved development version.")
+                    "Packaged GameplayTag catalog version must not be the reserved development version."
+                )
                 .Validate(
-                    options => options.Mode != GameplayTagCatalogMode.Packaged
+                    options =>
+                        options.Mode != GameplayTagCatalogMode.Packaged
                         || GameplayTagCatalogOptions.IsFingerprintHex(options.ExpectedFingerprint),
-                    "Packaged GameplayTag catalog fingerprint must be exactly 64 hex digits.")
+                    "Packaged GameplayTag catalog fingerprint must be exactly 64 hex digits."
+                )
                 .Validate(
-                    options => options.Mode != GameplayTagCatalogMode.Packaged
+                    options =>
+                        options.Mode != GameplayTagCatalogMode.Packaged
                         || !string.IsNullOrWhiteSpace(options.PackagedPath),
-                    "Packaged GameplayTag catalog path is required.")
+                    "Packaged GameplayTag catalog path is required."
+                )
                 .ValidateOnStart();
             if (configure != null)
             {
@@ -59,10 +68,10 @@ namespace Bun3.Server.GameplayTags
                     ?? NullLogger<GameplayTagCatalogLoader>.Instance;
                 return new GameplayTagCatalogLoader(
                     sp.GetRequiredService<IOptions<GameplayTagCatalogOptions>>().Value,
-                    logger);
+                    logger
+                );
             });
-            services.AddSingleton<TagCatalog>(sp =>
-                sp.GetRequiredService<GameplayTagCatalogLoader>().Load());
+            services.AddSingleton<TagCatalog>(sp => sp.GetRequiredService<GameplayTagCatalogLoader>().Load());
             services.AddHostedService<GameplayTagCatalogStartupService>();
             return services;
         }

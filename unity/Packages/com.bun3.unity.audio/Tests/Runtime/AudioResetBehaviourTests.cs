@@ -18,7 +18,11 @@ namespace Bun3.Unity.Audio.Tests
             source.clip = clip;
             var calls = 0;
             var deviceWasChanged = true;
-            AudioSettings.AudioConfigurationChangeHandler handler = changed => { calls++; deviceWasChanged = changed; };
+            AudioSettings.AudioConfigurationChangeHandler handler = changed =>
+            {
+                calls++;
+                deviceWasChanged = changed;
+            };
             try
             {
                 source.Play();

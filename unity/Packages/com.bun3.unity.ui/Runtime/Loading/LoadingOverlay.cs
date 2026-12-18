@@ -57,7 +57,9 @@ namespace Bun3.Unity.UI.Loading
 
             _activeCount++;
             if (_activeCount == 1)
+            {
                 ShowAfterDelayAsync(_sessionVersion, _lifetime.Token).Forget();
+            }
 
             return new LoadingScope(this);
         }
@@ -66,74 +68,94 @@ namespace Bun3.Unity.UI.Loading
         public async UniTask During(UniTask task)
         {
             using (Begin())
+            {
                 await task;
+            }
         }
 
         /// <summary>Holds a loading section until the task finishes and returns its result.</summary>
         public async UniTask<T> During<T>(UniTask<T> task)
         {
             using (Begin())
+            {
                 return await task;
+            }
         }
 
         /// <summary>Forwards progress (0-1) to the view. Ignored while no view exists.</summary>
         public void SetProgress(float progress01)
         {
             if (_view)
+            {
                 _view.OnProgress(progress01);
+            }
         }
 
         /// <summary>Cancels in-flight work + destroys the view. <see cref="Begin"/> throws afterward.</summary>
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             _disposed = true;
             _lifetime.Cancel();
             _lifetime.Dispose();
 
             if (_view)
+            {
                 _view.gameObject.SafeDestroy();
+            }
         }
 
         /// <summary>Delay await point — tests override with a manual completion source.</summary>
-        protected virtual UniTask DelayAsync(float seconds, CancellationToken cancellationToken)
-            => UniTask.Delay(TimeSpan.FromSeconds(seconds), ignoreTimeScale: true,
-                cancellationToken: cancellationToken);
+        protected virtual UniTask DelayAsync(float seconds, CancellationToken cancellationToken) =>
+            UniTask.Delay(TimeSpan.FromSeconds(seconds), ignoreTimeScale: true, cancellationToken: cancellationToken);
 
         internal void Release()
         {
             if (_disposed || _activeCount == 0)
+            {
                 return;
+            }
 
             _activeCount--;
             if (_activeCount > 0)
+            {
                 return;
+            }
 
             _sessionVersion++; // Invalidates the delayed task if not yet shown — the core of flash prevention.
 
             if (_visible)
+            {
                 HideAsync(_lifetime.Token).Forget();
+            }
         }
 
         private async UniTaskVoid ShowAfterDelayAsync(int version, CancellationToken cancellationToken)
         {
             if (_showDelay > 0f)
             {
-                bool canceled = await DelayAsync(_showDelay, cancellationToken)
-                    .SuppressCancellationThrow();
+                bool canceled = await DelayAsync(_showDelay, cancellationToken).SuppressCancellationThrow();
                 if (canceled)
+                {
                     return;
+                }
             }
 
             // If all sections closed during the delay (version bumped), never show.
             if (version != _sessionVersion || _activeCount == 0)
+            {
                 return;
+            }
 
             var view = await GetViewAsync(cancellationToken);
             if (view == null || version != _sessionVersion || _activeCount == 0)
+            {
                 return;
+            }
 
             _visible = true;
             view.gameObject.SetActive(true);
@@ -148,14 +170,18 @@ namespace Bun3.Unity.UI.Loading
             {
                 await _view.PlayHideAsync(cancellationToken).SuppressCancellationThrow();
                 if (_view && !_visible) // If a new section re-showed during the hide transition, do not deactivate.
+                {
                     _view.gameObject.SetActive(false);
+                }
             }
         }
 
         private async UniTask<LoadingView> GetViewAsync(CancellationToken cancellationToken)
         {
             if (_view)
+            {
                 return _view;
+            }
 
             try
             {
@@ -167,7 +193,9 @@ namespace Bun3.Unity.UI.Loading
             }
 
             if (_view)
+            {
                 _view.gameObject.SetActive(false);
+            }
 
             return _view;
         }
@@ -175,7 +203,9 @@ namespace Bun3.Unity.UI.Loading
         private void ThrowIfDisposed()
         {
             if (_disposed)
+            {
                 throw new ObjectDisposedException(nameof(LoadingOverlay));
+            }
         }
     }
 

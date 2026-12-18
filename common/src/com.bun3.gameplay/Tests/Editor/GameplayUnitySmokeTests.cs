@@ -15,29 +15,37 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void BigNum_contract_compiles_and_runs_in_unity()
         {
-            Assert.That((BigNum)long.MaxValue + (BigNum)long.MaxValue,
-                Is.EqualTo(BigNum.FromParts(1_844_674_407_370_955_161L, 1)));
+            Assert.That(
+                (BigNum)long.MaxValue + (BigNum)long.MaxValue,
+                Is.EqualTo(BigNum.FromParts(1_844_674_407_370_955_161L, 1))
+            );
             Assert.That(
                 BigNum.FromParts(1, 19) + (BigNum)(-1),
-                Is.EqualTo(BigNum.FromParts(999_999_999_999_999_999L, 1)));
+                Is.EqualTo(BigNum.FromParts(999_999_999_999_999_999L, 1))
+            );
             Assert.That(BigNum.MaxValue > BigNum.MinValue, Is.True);
             Assert.That(BigNum.FromParts(12_345, 6).GetHashCode(), Is.EqualTo(930_490_798));
 
             var scientific = new BigNumFormat(
                 3,
-                new[] { "", "K", "M", "B", "T" },
-                overflowStyle: BigNumOverflowStyle.Scientific);
-            Assert.That(
-                BigNum.MaxValue.ToDisplayString(scientific).Length,
-                Is.LessThanOrEqualTo(256));
+                new[]
+                {
+                    "",
+                    "K",
+                    "M",
+                    "B",
+                    "T"
+                },
+                overflowStyle: BigNumOverflowStyle.Scientific
+            );
+            Assert.That(BigNum.MaxValue.ToDisplayString(scientific).Length, Is.LessThanOrEqualTo(256));
         }
 
         [Test]
         public void Tag_catalog_round_trips_public_wire_indices_in_unity()
         {
             const string json =
-                "{\"schemaVersion\":1,\"tags\":[" +
-                "{\"name\":\"State.Alive\"},{\"name\":\"State.Dead\"}]}";
+                "{\"schemaVersion\":1,\"tags\":[" + "{\"name\":\"State.Alive\"},{\"name\":\"State.Dead\"}]}";
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
             var catalog = TagCatalogJson.Load(stream);
 #pragma warning restore CS0618

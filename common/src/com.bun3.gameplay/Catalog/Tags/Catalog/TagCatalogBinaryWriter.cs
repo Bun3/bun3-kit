@@ -22,12 +22,26 @@ namespace Bun3.Gameplay.Tags.Catalog
         /// <exception cref="InvalidOperationException">No explicit catalog identity is present (e.g. legacy JSON).</exception>
         public static void Write(Stream output, TagCatalog catalog)
         {
-            if (output is null) throw new ArgumentNullException(nameof(output));
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
-            if (!output.CanWrite) throw new ArgumentException("A writable stream is required.", nameof(output));
+            if (output is null)
+            {
+                throw new ArgumentNullException(nameof(output));
+            }
+
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            if (!output.CanWrite)
+            {
+                throw new ArgumentException("A writable stream is required.", nameof(output));
+            }
+
             if (catalog.CatalogId.Length == 0 || catalog.CatalogVersion.Length == 0)
             {
-                throw new InvalidOperationException("Only compilation results with an explicit catalog ID and version can be written as B3DK.");
+                throw new InvalidOperationException(
+                    "Only compilation results with an explicit catalog ID and version can be written as B3DK."
+                );
             }
 
             var catalogId = Encode(catalog.CatalogId, "Catalog ID");
@@ -89,7 +103,12 @@ namespace Bun3.Gameplay.Tags.Catalog
             private byte[] _buffer;
 
             internal BufferWriter(int capacity) => _buffer = new byte[capacity];
-            internal int Length { get; private set; }
+
+            internal int Length
+            {
+                get;
+                private set;
+            }
 
             internal void WriteAscii(string value)
             {
@@ -148,9 +167,17 @@ namespace Bun3.Gameplay.Tags.Catalog
             private void Ensure(int additional)
             {
                 var required = checked(Length + additional);
-                if (required <= _buffer.Length) return;
+                if (required <= _buffer.Length)
+                {
+                    return;
+                }
+
                 var capacity = _buffer.Length;
-                while (capacity < required) capacity = checked(capacity * 2);
+                while (capacity < required)
+                {
+                    capacity = checked(capacity * 2);
+                }
+
                 Array.Resize(ref _buffer, capacity);
             }
         }

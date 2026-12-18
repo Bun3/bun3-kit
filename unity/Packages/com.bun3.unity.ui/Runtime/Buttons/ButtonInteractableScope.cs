@@ -25,7 +25,9 @@ namespace Bun3.Unity.UI.Buttons
         {
             public static readonly NullHandler Instance = new();
 
-            public void Handle(DisabledReason reason) { }
+            public void Handle(DisabledReason reason)
+            {
+            }
         }
 
         private static IButtonDisabledHandler _defaultHandler = NullHandler.Instance;
@@ -84,7 +86,9 @@ namespace Bun3.Unity.UI.Buttons
             _interactable &= condition;
 
             if (!condition && _reason.IsEmpty && !string.IsNullOrEmpty(disabledMessage))
+            {
                 _reason = new DisabledReason(disabledMessage);
+            }
         }
 
         /// <summary>
@@ -105,29 +109,39 @@ namespace Bun3.Unity.UI.Buttons
             _interactable &= condition;
 
             if (!condition && _reason.IsEmpty && disabledAction != null)
+            {
                 _reason = new DisabledReason(disabledAction);
+            }
         }
 
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             _disposed = true;
 
             if (!_button)
+            {
                 return;
+            }
 
             _button.interactable = _interactable;
 
             // Prevents the component from being saved into scenes/prefabs in the editor.
             if (!Application.isPlaying)
+            {
                 return;
+            }
 
             if (_reason.IsEmpty)
             {
                 if (_button.TryGetComponent(out ButtonDisabledClickReceiver existing))
+                {
                     existing.Clear();
+                }
 
                 return;
             }

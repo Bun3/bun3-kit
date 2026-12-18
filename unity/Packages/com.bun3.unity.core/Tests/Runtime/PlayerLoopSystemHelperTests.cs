@@ -24,7 +24,8 @@ namespace Bun3.Unity.Core.Tests
             PlayerLoopSystemHelper.InsertSystemBefore(
                 typeof(TestTickMarker),
                 () => ticks++,
-                typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate));
+                typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate)
+            );
 
             Assert.That(PlayerLoopSystemHelper.IsInserted(typeof(TestTickMarker)), Is.True);
 

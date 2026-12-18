@@ -23,33 +23,85 @@ namespace Bun3.Unity.Audio.SteamAudio
         {
             get
             {
-                if (_detected == 0) _detected = Detect() ? 1 : 2;
+                if (_detected == 0)
+                {
+                    _detected = Detect() ? 1 : 2;
+                }
+
                 return _detected == 1;
             }
         }
 
         /// <summary>Runs the native pathing width on caller buffers. Test seam; requires <see cref="IsPatched"/>.</summary>
-        internal static void ApplyPathingWidthForTest(float[] left, float[] right, ref float current, float target, int sampleRate)
+        internal static void ApplyPathingWidthForTest(
+            float[] left,
+            float[] right,
+            ref float current,
+            float target,
+            int sampleRate
+        )
         {
-            if (left == null) throw new ArgumentNullException(nameof(left));
-            if (right == null) throw new ArgumentNullException(nameof(right));
-            if (left.Length != right.Length) throw new ArgumentException("Channel buffers must have equal length.", nameof(right));
+            if (left == null)
+            {
+                throw new ArgumentNullException(nameof(left));
+            }
+
+            if (right == null)
+            {
+                throw new ArgumentNullException(nameof(right));
+            }
+
+            if (left.Length != right.Length)
+            {
+                throw new ArgumentException("Channel buffers must have equal length.", nameof(right));
+            }
+
             ApplyPathingWidth(left, right, left.Length, ref current, target, sampleRate);
         }
 
         private static bool Detect()
         {
-            if (Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor)
+            if (
+                Application.platform != RuntimePlatform.WindowsPlayer
+                && Application.platform != RuntimePlatform.WindowsEditor
+            )
+            {
                 return false;
-            try { return GetPatchVersion() == SupportedVersion; }
-            catch (DllNotFoundException) { return false; }
-            catch (EntryPointNotFoundException) { return false; }
+            }
+
+            try
+            {
+                return GetPatchVersion() == SupportedVersion;
+            }
+            catch (DllNotFoundException)
+            {
+                return false;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return false;
+            }
         }
 
-        [DllImport(Library, EntryPoint = "bun3UnityPluginGetPatchVersion", CallingConvention = CallingConvention.Winapi)]
+        [DllImport(
+            Library,
+            EntryPoint = "bun3UnityPluginGetPatchVersion",
+            CallingConvention = CallingConvention.Winapi
+        )]
         private static extern int GetPatchVersion();
 
-        [DllImport(Library, EntryPoint = "bun3UnityPluginApplyPathingWidthForTest", CallingConvention = CallingConvention.Winapi)]
-        private static extern void ApplyPathingWidth(float[] left, float[] right, int frames, ref float current, float target, int sampleRate);
+        [DllImport(
+            Library,
+            EntryPoint = "bun3UnityPluginApplyPathingWidthForTest",
+            CallingConvention = CallingConvention.Winapi
+        )]
+        private static extern void ApplyPathingWidth(
+            float[] left,
+            float[] right,
+            int frames,
+            ref float current,
+            float target,
+            int sampleRate
+        );
     }
 }

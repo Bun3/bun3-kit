@@ -12,24 +12,28 @@ namespace Bun3.Gameplay.Editor.Tags
         private const string SettingsPath = "Project/Gameplay Tags";
 
         [SettingsProvider]
-        internal static SettingsProvider CreateProvider() =>
-            CreateProvider(GetInitialCatalogId, DrawGui);
+        internal static SettingsProvider CreateProvider() => CreateProvider(GetInitialCatalogId, DrawGui);
 
         internal static SettingsProvider CreateProvider(
             Func<string> initializeEditorBuffer,
-            Func<string, string> drawGui)
+            Func<string, string> drawGui
+        )
         {
             if (initializeEditorBuffer is null)
             {
                 throw new ArgumentNullException(nameof(initializeEditorBuffer));
             }
 
-            if (drawGui is null) throw new ArgumentNullException(nameof(drawGui));
+            if (drawGui is null)
+            {
+                throw new ArgumentNullException(nameof(drawGui));
+            }
+
             var editorBuffer = string.Empty;
             var provider = new SettingsProvider(SettingsPath, SettingsScope.Project)
             {
                 activateHandler = (_, _) => editorBuffer = initializeEditorBuffer(),
-                guiHandler = _ => editorBuffer = drawGui(editorBuffer)
+                guiHandler = _ => editorBuffer = drawGui(editorBuffer),
             };
             return provider;
         }
@@ -38,10 +42,19 @@ namespace Bun3.Gameplay.Editor.Tags
             string editedCatalogId,
             string? configuredCatalogId,
             Func<string, string> saveCatalogId,
-            Action notifyOpenEditors)
+            Action notifyOpenEditors
+        )
         {
-            if (saveCatalogId is null) throw new ArgumentNullException(nameof(saveCatalogId));
-            if (notifyOpenEditors is null) throw new ArgumentNullException(nameof(notifyOpenEditors));
+            if (saveCatalogId is null)
+            {
+                throw new ArgumentNullException(nameof(saveCatalogId));
+            }
+
+            if (notifyOpenEditors is null)
+            {
+                throw new ArgumentNullException(nameof(notifyOpenEditors));
+            }
+
             var normalized = GameplayTagCatalogId.Require(editedCatalogId, nameof(editedCatalogId));
             if (string.Equals(normalized, configuredCatalogId, StringComparison.Ordinal))
             {
@@ -55,24 +68,31 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static GameplayTagProjectSettingsProviderStatus GetProviderStatus(
             IReadOnlyList<Type> providerTypes,
-            string? configuredCatalogId)
+            string? configuredCatalogId
+        )
         {
-            if (providerTypes is null) throw new ArgumentNullException(nameof(providerTypes));
+            if (providerTypes is null)
+            {
+                throw new ArgumentNullException(nameof(providerTypes));
+            }
+
             var candidates = GameplayTagBuildContextProviderDiscovery.SelectCandidates(providerTypes);
             if (candidates.Count == 0)
             {
                 return new GameplayTagProjectSettingsProviderStatus(
                     "No gameplay tag build context provider is configured. "
-                    + "Development builds use the Game Source only.",
-                    MessageType.Info);
+                        + "Development builds use the Game Source only.",
+                    MessageType.Info
+                );
             }
 
             if (candidates.Count > 1)
             {
                 return new GameplayTagProjectSettingsProviderStatus(
                     "Multiple gameplay tag build context providers are configured; exactly one is required. "
-                    + GameplayTagBuildContextProviderDiscovery.FormatCandidateCount(candidates),
-                    MessageType.Error);
+                        + GameplayTagBuildContextProviderDiscovery.FormatCandidateCount(candidates),
+                    MessageType.Error
+                );
             }
 
             var providerType = candidates[0];
@@ -80,15 +100,17 @@ namespace Bun3.Gameplay.Editor.Tags
             IGameplayTagBuildContextProvider provider;
             try
             {
-                provider = (IGameplayTagBuildContextProvider)Activator.CreateInstance(
-                    providerType, nonPublic: true)!;
+                provider = (IGameplayTagBuildContextProvider)Activator.CreateInstance(providerType, nonPublic: true)!;
             }
             catch (Exception exception)
             {
                 return new GameplayTagProjectSettingsProviderStatus(
-                    "Failed to create gameplay tag build context provider " + providerName + ": "
-                    + exception.GetBaseException().Message,
-                    MessageType.Error);
+                    "Failed to create gameplay tag build context provider "
+                        + providerName
+                        + ": "
+                        + exception.GetBaseException().Message,
+                    MessageType.Error
+                );
             }
 
             string providerCatalogId;
@@ -100,32 +122,47 @@ namespace Bun3.Gameplay.Editor.Tags
             {
                 return new GameplayTagProjectSettingsProviderStatus(
                     "Failed to read Catalog ID from gameplay tag build context provider "
-                    + providerName + ": " + exception.GetBaseException().Message,
-                    MessageType.Error);
+                        + providerName
+                        + ": "
+                        + exception.GetBaseException().Message,
+                    MessageType.Error
+                );
             }
 
             if (string.IsNullOrWhiteSpace(configuredCatalogId))
             {
                 return new GameplayTagProjectSettingsProviderStatus(
-                    "Gameplay tag build context provider " + providerName
-                    + " is active. Project Settings Catalog ID is not set, so the provider ID '"
-                    + providerCatalogId + "' is used.",
-                    MessageType.Info);
+                    "Gameplay tag build context provider "
+                        + providerName
+                        + " is active. Project Settings Catalog ID is not set, so the provider ID '"
+                        + providerCatalogId
+                        + "' is used.",
+                    MessageType.Info
+                );
             }
 
             if (string.Equals(providerCatalogId, configuredCatalogId, StringComparison.Ordinal))
             {
                 return new GameplayTagProjectSettingsProviderStatus(
-                    "Gameplay tag build context provider " + providerName + " matches Catalog ID '"
-                    + configuredCatalogId + "'.",
-                    MessageType.Info);
+                    "Gameplay tag build context provider "
+                        + providerName
+                        + " matches Catalog ID '"
+                        + configuredCatalogId
+                        + "'.",
+                    MessageType.Info
+                );
             }
 
             return new GameplayTagProjectSettingsProviderStatus(
-                "Gameplay tag build context provider " + providerName + " uses Catalog ID '"
-                + providerCatalogId + "', which does not match Project Settings Catalog ID '"
-                + configuredCatalogId + "'.",
-                MessageType.Error);
+                "Gameplay tag build context provider "
+                    + providerName
+                    + " uses Catalog ID '"
+                    + providerCatalogId
+                    + "', which does not match Project Settings Catalog ID '"
+                    + configuredCatalogId
+                    + "'.",
+                MessageType.Error
+            );
         }
 
         private static string GetInitialCatalogId() =>
@@ -136,8 +173,9 @@ namespace Bun3.Gameplay.Editor.Tags
         {
             EditorGUILayout.HelpBox(
                 "Catalog ID identifies this product's Gameplay Tag catalog. "
-                + "Published builds require a gameplay tag build context provider.",
-                MessageType.Info);
+                    + "Published builds require a gameplay tag build context provider.",
+                MessageType.Info
+            );
             editedCatalogId = EditorGUILayout.TextField("Catalog ID", editedCatalogId);
             if (GUILayout.Button("Apply"))
             {
@@ -147,19 +185,19 @@ namespace Bun3.Gameplay.Editor.Tags
                         editedCatalogId,
                         GameplayTagProjectSettings.ReadConfiguredCatalogId(),
                         GameplayTagProjectSettings.SaveCatalogId,
-                        NotifyOpenEditors);
+                        NotifyOpenEditors
+                    );
                 }
                 catch (Exception exception)
                 {
-                    GameplayTagDiagnosticsPanel.ShowWarning(
-                        "Gameplay Tag Project Settings",
-                        exception.Message);
+                    GameplayTagDiagnosticsPanel.ShowWarning("Gameplay Tag Project Settings", exception.Message);
                 }
             }
 
             var status = GetProviderStatus(
                 GameplayTagBuildContextProviderDiscovery.Discover(),
-                GameplayTagProjectSettings.ReadConfiguredCatalogId());
+                GameplayTagProjectSettings.ReadConfiguredCatalogId()
+            );
             EditorGUILayout.HelpBox(status.Message, status.MessageType);
             return editedCatalogId;
         }
@@ -179,8 +217,14 @@ namespace Bun3.Gameplay.Editor.Tags
             MessageType = messageType;
         }
 
-        internal string Message { get; }
+        internal string Message
+        {
+            get;
+        }
 
-        internal MessageType MessageType { get; }
+        internal MessageType MessageType
+        {
+            get;
+        }
     }
 }

@@ -14,18 +14,18 @@ public class SteamWebApiVerifierTests
         """{"response":{"params":{"result":"OK","steamid":"76561198000000001","ownersteamid":"76561198000000001","vacbanned":true,"publisherbanned":false}}}""";
     private const string PublisherBannedJson =
         """{"response":{"params":{"result":"OK","steamid":"76561198000000001","ownersteamid":"76561198000000001","vacbanned":false,"publisherbanned":true}}}""";
-    private const string ErrorJson =
-        """{"response":{"error":{"errorcode":101,"errordesc":"Invalid ticket"}}}""";
+    private const string ErrorJson = """{"response":{"error":{"errorcode":101,"errordesc":"Invalid ticket"}}}""";
 
     private sealed class FakeHandler : HttpMessageHandler
     {
         public Func<HttpRequestMessage, HttpResponseMessage> Respond = _ => Json(OkJson);
         public HttpRequestMessage? LastRequest;
 
-        public static HttpResponseMessage Json(string json) => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(json),
-        };
+        public static HttpResponseMessage Json(string json) =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json)
+            };
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -35,10 +35,15 @@ public class SteamWebApiVerifierTests
     }
 
     private static (SteamWebApiVerifier Verifier, FakeHandler Handler) Create(
-        Action<SteamWebApiOptions>? configure = null)
+        Action<SteamWebApiOptions>? configure = null
+    )
     {
         var handler = new FakeHandler();
-        var options = new SteamWebApiOptions { AppId = 480, WebApiKey = "test-key" };
+        var options = new SteamWebApiOptions
+        {
+            AppId = 480,
+            WebApiKey = "test-key"
+        };
         configure?.Invoke(options);
         return (new SteamWebApiVerifier(new HttpClient(handler), options), handler);
     }
@@ -55,7 +60,7 @@ public class SteamWebApiVerifierTests
 
         var steam = (SteamAuthResult)result;
         Assert.That(steam.SteamId, Is.EqualTo(76561198000000001UL));
-        Assert.That(steam.OwnerSteamId, Is.EqualTo(76561198000000002UL));   // family sharing
+        Assert.That(steam.OwnerSteamId, Is.EqualTo(76561198000000002UL)); // family sharing
         Assert.That(steam.VacBanned, Is.False);
         Assert.That(steam.PublisherBanned, Is.False);
     }
@@ -67,8 +72,10 @@ public class SteamWebApiVerifierTests
         await verifier.VerifyAsync("A1B2");
 
         var query = handler.LastRequest!.RequestUri!.Query;
-        Assert.That(handler.LastRequest.RequestUri.AbsoluteUri,
-            Does.StartWith("https://partner.steam-api.com/ISteamUserAuth/AuthenticateUserTicket/v1/"));
+        Assert.That(
+            handler.LastRequest.RequestUri.AbsoluteUri,
+            Does.StartWith("https://partner.steam-api.com/ISteamUserAuth/AuthenticateUserTicket/v1/")
+        );
         Assert.That(query, Does.Contain("key=test-key"));
         Assert.That(query, Does.Contain("appid=480"));
         Assert.That(query, Does.Contain("ticket=A1B2"));
@@ -108,7 +115,7 @@ public class SteamWebApiVerifierTests
 
         var result = (SteamAuthResult)await verifier.VerifyAsync("a1b2");
         Assert.That(result.Succeeded, Is.True);
-        Assert.That(result.VacBanned, Is.True);    // flag kept for the admission decision
+        Assert.That(result.VacBanned, Is.True); // flag kept for the admission decision
     }
 
     [Test]
@@ -130,19 +137,19 @@ public class SteamWebApiVerifierTests
 
         var result = (SteamAuthResult)await verifier.VerifyAsync("a1b2");
         Assert.That(result.Succeeded, Is.True);
-        Assert.That(result.PublisherBanned, Is.True);    // flag kept for the admission decision
+        Assert.That(result.PublisherBanned, Is.True); // flag kept for the admission decision
     }
 
     [TestCase("")]
     [TestCase("   ")]
-    [TestCase("xyz!")]     // not hex
+    [TestCase("xyz!")] // not hex
     public async Task Invalid_ticket_format_fails_without_http_call(string credential)
     {
         var (verifier, handler) = Create();
         var result = await verifier.VerifyAsync(credential);
 
         Assert.That(result.Failure, Is.EqualTo(AuthFailure.InvalidCredential));
-        Assert.That(handler.LastRequest, Is.Null);   // no HTTP call made
+        Assert.That(handler.LastRequest, Is.Null); // no HTTP call made
     }
 
     [Test]
@@ -159,8 +166,18 @@ public class SteamWebApiVerifierTests
     {
         var http = new HttpClient(new FakeHandler());
         Assert.Throws<ArgumentException>(() =>
-            new SteamWebApiVerifier(http, new SteamWebApiOptions { AppId = 0, WebApiKey = "k" }));
+            new SteamWebApiVerifier(http, new SteamWebApiOptions
+            {
+                AppId = 0,
+                WebApiKey = "k"
+            })
+        );
         Assert.Throws<ArgumentException>(() =>
-            new SteamWebApiVerifier(http, new SteamWebApiOptions { AppId = 480, WebApiKey = " " }));
+            new SteamWebApiVerifier(http, new SteamWebApiOptions
+            {
+                AppId = 480,
+                WebApiKey = " "
+            })
+        );
     }
 }

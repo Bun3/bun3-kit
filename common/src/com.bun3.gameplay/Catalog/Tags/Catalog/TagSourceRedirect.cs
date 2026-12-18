@@ -10,10 +10,16 @@ namespace Bun3.Gameplay.Tags.Catalog
     public sealed class TagSourceRedirect
     {
         /// <summary>Lowercase-normalized old tag name.</summary>
-        public string From { get; }
+        public string From
+        {
+            get;
+        }
 
         /// <summary>Lowercase-normalized target tag name.</summary>
-        public string To { get; }
+        public string To
+        {
+            get;
+        }
 
         /// <summary>Creates a tag source redirect.</summary>
         public TagSourceRedirect(string from, string to)

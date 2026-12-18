@@ -41,7 +41,12 @@ namespace Bun3.Unity.UI.Tests
             public RectTransform CreateCell(RectTransform parent)
             {
                 Created++;
-                var go = new GameObject("Cell", typeof(RectTransform), typeof(LayoutElement), typeof(VirtualListTestMarker));
+                var go = new GameObject(
+                    "Cell",
+                    typeof(RectTransform),
+                    typeof(LayoutElement),
+                    typeof(VirtualListTestMarker)
+                );
                 var rect = (RectTransform)go.transform;
                 rect.SetParent(parent, false);
                 return rect;
@@ -55,7 +60,9 @@ namespace Bun3.Unity.UI.Tests
                 var marker = cell.GetComponent<VirtualListTestMarker>();
                 marker.Id = item.Id;
                 marker.Index = index;
-                cell.GetComponent<LayoutElement>().preferredHeight = WidthDependent ? item.Height * 384f / cell.rect.width : item.Height;
+                cell.GetComponent<LayoutElement>().preferredHeight = WidthDependent
+                    ? item.Height * 384f / cell.rect.width
+                    : item.Height;
             }
         }
 
@@ -72,7 +79,10 @@ namespace Bun3.Unity.UI.Tests
 
         sealed class BadEstimates : Source, IVirtualListEstimator
         {
-            public float EstimateHeight(int index, float cellWidth) => index % 3 == 0 ? float.NaN : index % 3 == 1 ? 0 : -5;
+            public float EstimateHeight(int index, float cellWidth) =>
+                index % 3 == 0 ? float.NaN
+                : index % 3 == 1 ? 0
+                : -5;
         }
 
         GameObject canvas = null!;
@@ -116,7 +126,10 @@ namespace Bun3.Unity.UI.Tests
         public void TearDown()
         {
             Object.Destroy(canvas);
-            if (events != null) Object.Destroy(events);
+            if (events != null)
+            {
+                Object.Destroy(events);
+            }
         }
 
         static RectTransform Child(string name, Transform parent)
@@ -133,7 +146,11 @@ namespace Bun3.Unity.UI.Tests
         {
             for (int i = 0; i < count; i++)
             {
-                target.Items.Add(new Item { Id = nextId, Height = HeightOf(nextId) });
+                target.Items.Add(new Item
+                {
+                    Id = nextId,
+                    Height = HeightOf(nextId)
+                });
                 nextId++;
             }
         }
@@ -154,19 +171,32 @@ namespace Bun3.Unity.UI.Tests
         }
 
         // Distance from the viewport top down to the cell top.
-        float FromTop(VirtualListTestMarker marker) => -((RectTransform)marker.transform).anchoredPosition.y - ScrollTop;
+        float FromTop(VirtualListTestMarker marker) =>
+            -((RectTransform)marker.transform).anchoredPosition.y - ScrollTop;
 
         VirtualListTestMarker TopVisible()
         {
             foreach (var marker in Visible())
-                if (FromTop(marker) + ((RectTransform)marker.transform).rect.height > 0) return marker;
+            {
+                if (FromTop(marker) + ((RectTransform)marker.transform).rect.height > 0)
+                {
+                    return marker;
+                }
+            }
+
             throw new AssertionException("No visible cell.");
         }
 
         VirtualListTestMarker? Find(int id)
         {
             foreach (var marker in Visible())
-                if (marker.Id == id) return marker;
+            {
+                if (marker.Id == id)
+                {
+                    return marker;
+                }
+            }
+
             return null;
         }
 
@@ -207,7 +237,13 @@ namespace Bun3.Unity.UI.Tests
                 var rect = (RectTransform)cells[i].transform;
                 Assert.That(rect.rect.height, Is.EqualTo(HeightOf(cells[i].Id)).Within(0.01f));
                 Assert.That(rect.rect.width, Is.EqualTo(400 - 16).Within(0.01f));
-                if (i > 0) Assert.That(FromTop(cells[i]), Is.EqualTo(FromTop(cells[i - 1]) + HeightOf(cells[i - 1].Id) + 4).Within(0.01f));
+                if (i > 0)
+                {
+                    Assert.That(
+                        FromTop(cells[i]),
+                        Is.EqualTo(FromTop(cells[i - 1]) + HeightOf(cells[i - 1].Id) + 4).Within(0.01f)
+                    );
+                }
             }
         }
 
@@ -229,6 +265,7 @@ namespace Bun3.Unity.UI.Tests
                 Assert.That(after, Is.Not.Null);
                 Assert.That(FromTop(after!), Is.EqualTo(before).Within(0.5f));
             }
+
             Assert.That(source.Created, Is.LessThanOrEqualTo(Mathf.CeilToInt(ViewportHeight / 20) + 3));
         }
 
@@ -250,7 +287,10 @@ namespace Bun3.Unity.UI.Tests
                 var after = Find(id);
                 Assert.That(after, Is.Not.Null);
                 Assert.That(FromTop(after!), Is.EqualTo(before).Within(0.5f));
-                if (step == 0) Assert.That(MaxScroll - ScrollTop, Is.EqualTo(30).Within(0.5f));
+                if (step == 0)
+                {
+                    Assert.That(MaxScroll - ScrollTop, Is.EqualTo(30).Within(0.5f));
+                }
             }
         }
 
@@ -321,7 +361,10 @@ namespace Bun3.Unity.UI.Tests
             Assert.That(estimating.Bound, Is.LessThanOrEqualTo(Visible().Count + 1));
             float expected = 12 + 4 * 999;
             foreach (var item in estimating.Items)
+            {
                 expected += estimating.BoundIds.Contains(item.Id) ? item.Height : item.Height + 15;
+            }
+
             Assert.That(content.rect.height, Is.EqualTo(expected).Within(0.5f));
         }
 
@@ -358,7 +401,11 @@ namespace Bun3.Unity.UI.Tests
             list.SetSource(bad);
             yield return null;
             float expected = 12 + 4 * 29;
-            foreach (var item in bad.Items) expected += bad.BoundIds.Contains(item.Id) ? item.Height : 80;
+            foreach (var item in bad.Items)
+            {
+                expected += bad.BoundIds.Contains(item.Id) ? item.Height : 80;
+            }
+
             Assert.That(content.rect.height, Is.EqualTo(expected).Within(0.5f));
         }
 
@@ -384,7 +431,9 @@ namespace Bun3.Unity.UI.Tests
             list.SetSource(replacement);
             yield return null;
             foreach (var marker in content.GetComponentsInChildren<VirtualListTestMarker>(true))
+            {
                 Assert.That(marker.Id, Is.GreaterThanOrEqualTo(100000));
+            }
         }
 
         [UnityTest]
@@ -396,7 +445,10 @@ namespace Bun3.Unity.UI.Tests
             source.Items.RemoveRange(0, 15);
             list.Refresh();
             yield return null;
-            foreach (var cell in Visible()) Assert.That(cell.Id, Is.EqualTo(source.Items[cell.Index].Id));
+            foreach (var cell in Visible())
+            {
+                Assert.That(cell.Id, Is.EqualTo(source.Items[cell.Index].Id));
+            }
         }
 
         [UnityTest]
@@ -467,7 +519,11 @@ namespace Bun3.Unity.UI.Tests
             Assert.That(list.IsAtEnd, Is.True);
             var cells = Visible();
             Assert.That(cells.Count, Is.GreaterThan(0));
-            foreach (var cell in cells) Assert.That(cell.Id, Is.EqualTo(source.Items[cell.Index].Id));
+            foreach (var cell in cells)
+            {
+                Assert.That(cell.Id, Is.EqualTo(source.Items[cell.Index].Id));
+            }
+
             Assert.That(cells[cells.Count - 1].Index, Is.EqualTo(source.Count - 1));
         }
 

@@ -16,7 +16,10 @@ public sealed class EffectDurationScaleTests
     {
         var kit = EffectTestKit.Create();
         var def = EffectTestKit.MinimalDuration("slow", ticks: 10);
-        def.DurationScale = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(2, 0)) };
+        def.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Constant(BigNum.FromParts(2, 0))
+        };
         kit.AddEffect(def);
         var pipeline = kit.BuildPipeline();
 
@@ -45,7 +48,11 @@ public sealed class EffectDurationScaleTests
 
         pipeline.EnqueueApply(kit.EffectId("slow"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
-        for (var i = 0; i < 4; i++) pipeline.Tick();
+        for (var i = 0; i < 4; i++)
+        {
+            pipeline.Tick();
+        }
+
         pipeline.EnqueueApply(kit.EffectId("slow"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
 
@@ -64,7 +71,12 @@ public sealed class EffectDurationScaleTests
         var kit = EffectTestKit.Create();
         var def = EffectTestKit.MinimalDuration("scaling_cc", ticks: 0);
         def.MaxLevel = 3;
-        def.DurationPerLevel = new List<BigNum> { 10, 20, 30 };
+        def.DurationPerLevel = new List<BigNum>
+        {
+            10,
+            20,
+            30
+        };
         kit.AddEffect(def);
 
         var pipeline = kit.BuildPipeline();
@@ -79,7 +91,11 @@ public sealed class EffectDurationScaleTests
     {
         var def = EffectTestKit.MinimalDuration("bad", ticks: 0);
         def.MaxLevel = 3;
-        def.DurationPerLevel = new List<BigNum> { 10, 20 };
+        def.DurationPerLevel = new List<BigNum>
+        {
+            10,
+            20
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -89,7 +105,10 @@ public sealed class EffectDurationScaleTests
     public void DurationPerLevel_without_max_level_fails_build()
     {
         var def = EffectTestKit.MinimalDuration("bad", ticks: 0);
-        def.DurationPerLevel = new List<BigNum> { 10 };
+        def.DurationPerLevel = new List<BigNum>
+        {
+            10
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -100,7 +119,10 @@ public sealed class EffectDurationScaleTests
     {
         var def = EffectTestKit.MinimalDuration("bad", ticks: 10);
         def.MaxLevel = 1;
-        def.DurationPerLevel = new List<BigNum> { 10 };
+        def.DurationPerLevel = new List<BigNum>
+        {
+            10
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -111,7 +133,10 @@ public sealed class EffectDurationScaleTests
     {
         var def = EffectTestKit.MinimalInfinite("bad");
         def.MaxLevel = 1;
-        def.DurationPerLevel = new List<BigNum> { 10 };
+        def.DurationPerLevel = new List<BigNum>
+        {
+            10
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -124,7 +149,10 @@ public sealed class EffectDurationScaleTests
     {
         var kit = EffectTestKit.Create();
         var def = EffectTestKit.MinimalDuration("scaled", ticks: 10);
-        def.DurationScale = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(2, 0)) };   // ×2
+        def.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Constant(BigNum.FromParts(2, 0))
+        }; // ×2
         kit.AddEffect(def);
 
         var pipeline = kit.BuildPipeline();
@@ -139,7 +167,10 @@ public sealed class EffectDurationScaleTests
     {
         var kit = EffectTestKit.Create();
         var def = EffectTestKit.MinimalDuration("tiny", ticks: 10);
-        def.DurationScale = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(5, -2)) };   // ×0.05 -> 0.5 -> floor 0
+        def.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Constant(BigNum.FromParts(5, -2))
+        }; // ×0.05 -> 0.5 -> floor 0
         kit.AddEffect(def);
 
         var pipeline = kit.BuildPipeline();
@@ -154,7 +185,10 @@ public sealed class EffectDurationScaleTests
     public void DurationScale_on_instant_fails_build()
     {
         var def = EffectTestKit.MinimalInstant("bad");
-        def.DurationScale = new MagnitudeDef { Base = Operand.Constant(1) };
+        def.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Constant(1)
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -165,8 +199,14 @@ public sealed class EffectDurationScaleTests
     {
         var kit = EffectTestKit.Create();
         var def = EffectTestKit.MinimalDuration("dot", ticks: 10);
-        def.DurationScale = new MagnitudeDef { Base = Operand.Constant(BigNum.FromParts(2, 0)) };   // ×2 -> 20
-        def.Stack = new StackPolicyDef { OnReapply = StackReapply.ExtendCapped };
+        def.DurationScale = new MagnitudeDef
+        {
+            Base = Operand.Constant(BigNum.FromParts(2, 0))
+        }; // ×2 -> 20
+        def.Stack = new StackPolicyDef
+        {
+            OnReapply = StackReapply.ExtendCapped
+        };
         kit.AddEffect(def);
 
         var pipeline = kit.BuildPipeline();
@@ -174,7 +214,11 @@ public sealed class EffectDurationScaleTests
         pipeline.Tick();
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(20));
 
-        for (var i = 0; i < 5; i++) pipeline.Tick();   // 15 remaining
+        for (var i = 0; i < 5; i++)
+        {
+            pipeline.Tick(); // 15 remaining
+        }
+
         pipeline.EnqueueApply(kit.EffectId("dot"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
 
@@ -184,19 +228,28 @@ public sealed class EffectDurationScaleTests
 
     // ---- G6: diminishing returns (DR) ----
 
-    private static EffectDef DrCcDef(string name) => new EffectDef
-    {
-        Name = name,
-        DurationType = EffectDurationType.Duration,
-        DurationTicks = 10,
-        DrCategory = "effect.frost",
-        DrWindowTicks = 100,
-        DrStageMultipliers = new List<BigNum> { BigNum.FromParts(5, -1), BigNum.Zero },   // [0.5, 0]
-    };
+    private static EffectDef DrCcDef(string name) =>
+        new EffectDef
+        {
+            Name = name,
+            DurationType = EffectDurationType.Duration,
+            DurationTicks = 10,
+            DrCategory = "effect.frost",
+            DrWindowTicks = 100,
+            DrStageMultipliers = new List<BigNum>
+            {
+                BigNum.FromParts(5, -1),
+                BigNum.Zero
+            }, // [0.5, 0]
+        };
 
     private static void RunUntilExpired(EffectPipeline pipeline, EffectTarget target)
     {
-        for (var i = 0; i < 50 && target.ActiveEffectCount > 0; i++) pipeline.Tick();
+        for (var i = 0; i < 50 && target.ActiveEffectCount > 0; i++)
+        {
+            pipeline.Tick();
+        }
+
         Assert.That(target.ActiveEffectCount, Is.Zero, "test precondition: effect did not expire.");
     }
 
@@ -225,7 +278,11 @@ public sealed class EffectDurationScaleTests
         Assert.That(kit.Defender.ActiveEffectCount, Is.Zero);
 
         // 4th application after the window (100 ticks): count resets -> multiplier 1 -> duration 10 again.
-        for (var i = 0; i < 101; i++) pipeline.Tick();
+        for (var i = 0; i < 101; i++)
+        {
+            pipeline.Tick();
+        }
+
         pipeline.EnqueueApply(kit.EffectId("cc"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(10));
@@ -247,7 +304,11 @@ public sealed class EffectDurationScaleTests
         Assert.That(kit.Defender.GetActiveEffect(0).RemainingTicks, Is.EqualTo(10));
         RunUntilExpired(pipeline, kit.Defender);
 
-        while (pipeline.CurrentTick < t0 + 100) pipeline.Tick();
+        while (pipeline.CurrentTick < t0 + 100)
+        {
+            pipeline.Tick();
+        }
+
         Assert.That(pipeline.CurrentTick, Is.EqualTo(t0 + 100));
 
         pipeline.EnqueueApply(kit.EffectId("cc"), kit.Attacker.Id, kit.Defender.Id);
@@ -302,7 +363,7 @@ public sealed class EffectDurationScaleTests
         var pipeline = kit.BuildPipeline();
 
         pipeline.EnqueueApply(kit.EffectId("cc"), kit.Attacker.Id, kit.Defender.Id);
-        pipeline.Tick();   // 1st application: records count 1.
+        pipeline.Tick(); // 1st application: records count 1.
         RunUntilExpired(pipeline, kit.Defender);
 
         var snapshot = kit.Defender.CreateSnapshot();
@@ -346,7 +407,10 @@ public sealed class EffectDurationScaleTests
     public void DrCategory_rejects_negative_stage_multiplier()
     {
         var def = DrCcDef("bad");
-        def.DrStageMultipliers = new List<BigNum> { BigNum.FromParts(-1, 0) };
+        def.DrStageMultipliers = new List<BigNum>
+        {
+            BigNum.FromParts(-1, 0)
+        };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
         Assert.Throws<InvalidOperationException>(() => EffectTestKit.BuildCatalog(builder));
@@ -361,7 +425,10 @@ public sealed class EffectDurationScaleTests
             DurationType = EffectDurationType.Infinite,
             DrCategory = "effect.frost",
             DrWindowTicks = 100,
-            DrStageMultipliers = new List<BigNum> { BigNum.FromParts(5, -1) },
+            DrStageMultipliers = new List<BigNum>
+            {
+                BigNum.FromParts(5, -1)
+            },
         };
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
@@ -375,13 +442,24 @@ public sealed class EffectDurationScaleTests
     {
         var def = EffectTestKit.MinimalDuration("stacked_curve", ticks: 10);
         def.MaxLevel = 3;
-        def.Stack = new StackPolicyDef { MaxStack = 3, OnReapply = StackReapply.AddStack, LevelFromStack = true };
-        def.Modifiers.Add(new ModifierDef
+        def.Stack = new StackPolicyDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x*10" },
-            // ScaleWithStack stays default true — the warning trigger condition.
-        });
+            MaxStack = 3,
+            OnReapply = StackReapply.AddStack,
+            LevelFromStack = true,
+        };
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Formula = "x*10"
+                },
+                // ScaleWithStack stays default true — the warning trigger condition.
+            }
+        );
 
         var builder = new EffectCatalogBuilder();
         builder.Add(def);
@@ -390,7 +468,10 @@ public sealed class EffectDurationScaleTests
         var sawWarning = false;
         for (var i = 0; i < catalog.BuildWarnings.Count; i++)
         {
-            if (catalog.BuildWarnings[i].Contains("stacked_curve")) sawWarning = true;
+            if (catalog.BuildWarnings[i].Contains("stacked_curve"))
+            {
+                sawWarning = true;
+            }
         }
 
         Assert.That(sawWarning, Is.True);
@@ -401,13 +482,24 @@ public sealed class EffectDurationScaleTests
     {
         var def = EffectTestKit.MinimalDuration("stacked_curve_clean", ticks: 10);
         def.MaxLevel = 3;
-        def.Stack = new StackPolicyDef { MaxStack = 3, OnReapply = StackReapply.AddStack, LevelFromStack = true };
-        def.Modifiers.Add(new ModifierDef
+        def.Stack = new StackPolicyDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x*10" },
-            ScaleWithStack = false,
-        });
+            MaxStack = 3,
+            OnReapply = StackReapply.AddStack,
+            LevelFromStack = true,
+        };
+        def.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Attack,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Formula = "x*10"
+                },
+                ScaleWithStack = false,
+            }
+        );
 
         var builder = new EffectCatalogBuilder();
         builder.Add(def);

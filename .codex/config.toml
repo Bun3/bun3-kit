@@ -1,0 +1,5 @@
+[plugins."writing-gitmoji-commits@bun3-skills"]
+enabled = true
+
+[plugins."cleaning-repository-artifacts@bun3-skills"]
+enabled = true

@@ -14,11 +14,16 @@ namespace Bun3.Gameplay.Editor.Tags
         internal GameplayTagWorkspaceSnapshot(
             TagCatalog catalog,
             TagCatalogProvenance provenance,
-            IReadOnlyList<TagSourceDocument> sources)
+            IReadOnlyList<TagSourceDocument> sources
+        )
         {
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             Provenance = provenance ?? throw new ArgumentNullException(nameof(provenance));
-            if (sources is null) throw new ArgumentNullException(nameof(sources));
+            if (sources is null)
+            {
+                throw new ArgumentNullException(nameof(sources));
+            }
+
             var copy = new TagSourceDocument[sources.Count];
             for (var index = 0; index < copy.Length; index++)
             {
@@ -29,10 +34,16 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         /// <summary>Immutable runtime catalog merging all sources.</summary>
-        public TagCatalog Catalog { get; }
+        public TagCatalog Catalog
+        {
+            get;
+        }
 
         /// <summary>Index providing per-source authoring info for merged tags.</summary>
-        public TagCatalogProvenance Provenance { get; }
+        public TagCatalogProvenance Provenance
+        {
+            get;
+        }
 
         /// <summary>Game and read-only source documents the preview was built from.</summary>
         public IReadOnlyList<TagSourceDocument> Sources => _sources;

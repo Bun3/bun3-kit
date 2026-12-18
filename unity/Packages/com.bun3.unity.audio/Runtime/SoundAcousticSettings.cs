@@ -6,10 +6,16 @@ namespace Bun3.Unity.Audio
     public interface IResolvedSoundAcousticSettings
     {
         /// <summary>Whether the settings owner is currently available for playback.</summary>
-        bool IsAvailable { get; }
+        bool IsAvailable
+        {
+            get;
+        }
 
         /// <summary>Gets the currently resolved acoustic settings.</summary>
-        SoundAcousticSettings Acoustics { get; }
+        SoundAcousticSettings Acoustics
+        {
+            get;
+        }
     }
 
     /// <summary>Distance attenuation and stereo-width settings shared by sound and voice playback.</summary>
@@ -41,16 +47,17 @@ namespace Bun3.Unity.Audio
         public float FullSpatialDistance;
 
         /// <summary>Gets the legacy SFX acoustic defaults.</summary>
-        public static SoundAcousticSettings Default => new()
-        {
-            DistanceAttenuation = true,
-            AttenuationProfile = null,
-            MinDistance = 1f,
-            MaxDistance = 30f,
-            InheritSpatialBlend = true,
-            SpatialBlendProfile = null,
-            MonoDistance = 1f,
-            FullSpatialDistance = 3f,
-        };
+        public static SoundAcousticSettings Default =>
+            new()
+            {
+                DistanceAttenuation = true,
+                AttenuationProfile = null,
+                MinDistance = 1f,
+                MaxDistance = 30f,
+                InheritSpatialBlend = true,
+                SpatialBlendProfile = null,
+                MonoDistance = 1f,
+                FullSpatialDistance = 3f,
+            };
     }
 }

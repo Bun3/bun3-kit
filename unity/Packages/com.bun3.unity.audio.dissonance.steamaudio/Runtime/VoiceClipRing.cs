@@ -15,7 +15,12 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         public readonly bool Silence;
 
         /// <summary>Creates a range.</summary>
-        public RingWrite(int start, int count, bool silence) { Start = start; Count = count; Silence = silence; }
+        public RingWrite(int start, int count, bool silence)
+        {
+            Start = start;
+            Count = count;
+            Silence = silence;
+        }
     }
 
     /// <summary>
@@ -27,7 +32,10 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
     /// </summary>
     public sealed class VoiceClipRing
     {
-        private long _played, _written, _silenced, _origin;
+        private long _played,
+            _written,
+            _silenced,
+            _origin;
         private long _late;
         private int _lastPlay;
         private bool _started;
@@ -36,34 +44,66 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         /// <exception cref="ArgumentOutOfRangeException">A rate below 100 Hz, a nonpositive lead, or a length not above the lead.</exception>
         public VoiceClipRing(int sampleRate, float leadSeconds = .06f, float lengthSeconds = 4f)
         {
-            if (sampleRate < 100) throw new ArgumentOutOfRangeException(nameof(sampleRate));
-            if (!(leadSeconds > 0)) throw new ArgumentOutOfRangeException(nameof(leadSeconds));
+            if (sampleRate < 100)
+            {
+                throw new ArgumentOutOfRangeException(nameof(sampleRate));
+            }
+
+            if (!(leadSeconds > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(leadSeconds));
+            }
+
             BlockFrames = sampleRate / 100;
             LeadFrames = Blocks(leadSeconds * sampleRate) * BlockFrames;
             LengthFrames = Blocks(lengthSeconds * sampleRate) * BlockFrames;
-            if (LengthFrames < LeadFrames + 2 * BlockFrames) throw new ArgumentOutOfRangeException(nameof(lengthSeconds));
+            if (LengthFrames < LeadFrames + 2 * BlockFrames)
+            {
+                throw new ArgumentOutOfRangeException(nameof(lengthSeconds));
+            }
         }
 
         /// <summary>Frames per block (10 ms).</summary>
-        public int BlockFrames { get; }
+        public int BlockFrames
+        {
+            get;
+        }
 
         /// <summary>Speech written ahead of the play position, in frames.</summary>
-        public int LeadFrames { get; }
+        public int LeadFrames
+        {
+            get;
+        }
 
         /// <summary>Ring clip length in frames.</summary>
-        public int LengthFrames { get; }
+        public int LengthFrames
+        {
+            get;
+        }
 
         /// <summary>Frames played between the last two plans.</summary>
-        public int AdvancedFrames { get; private set; }
+        public int AdvancedFrames
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Times the play position overtook the written speech.</summary>
-        public int Underruns { get; private set; }
+        public int Underruns
+        {
+            get;
+            private set;
+        }
 
         /// <summary>
         /// Speech frames to consume and discard before this plan's writes: the late start and any stall the play position
         /// passed over. Set by each <see cref="Plan"/>; a whole number of blocks.
         /// </summary>
-        public int SkipFrames { get; private set; }
+        public int SkipFrames
+        {
+            get;
+            private set;
+        }
 
         /// <summary>
         /// Speech frames the play position has passed, including skipped ones. Can step back by under one block at an
@@ -78,9 +118,21 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         /// <exception cref="InvalidOperationException">The ring has already started.</exception>
         public void Start(int playFrame, int lateFrames)
         {
-            if (playFrame < 0 || playFrame >= LengthFrames) throw new ArgumentOutOfRangeException(nameof(playFrame));
-            if (lateFrames < 0) throw new ArgumentOutOfRangeException(nameof(lateFrames));
-            if (_started) throw new InvalidOperationException("The ring has already started.");
+            if (playFrame < 0 || playFrame >= LengthFrames)
+            {
+                throw new ArgumentOutOfRangeException(nameof(playFrame));
+            }
+
+            if (lateFrames < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(lateFrames));
+            }
+
+            if (_started)
+            {
+                throw new InvalidOperationException("The ring has already started.");
+            }
+
             _started = true;
             _lastPlay = playFrame;
             _played = _written = _silenced = playFrame;
@@ -95,8 +147,16 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
         /// </summary>
         public int Plan(int playFrame, Span<RingWrite> writes)
         {
-            if (playFrame < 0 || playFrame >= LengthFrames) throw new ArgumentOutOfRangeException(nameof(playFrame));
-            if (!_started) Start(playFrame, 0);
+            if (playFrame < 0 || playFrame >= LengthFrames)
+            {
+                throw new ArgumentOutOfRangeException(nameof(playFrame));
+            }
+
+            if (!_started)
+            {
+                Start(playFrame, 0);
+            }
+
             SkipFrames = (int)_late;
             _late = 0;
             AdvancedFrames = (playFrame - _lastPlay + LengthFrames) % LengthFrames;
@@ -109,13 +169,22 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
                 SkipFrames += (int)(resync - _written);
                 _written = resync;
             }
+
             int count = 0;
             long target = CeilBlock(_played + LeadFrames);
-            if (target > _written) count = Emit(writes, count, _written, target, false);
+            if (target > _written)
+            {
+                count = Emit(writes, count, _written, target, false);
+            }
+
             _written = Math.Max(_written, target);
             long silenceStart = Math.Max(_silenced, _written);
             long silenceEnd = FloorBlock(_played + LengthFrames - BlockFrames);
-            if (silenceEnd > silenceStart) count = Emit(writes, count, silenceStart, silenceEnd, true);
+            if (silenceEnd > silenceStart)
+            {
+                count = Emit(writes, count, silenceStart, silenceEnd, true);
+            }
+
             _silenced = Math.Max(_silenced, silenceEnd);
             return count;
         }
@@ -137,12 +206,18 @@ namespace Bun3.Unity.Audio.Dissonance.SteamAudio
             int total = (int)(to - from);
             int first = Math.Min(total, LengthFrames - start);
             writes[count++] = new RingWrite(start, first, silence);
-            if (total > first) writes[count++] = new RingWrite(0, total - first, silence);
+            if (total > first)
+            {
+                writes[count++] = new RingWrite(0, total - first, silence);
+            }
+
             return count;
         }
 
         private int Blocks(float frames) => (int)Math.Ceiling(frames / BlockFrames);
+
         private long CeilBlock(long frame) => (frame + BlockFrames - 1) / BlockFrames * BlockFrames;
+
         private long FloorBlock(long frame) => frame / BlockFrames * BlockFrames;
     }
 }

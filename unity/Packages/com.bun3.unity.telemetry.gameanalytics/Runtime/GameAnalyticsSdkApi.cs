@@ -14,16 +14,24 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
     /// </summary>
     public sealed class GameAnalyticsSdkApi : IGameAnalyticsApi
     {
-        string environment;
+        string _environment;
 
-        static GASettings Settings => GA.SettingsGA ?? throw new InvalidOperationException("GameAnalytics settings asset missing at Resources/GameAnalytics/Settings");
+        static GASettings Settings =>
+            GA.SettingsGA
+            ?? throw new InvalidOperationException(
+                "GameAnalytics settings asset missing at Resources/GameAnalytics/Settings"
+            );
 
         // The SDK picks keys and build by the running platform's entry in the settings lists.
         static int PlatformIndex()
         {
             var settings = Settings;
             var index = settings.Platforms.IndexOf(Application.platform);
-            if (index >= 0) return index;
+            if (index >= 0)
+            {
+                return index;
+            }
+
             settings.AddPlatform(Application.platform);
             return settings.Platforms.Count - 1;
         }
@@ -34,7 +42,11 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
         /// <inheritdoc />
         public void SetBuild(string build)
         {
-            if (string.IsNullOrEmpty(build)) return;
+            if (string.IsNullOrEmpty(build))
+            {
+                return;
+            }
+
             var settings = Settings;
             var index = PlatformIndex();
             settings.EnsureBuildNumberAutoDetectList();
@@ -45,17 +57,26 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
         /// <inheritdoc />
         public void SetEnvironment(string value)
         {
-            if (string.IsNullOrEmpty(value)) return;
-            environment = value;
+            if (string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            _environment = value;
             var allowed = Settings.CustomDimensions01;
-            if (!allowed.Contains(value)) allowed.Add(value);
+            if (!allowed.Contains(value))
+            {
+                allowed.Add(value);
+            }
+
             // Set before Initialize so the session start can carry it; Initialize sets it again (see there).
             GA_Setup.SetAvailableCustomDimensions01(allowed);
             GA.SetCustomDimension01(value);
         }
 
         /// <inheritdoc />
-        public void SetKeys(string gameKey, string secretKey) => GASettings.UpdateKeys(PlatformIndex(), gameKey, secretKey);
+        public void SetKeys(string gameKey, string secretKey) =>
+            GASettings.UpdateKeys(PlatformIndex(), gameKey, secretKey);
 
         /// <inheritdoc />
         public void DisableErrorReporting()
@@ -77,10 +98,17 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
         public void Initialize()
         {
             // The component ends the session on quit and must exist once; its Awake keeps it across scenes.
-            if (UnityEngine.Object.FindAnyObjectByType<GA>() == null) new GameObject("GameAnalytics").AddComponent<GA>();
+            if (UnityEngine.Object.FindAnyObjectByType<GA>() == null)
+            {
+                new GameObject("GameAnalytics").AddComponent<GA>();
+            }
+
             GA.Initialize();
             // Initialize re-applies the allowed dimension values from the settings object; set the value after it too.
-            if (environment != null) GA.SetCustomDimension01(environment);
+            if (_environment != null)
+            {
+                GA.SetCustomDimension01(_environment);
+            }
         }
 
         /// <inheritdoc />
@@ -89,8 +117,14 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
         /// <inheritdoc />
         public void Design(string id, float? value)
         {
-            if (value is float v) GA.NewDesignEvent(id, v);
-            else GA.NewDesignEvent(id);
+            if (value is float v)
+            {
+                GA.NewDesignEvent(id, v);
+            }
+            else
+            {
+                GA.NewDesignEvent(id);
+            }
         }
 
         /// <inheritdoc />
@@ -103,9 +137,18 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
                 GameAnalyticsEventKind.ProgressionFail => GAProgressionStatus.Fail,
                 _ => throw new ArgumentOutOfRangeException(nameof(status)),
             };
-            if (p2 == null) GA.NewProgressionEvent(s, p1);
-            else if (p3 == null) GA.NewProgressionEvent(s, p1, p2);
-            else GA.NewProgressionEvent(s, p1, p2, p3);
+            if (p2 == null)
+            {
+                GA.NewProgressionEvent(s, p1);
+            }
+            else if (p3 == null)
+            {
+                GA.NewProgressionEvent(s, p1, p2);
+            }
+            else
+            {
+                GA.NewProgressionEvent(s, p1, p2, p3);
+            }
         }
     }
 }

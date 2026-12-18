@@ -16,17 +16,29 @@ namespace Bun3.Gameplay.Abilities
             Magnitude = magnitude;
         }
 
-        internal ushort AttributeId { get; }
+        internal ushort AttributeId
+        {
+            get;
+        }
 
-        internal CompiledMagnitude Magnitude { get; }
+        internal CompiledMagnitude Magnitude
+        {
+            get;
+        }
     }
 
     /// <summary>One compiled effect application of an ability.</summary>
     internal sealed class CompiledAbilityEffect
     {
         internal CompiledAbilityEffect(
-            int effectId, AbilityEffectOrigin origin, ITargetSelector? selector, GameplayTag selectorTag,
-            BigNum[] selectorParams, ChainLevelRule levelRule, int fixedLevel)
+            int effectId,
+            AbilityEffectOrigin origin,
+            ITargetSelector? selector,
+            GameplayTag selectorTag,
+            BigNum[] selectorParams,
+            ChainLevelRule levelRule,
+            int fixedLevel
+        )
         {
             EffectId = effectId;
             Origin = origin;
@@ -37,31 +49,62 @@ namespace Bun3.Gameplay.Abilities
             FixedLevel = fixedLevel;
         }
 
-        internal int EffectId { get; }
+        internal int EffectId
+        {
+            get;
+        }
 
-        internal AbilityEffectOrigin Origin { get; }
+        internal AbilityEffectOrigin Origin
+        {
+            get;
+        }
 
-        internal ITargetSelector? Selector { get; }
+        internal ITargetSelector? Selector
+        {
+            get;
+        }
 
         /// <summary>Tag <see cref="Selector"/> was resolved from; <see cref="GameplayTag.None"/> when
         /// Selector is null. Kept so a compiled catalog can be persisted and the seam re-resolved on load.</summary>
-        internal GameplayTag SelectorTag { get; }
+        internal GameplayTag SelectorTag
+        {
+            get;
+        }
 
-        internal BigNum[] SelectorParams { get; }
+        internal BigNum[] SelectorParams
+        {
+            get;
+        }
 
-        internal ChainLevelRule LevelRule { get; }
+        internal ChainLevelRule LevelRule
+        {
+            get;
+        }
 
-        internal int FixedLevel { get; }
+        internal int FixedLevel
+        {
+            get;
+        }
     }
 
     /// <summary>One compiled ability.</summary>
     internal sealed class CompiledAbility
     {
         internal CompiledAbility(
-            string name, int maxLevel, GameplayTag[] assetTags, GameplayTag[] requiredTags,
-            GameplayTag[] blockedTags, CompiledCondition[] activationConditions, AbilityTargetMode targetMode,
-            GameplayTag[] targetRequiredTags, GameplayTag[] targetBlockedTags, CompiledCondition[] targetConditions,
-            CompiledCost[] costs, int cooldownEffectId, CompiledAbilityEffect[] effects)
+            string name,
+            int maxLevel,
+            GameplayTag[] assetTags,
+            GameplayTag[] requiredTags,
+            GameplayTag[] blockedTags,
+            CompiledCondition[] activationConditions,
+            AbilityTargetMode targetMode,
+            GameplayTag[] targetRequiredTags,
+            GameplayTag[] targetBlockedTags,
+            CompiledCondition[] targetConditions,
+            CompiledCost[] costs,
+            int cooldownEffectId,
+            CompiledAbilityEffect[] effects
+        )
         {
             Name = name;
             MaxLevel = maxLevel;
@@ -78,32 +121,71 @@ namespace Bun3.Gameplay.Abilities
             Effects = effects;
         }
 
-        internal string Name { get; }
+        internal string Name
+        {
+            get;
+        }
 
-        internal int MaxLevel { get; }
+        internal int MaxLevel
+        {
+            get;
+        }
 
-        internal GameplayTag[] AssetTags { get; }
+        internal GameplayTag[] AssetTags
+        {
+            get;
+        }
 
-        internal GameplayTag[] RequiredTags { get; }
+        internal GameplayTag[] RequiredTags
+        {
+            get;
+        }
 
-        internal GameplayTag[] BlockedTags { get; }
+        internal GameplayTag[] BlockedTags
+        {
+            get;
+        }
 
-        internal CompiledCondition[] ActivationConditions { get; }
+        internal CompiledCondition[] ActivationConditions
+        {
+            get;
+        }
 
-        internal AbilityTargetMode TargetMode { get; }
+        internal AbilityTargetMode TargetMode
+        {
+            get;
+        }
 
-        internal GameplayTag[] TargetRequiredTags { get; }
+        internal GameplayTag[] TargetRequiredTags
+        {
+            get;
+        }
 
-        internal GameplayTag[] TargetBlockedTags { get; }
+        internal GameplayTag[] TargetBlockedTags
+        {
+            get;
+        }
 
-        internal CompiledCondition[] TargetConditions { get; }
+        internal CompiledCondition[] TargetConditions
+        {
+            get;
+        }
 
-        internal CompiledCost[] Costs { get; }
+        internal CompiledCost[] Costs
+        {
+            get;
+        }
 
         /// <summary>Compiled cooldown effect id, or -1 when the ability has no cooldown.</summary>
-        internal int CooldownEffectId { get; }
+        internal int CooldownEffectId
+        {
+            get;
+        }
 
-        internal CompiledAbilityEffect[] Effects { get; }
+        internal CompiledAbilityEffect[] Effects
+        {
+            get;
+        }
     }
 
     /// <summary>Immutable compiled ability catalog produced by <see cref="AbilityCatalogBuilder"/>.</summary>
@@ -127,7 +209,11 @@ namespace Bun3.Gameplay.Abilities
         /// <exception cref="KeyNotFoundException">Thrown when the name is not in the catalog.</exception>
         public int GetRequiredId(string name)
         {
-            if (_nameToId.TryGetValue(name, out var id)) return id;
+            if (_nameToId.TryGetValue(name, out var id))
+            {
+                return id;
+            }
+
             throw new KeyNotFoundException($"Ability '{name}' is not in the catalog.");
         }
 

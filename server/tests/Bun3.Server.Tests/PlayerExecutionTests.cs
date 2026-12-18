@@ -20,14 +20,26 @@ public class PlayerExecutionTests
         var resume = Barrier();
         var attachedCalls = 0;
         ExecutionPlayer? loaded = null;
-        if (closeBeforeBinding) h.BeforeLoad = async () => { entered.SetResult(true); await resume.Task; };
+        if (closeBeforeBinding)
+        {
+            h.BeforeLoad = async () =>
+            {
+                entered.SetResult(true);
+                await resume.Task;
+            };
+        }
+
         h.ConfigurePlayer = p =>
         {
             loaded = p;
             p.Attached = async () =>
             {
                 attachedCalls++;
-                if (!closeBeforeBinding) { entered.SetResult(true); await resume.Task; }
+                if (!closeBeforeBinding)
+                {
+                    entered.SetResult(true);
+                    await resume.Task;
+                }
             };
         };
         await h.StartAsync();
@@ -38,10 +50,24 @@ public class PlayerExecutionTests
         try
         {
             connection.Close();
-            if (closeBeforeBinding) await session.Closed.Task.WaitAsync(Timeout);
-            else Assert.That(session.Closed.Task.IsCompleted, Is.False, "detach waits for the attached hook's ownership");
+            if (closeBeforeBinding)
+            {
+                await session.Closed.Task.WaitAsync(Timeout);
+            }
+            else
+            {
+                Assert.That(
+                    session.Closed.Task.IsCompleted,
+                    Is.False,
+                    "detach waits for the attached hook's ownership"
+                );
+            }
         }
-        finally { resume.TrySetResult(true); }
+        finally
+        {
+            resume.TrySetResult(true);
+        }
+
         if (closeBeforeBinding)
         {
             Assert.ThrowsAsync<InvalidOperationException>(async () => await login.WaitAsync(Timeout));
@@ -57,6 +83,7 @@ public class PlayerExecutionTests
             Assert.That(h.Registry.TryGet("guest:a"), Is.SameAs(loaded));
             Assert.That(loaded!.IsConnected, Is.False);
         }
+
         Assert.That(session.IsAuthenticated, Is.False);
         Assert.That(loaded!.CurrentSession, Is.Null);
         loaded.Attached = null;
@@ -66,6 +93,7 @@ public class PlayerExecutionTests
         Assert.That(reply.Status, Is.Zero);
         Assert.That(reply.Login.IsReconnect, Is.EqualTo(!closeBeforeBinding));
     }
+
     [Test]
     public async Task Closed_duplicate_login_preserves_the_existing_binding()
     {
@@ -86,7 +114,11 @@ public class PlayerExecutionTests
             newConnection.Close();
             await newSession.Closed.Task.WaitAsync(Timeout);
         }
-        finally { ownership.Dispose(); }
+        finally
+        {
+            ownership.Dispose();
+        }
+
         Assert.ThrowsAsync<InvalidOperationException>(async () => await login.WaitAsync(Timeout));
         Assert.That(oldConnection.IsOpen, Is.True);
         Assert.That(oldSession.Player, Is.SameAs(player));
@@ -103,13 +135,18 @@ public class PlayerExecutionTests
         var release = Barrier();
         var retiring = Barrier();
         var finishRetirement = Barrier();
-        h.ConfigurePlayer = p => p.Retiring = async () =>
+        h.ConfigurePlayer = p =>
+            p.Retiring = async () =>
+            {
+                p.Gold = 777;
+                retiring.SetResult(true);
+                await finishRetirement.Task;
+            };
+        h.AfterLogin = async _ =>
         {
-            p.Gold = 777;
-            retiring.SetResult(true);
-            await finishRetirement.Task;
+            entered.SetResult(true);
+            await release.Task;
         };
-        h.AfterLogin = async _ => { entered.SetResult(true); await release.Task; };
         await h.StartAsync();
         var login = LoginAsync(h.Transport.Connect(1));
         await entered.Task.WaitAsync(Timeout);
@@ -121,12 +158,20 @@ public class PlayerExecutionTests
                 Assert.That(retire.IsCompleted, Is.False, "login handler owns the player until its reply exists");
                 Assert.That(h.Registry.TryGet("guest:a")!.RetirementCalls, Is.Zero);
             }
-            finally { release.TrySetResult(true); }
+            finally
+            {
+                release.TrySetResult(true);
+            }
+
             var response = await login.WaitAsync(Timeout);
             Assert.That(response.Login.Gold, Is.EqualTo(100));
             await retiring.Task.WaitAsync(Timeout);
         }
-        finally { finishRetirement.TrySetResult(true); }
+        finally
+        {
+            finishRetirement.TrySetResult(true);
+        }
+
         await retire.WaitAsync(Timeout);
     }
 
@@ -140,12 +185,31 @@ public class PlayerExecutionTests
         var oldSession = h.Server.Sessions.Single();
         var entered = Barrier();
         var release = Barrier();
-        h.Handle = async _ => { entered.SetResult(true); await release.Task; };
-        first.ReceivePacket(PacketTestHelper.Wrap(Bun3.Server.Rpc.Channels.Request,
-            new PlayersRequest { RequestId = 2, AddGold = new AddGoldRequest { Amount = 7 } }));
+        h.Handle = async _ =>
+        {
+            entered.SetResult(true);
+            await release.Task;
+        };
+        first.ReceivePacket(
+            PacketTestHelper.Wrap(
+                Bun3.Server.Rpc.Channels.Request,
+                new PlayersRequest
+                {
+                    RequestId = 2,
+                    AddGold = new AddGoldRequest
+                    {
+                        Amount = 7
+                    },
+                }
+            )
+        );
         await entered.Task.WaitAsync(Timeout);
         var posted = 0;
-        oldSession.Post(() => { posted++; return default; });
+        oldSession.Post(() =>
+        {
+            posted++;
+            return default;
+        });
         var second = h.Transport.Connect(2);
         var login = LoginAsync(second);
         try
@@ -154,7 +218,11 @@ public class PlayerExecutionTests
             Assert.That(login.IsCompleted, Is.False);
             Assert.That(oldSession.Player, Is.Not.Null);
         }
-        finally { release.TrySetResult(true); }
+        finally
+        {
+            release.TrySetResult(true);
+        }
+
         var response = await login.WaitAsync(Timeout);
         Assert.That(response.Login.Gold, Is.EqualTo(107));
         Assert.That(posted, Is.Zero);
@@ -168,7 +236,11 @@ public class PlayerExecutionTests
         table.RetainKey("a");
         using var b = await table.AcquireAsync("b", default);
         using var ct = new CancellationTokenSource();
-        var multi = table.AcquireAsync(new[] { "a", "b" }, ct.Token).AsTask();
+        var multi = table.AcquireAsync(new[]
+        {
+            "a",
+            "b"
+        }, ct.Token).AsTask();
         var bWaiter = table.AcquireAsync("b", default).AsTask();
         var aWaiter = table.AcquireAsync("a", default).AsTask();
         table.ReleaseKey("a");
@@ -197,27 +269,40 @@ public class PlayerExecutionTests
     {
         await using var h = new PlayerExecutionHarness();
         var guarded = 0;
-        h.ConfigurePlayer = p => p.Attached = async () =>
-        {
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await h.Registry.RetireAllAsync());
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await ((ExecutionSession)p.CurrentSession!).SignInAsync("guest:b"));
-            Assert.Throws<InvalidOperationException>(() => PlayerExecutionLane.ThrowIfOwned());
-            guarded++;
-            await Task.Yield();
-        };
+        h.ConfigurePlayer = p =>
+            p.Attached = async () =>
+            {
+                Assert.ThrowsAsync<InvalidOperationException>(async () => await h.Registry.RetireAllAsync());
+                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                    await ((ExecutionSession)p.CurrentSession!).SignInAsync("guest:b")
+                );
+                Assert.Throws<InvalidOperationException>(() => PlayerExecutionLane.ThrowIfOwned());
+                guarded++;
+                await Task.Yield();
+            };
         await h.StartAsync();
         var connection = h.Transport.Connect(1);
         await LoginAsync(connection);
         var done = Barrier();
-        h.Server.Sessions.Single().Post(async () =>
-        {
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await h.Registry.RetireAllAsync());
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await h.Server.Sessions.Single().SignInAsync("guest:b"));
-            guarded++;
-            done.SetResult(true);
-        });
+        h.Server.Sessions.Single()
+            .Post(async () =>
+            {
+                Assert.ThrowsAsync<InvalidOperationException>(async () => await h.Registry.RetireAllAsync());
+                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                    await h.Server.Sessions.Single().SignInAsync("guest:b")
+                );
+                guarded++;
+                done.SetResult(true);
+            });
         await done.Task.WaitAsync(Timeout);
-        var response = await SendAsync(connection, new PlayersRequest { RequestId = 2, GetGold = new GetGoldRequest() });
+        var response = await SendAsync(
+            connection,
+            new PlayersRequest
+            {
+                RequestId = 2,
+                GetGold = new GetGoldRequest()
+            }
+        );
         Assert.That(response.Status, Is.Zero);
         Assert.That(guarded, Is.EqualTo(2));
     }
@@ -254,15 +339,27 @@ public class PlayerExecutionTests
         var ticker = new PlayerTicker<ExecutionPlayer>(h.Registry);
         await ticker.TickAsync(TimeSpan.Zero);
         connection.Close();
-        try { Assert.That(detached.Task.IsCompleted, Is.False); }
-        finally { release.TrySetResult(true); }
+        try
+        {
+            Assert.That(detached.Task.IsCompleted, Is.False);
+        }
+        finally
+        {
+            release.TrySetResult(true);
+        }
+
         await detached.Task.WaitAsync(Timeout);
         Assert.That(maximum, Is.EqualTo(1));
         Assert.That(player.SaveCalls, Is.Zero);
         var oldTick = player.TickWork!;
         await LoginAsync(h.Transport.Connect(2));
         var completed = Barrier();
-        h.Server.Sessions.Single().Post(async () => { await oldTick(); completed.SetResult(true); });
+        h.Server.Sessions.Single()
+            .Post(async () =>
+            {
+                await oldTick();
+                completed.SetResult(true);
+            });
         await completed.Task.WaitAsync(Timeout);
         Assert.That(player.SaveCalls, Is.Zero, "a stale tick cannot save through the new binding");
     }
@@ -279,7 +376,11 @@ public class PlayerExecutionTests
         player.MarkDirty();
         connection.Close();
         var deadline = DateTime.UtcNow + Timeout;
-        while (player.ReleaseCalls == 0 && DateTime.UtcNow < deadline) await Task.Delay(10);
+        while (player.ReleaseCalls == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
         Assert.That(h.Registry.TryGet("guest:a"), Is.Null);
         Assert.That(player.SaveCalls, Is.EqualTo(1));
         Assert.That(player.RetirementCalls, Is.Zero);
@@ -297,20 +398,52 @@ public class PlayerExecutionTests
         h.ConfigurePlayer = p =>
         {
             failed = p;
-            Func<ValueTask> fail = () => { p.Gold++; p.MarkDirty(); throw new InvalidOperationException("hook failed"); };
-            if (attach) p.Attached = fail; else p.Detached = fail;
+            Func<ValueTask> fail = () =>
+            {
+                p.Gold++;
+                p.MarkDirty();
+                throw new InvalidOperationException("hook failed");
+            };
+            if (attach)
+            {
+                p.Attached = fail;
+            }
+            else
+            {
+                p.Detached = fail;
+            }
         };
         await h.StartAsync();
         var connection = h.Transport.Connect(1);
         // An invalidating attach closes the transport, so no successful reply is promised.
         if (attach)
         {
-            connection.ReceivePacket(PacketTestHelper.Wrap(Bun3.Server.Rpc.Channels.Request,
-                new PlayersRequest { RequestId = 1, Login = new LoginRequest { DeviceId = "a" } }));
+            connection.ReceivePacket(
+                PacketTestHelper.Wrap(
+                    Bun3.Server.Rpc.Channels.Request,
+                    new PlayersRequest
+                    {
+                        RequestId = 1,
+                        Login = new LoginRequest
+                        {
+                            DeviceId = "a"
+                        },
+                    }
+                )
+            );
         }
-        else { await LoginAsync(connection); connection.Close(); }
+        else
+        {
+            await LoginAsync(connection);
+            connection.Close();
+        }
+
         var deadline = DateTime.UtcNow + Timeout;
-        while ((failed == null || failed.ReleaseCalls == 0) && DateTime.UtcNow < deadline) await Task.Delay(10);
+        while ((failed == null || failed.ReleaseCalls == 0) && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
         Assert.That(h.Registry.TryGet("guest:a"), Is.Null);
         Assert.That(failed!.RetirementCalls, Is.Zero);
         Assert.That(failed.SaveCalls, Is.Zero);

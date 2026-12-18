@@ -17,14 +17,17 @@ namespace Bun3.Unity.Audio
         internal readonly AudioSource[] MusicLoopSources = new AudioSource[MusicChannelCount];
 
         /// <summary>Channel currently owning the foreground track; -1 when silent.</summary>
-        internal int ActiveMusic { get; private set; } = -1;
+        internal int ActiveMusic
+        {
+            get;
+            private set;
+        } = -1;
 
         /// <summary>True while a foreground track is active (from PlayMusic until StopMusic is issued).</summary>
         public bool IsMusicPlaying => ActiveMusic >= 0;
 
         /// <summary>Whether the foreground track is paused.</summary>
-        public bool IsMusicPaused
-            => ActiveMusic >= 0 && MusicChannels[ActiveMusic].Paused;
+        public bool IsMusicPaused => ActiveMusic >= 0 && MusicChannels[ActiveMusic].Paused;
 
         /// <summary>
         /// Plays a music track. A negative <paramref name="fade"/> uses the def's DefaultFade.
@@ -40,6 +43,7 @@ namespace Bun3.Unity.Audio
             {
                 throw new System.ObjectDisposedException(nameof(SoundSystem));
             }
+
             if (def == null || def.Loop == null)
             {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -47,10 +51,12 @@ namespace Bun3.Unity.Audio
 #endif
                 return;
             }
+
             if (fade < 0f)
             {
                 fade = def.DefaultFade;
             }
+
             PlayMusicCore(def, null, 0f, def.Intro, def.Loop, _config.MusicGroup, fade);
         }
 
@@ -70,6 +76,7 @@ namespace Bun3.Unity.Audio
             {
                 throw new System.ObjectDisposedException(nameof(SoundSystem));
             }
+
             if (def == null || def.EffectiveClips == null || def.EffectiveClips.Length == 0)
             {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -77,21 +84,28 @@ namespace Bun3.Unity.Audio
 #endif
                 return;
             }
+
             var clip = PickClip(def);
             if (clip == null)
             {
                 return;
             }
+
             var group = def.EffectiveMixerGroup != null ? def.EffectiveMixerGroup : _config.MusicGroup;
             PlayMusicCore(null, def, def.EffectiveVolume.Roll(_rng), null, clip, group, Mathf.Max(0f, fade));
         }
 
         private void PlayMusicCore(
-            MusicDef music, SoundDef sound, float soundVolume, AudioClip intro, AudioClip loop,
-            AudioMixerGroup group, float fade)
+            MusicDef music,
+            SoundDef sound,
+            float soundVolume,
+            AudioClip intro,
+            AudioClip loop,
+            AudioMixerGroup group,
+            float fade
+        )
         {
-            var channel = SelectMusicChannel(
-                ActiveMusic, MusicChannels[0].State, MusicChannels[1].State);
+            var channel = SelectMusicChannel(ActiveMusic, MusicChannels[0].State, MusicChannels[1].State);
             AutoResetUniTaskCompletionSource stolen = null;
             AutoResetUniTaskCompletionSource silenced = null;
             if (ActiveMusic < 0)
@@ -107,8 +121,10 @@ namespace Bun3.Unity.Audio
                 {
                     stolen = SilenceMusicChannel(channel);
                 }
+
                 silenced = BeginMusicFadeOut(ActiveMusic, fade);
             }
+
             ref var track = ref MusicChannels[channel];
             track.Def = music;
             track.Sound = sound;
@@ -125,11 +141,13 @@ namespace Bun3.Unity.Audio
             {
                 return 1 - activeChannel;
             }
+
             // Preserve a stopped track's fade tail when the other channel is free.
             if (first == MusicState.Idle)
             {
                 return 0;
             }
+
             return second == MusicState.Idle ? 1 : 0;
         }
 
@@ -140,6 +158,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             var completion = BeginMusicFadeOut(ActiveMusic, fadeOut);
             ActiveMusic = -1;
             completion?.TrySetResult(); // last, after all state mutation (two-phase)
@@ -156,6 +175,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             for (var i = 0; i < MusicChannelCount; i++)
             {
                 ref var track = ref MusicChannels[i];
@@ -163,11 +183,13 @@ namespace Bun3.Unity.Audio
                 {
                     continue;
                 }
+
                 if (track.LoopScheduled && AudioSettings.dspTime < track.LoopStartDsp)
                 {
                     MusicLoopSources[i].Stop();
                     track.LoopScheduled = false;
                 }
+
                 MusicIntroSources[i].Pause();
                 MusicLoopSources[i].Pause();
                 track.Paused = true;
@@ -185,6 +207,7 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             AutoResetUniTaskCompletionSource first = null;
             AutoResetUniTaskCompletionSource second = null;
             for (var i = 0; i < MusicChannelCount; i++)
@@ -194,6 +217,7 @@ namespace Bun3.Unity.Audio
                 {
                     continue;
                 }
+
                 track.Paused = false;
                 MusicIntroSources[i].UnPause();
                 MusicLoopSources[i].UnPause();
@@ -205,27 +229,48 @@ namespace Bun3.Unity.Audio
                         if (!RestoreMusicChannel(i))
                         {
                             var completion = SilenceLostMusicChannel(i);
-                            if (i == 0) { first = completion; } else { second = completion; }
+                            if (i == 0)
+                            {
+                                first = completion;
+                            }
+                            else
+                            {
+                                second = completion;
+                            }
                         }
+
                         continue;
                     }
                 }
+
                 if (!track.LoopScheduled)
                 {
                     var intro = track.Def != null ? track.Def.Intro : null;
-                    var delay = intro != null
-                        ? MusicMath.RemainingSeconds(MusicIntroSources[i].timeSamples, intro.samples, intro.frequency)
-                        : MusicScheduleHeadroom;
+                    var delay =
+                        intro != null
+                            ? MusicMath.RemainingSeconds(
+                                MusicIntroSources[i].timeSamples,
+                                intro.samples,
+                                intro.frequency
+                            )
+                            : MusicScheduleHeadroom;
                     track.LoopStartDsp = AudioSettings.dspTime + delay;
                     MusicLoopSources[i].PlayScheduled(track.LoopStartDsp);
                     track.LoopScheduled = true;
                 }
             }
+
             first?.TrySetResult(); // last, after all state mutation (two-phase)
             second?.TrySetResult();
         }
 
-        private void StartMusicOnChannel(int channel, AudioClip intro, AudioClip loop, AudioMixerGroup group, float fadeIn)
+        private void StartMusicOnChannel(
+            int channel,
+            AudioClip intro,
+            AudioClip loop,
+            AudioMixerGroup group,
+            float fadeIn
+        )
         {
             ref var track = ref MusicChannels[channel];
             track.State = fadeIn > 0f ? MusicState.FadingIn : MusicState.Playing;
@@ -238,6 +283,7 @@ namespace Bun3.Unity.Audio
             {
                 track.Fade.SetInstant(1f);
             }
+
             track.Completion = null;
             track.InIntro = intro != null;
             track.PlayheadSamples = 0;
@@ -266,6 +312,7 @@ namespace Bun3.Unity.Audio
                 track.LoopStartDsp = startDsp;
                 track.LoopScheduled = true;
             }
+
             ApplyMusicVolume(channel);
         }
 
@@ -279,11 +326,13 @@ namespace Bun3.Unity.Audio
             {
                 return null;
             }
+
             if (duration <= 0f || track.Paused)
             {
                 // A paused track is inaudible; fading it is meaningless — silence instantly so awaiters resolve.
                 return SilenceMusicChannel(channel);
             }
+
             track.Fade.Begin(track.Fade.Factor, 0f, duration);
             track.State = MusicState.FadingOut;
             return null;
@@ -312,8 +361,10 @@ namespace Bun3.Unity.Audio
         private void ApplyMusicVolume(int channel)
         {
             ref var track = ref MusicChannels[channel];
-            var volume = track.Def != null ? track.Def.Volume
-                : track.Sound != null ? track.SoundVolume * GroupGain(track.Sound) : 0f;
+            var volume =
+                track.Def != null ? track.Def.Volume
+                : track.Sound != null ? track.SoundVolume * GroupGain(track.Sound)
+                : 0f;
             volume *= track.Fade.Factor;
             MusicIntroSources[channel].volume = volume;
             MusicLoopSources[channel].volume = volume;
@@ -332,12 +383,14 @@ namespace Bun3.Unity.Audio
                 PlayMusic(def, fade); // keeps the dev-only warning path consistent
                 return UniTask.CompletedTask;
             }
+
             PlayMusic(def, fade);
             ref var track = ref MusicChannels[ActiveMusic];
             if (track.State == MusicState.Playing)
             {
                 return UniTask.CompletedTask; // zero-fade path: already done
             }
+
             track.Completion ??= AutoResetUniTaskCompletionSource.Create();
             var task = track.Completion.Task;
             return ct.CanBeCanceled ? WithMusicCancellation(task, ct) : task;
@@ -354,6 +407,7 @@ namespace Bun3.Unity.Audio
             {
                 return UniTask.CompletedTask;
             }
+
             ref var track = ref MusicChannels[ActiveMusic];
             track.Completion ??= AutoResetUniTaskCompletionSource.Create();
             var task = track.Completion.Task;
@@ -388,6 +442,7 @@ namespace Bun3.Unity.Audio
                 {
                     continue;
                 }
+
                 if (track.Paused && track.State != MusicState.FadingOut)
                 {
                     track.RecoverOnResume = true;
@@ -395,9 +450,17 @@ namespace Bun3.Unity.Audio
                 else if (track.State == MusicState.FadingOut || !RestoreMusicChannel(i))
                 {
                     var completion = SilenceLostMusicChannel(i);
-                    if (i == 0) { first = completion; } else { second = completion; }
+                    if (i == 0)
+                    {
+                        first = completion;
+                    }
+                    else
+                    {
+                        second = completion;
+                    }
                 }
             }
+
             return (first, second);
         }
 
@@ -408,14 +471,15 @@ namespace Bun3.Unity.Audio
             {
                 ActiveMusic = -1;
             }
+
             return SilenceMusicChannel(channel);
         }
 
         // AudioClip.Create clips lose their data on a configuration change (samples drops to 0).
         private static bool HasAudio(AudioClip clip) => clip != null && clip.samples > 0;
 
-        private AudioSource AudibleMusicSource(int channel)
-            => MusicChannels[channel].InIntro ? MusicIntroSources[channel] : MusicLoopSources[channel];
+        private AudioSource AudibleMusicSource(int channel) =>
+            MusicChannels[channel].InIntro ? MusicIntroSources[channel] : MusicLoopSources[channel];
 
         // Replays the audible source from the cached playhead; the DSP clock is re-read because
         // a configuration change may restart it. Returns false, changing nothing, when a clip it
@@ -429,12 +493,14 @@ namespace Bun3.Unity.Audio
             {
                 return false;
             }
+
             if (track.InIntro)
             {
                 intro.timeSamples = track.PlayheadSamples;
                 intro.Play();
                 loop.Stop();
-                track.LoopStartDsp = AudioSettings.dspTime
+                track.LoopStartDsp =
+                    AudioSettings.dspTime
                     + MusicMath.RemainingSeconds(track.PlayheadSamples, intro.clip.samples, intro.clip.frequency);
                 loop.PlayScheduled(track.LoopStartDsp);
             }
@@ -444,12 +510,14 @@ namespace Bun3.Unity.Audio
                 loop.Play();
                 track.LoopStartDsp = AudioSettings.dspTime;
             }
+
             track.LoopScheduled = true;
             if (track.State == MusicState.Playing)
             {
                 track.Fade.Begin(0f, 1f, MusicRecoveryFadeSeconds);
                 track.State = MusicState.FadingIn;
             }
+
             ApplyMusicVolume(channel);
             return true;
         }
@@ -482,10 +550,12 @@ namespace Bun3.Unity.Audio
                 {
                     return SilenceMusicChannel(channel);
                 }
+
                 track.State = MusicState.Playing;
                 completion = track.Completion;
                 track.Completion = null;
             }
+
             ApplyMusicVolume(channel);
             return completion;
         }

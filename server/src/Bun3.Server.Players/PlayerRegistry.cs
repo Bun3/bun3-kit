@@ -16,13 +16,14 @@ namespace Bun3.Server.Players
     /// accountKey → Player registry. In-process memory only (multi-server scale-out is a
     /// separate design). Execution, lifecycle, persistence, operations, and invalidation partials share per-key ownership.
     /// </summary>
-    public sealed partial class PlayerRegistry<TPlayer> : IDisposable where TPlayer : Player
+    public sealed partial class PlayerRegistry<TPlayer> : IDisposable
+        where TPlayer : Player
     {
         private sealed class Entry
         {
             public readonly TPlayer Player;
             public PlayerSession<TPlayer>? Session;
-            public long DetachedAtTicksUtc;   // 0 = connected
+            public long DetachedAtTicksUtc; // 0 = connected
             public long? PersistentVersion;
             public long Generation;
             public bool Valid = true;
@@ -42,8 +43,7 @@ namespace Bun3.Server.Players
         private readonly DuplicateLoginPolicy _duplicatePolicy;
         private readonly ILogger _logger;
         private readonly int _maxOperationParticipants;
-        private readonly ConcurrentDictionary<string, Entry> _entries =
-            new ConcurrentDictionary<string, Entry>();
+        private readonly ConcurrentDictionary<string, Entry> _entries = new ConcurrentDictionary<string, Entry>();
         private readonly PlayerExecutionTable _execution = new PlayerExecutionTable();
         private readonly ConcurrentDictionary<string, byte> _recovery = new ConcurrentDictionary<string, byte>();
         private long _generation;
@@ -59,31 +59,49 @@ namespace Bun3.Server.Players
         public PlayerRegistry(
             Func<string, ValueTask<TPlayer>> loader,
             PlayersOptions? options = null,
-            ILogger? logger = null)
-            : this(loader ?? throw new ArgumentNullException(nameof(loader)), null, options, logger) { }
+            ILogger? logger = null
+        )
+            : this(loader ?? throw new ArgumentNullException(nameof(loader)), null, options, logger)
+        {
+        }
 
         /// <summary>Creates a registry whose loads and saves use framework-owned store transactions.</summary>
         public PlayerRegistry(PlayerStore<TPlayer> store, PlayersOptions? options = null, ILogger? logger = null)
-            : this(null, store ?? throw new ArgumentNullException(nameof(store)), options, logger) { }
+            : this(null, store ?? throw new ArgumentNullException(nameof(store)), options, logger)
+        {
+        }
 
         /// <summary>Creates a registry using versioned or authority-protected persistence.</summary>
         public PlayerRegistry(PlayerPersistence<TPlayer> store, PlayersOptions? options = null, ILogger? logger = null)
-            : this(null, store ?? throw new ArgumentNullException(nameof(store)), options, logger) { }
+            : this(null, store ?? throw new ArgumentNullException(nameof(store)), options, logger)
+        {
+        }
 
-        private PlayerRegistry(Func<string, ValueTask<TPlayer>>? loader, PlayerPersistence<TPlayer>? store,
-            PlayersOptions? options, ILogger? logger)
+        private PlayerRegistry(
+            Func<string, ValueTask<TPlayer>>? loader,
+            PlayerPersistence<TPlayer>? store,
+            PlayersOptions? options,
+            ILogger? logger
+        )
         {
             _loader = loader;
             _store = store;
             var effectiveOptions = options ?? new PlayersOptions();
-            if (effectiveOptions.MaxOperationParticipants < 1) throw new ArgumentOutOfRangeException(nameof(options));
+            if (effectiveOptions.MaxOperationParticipants < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(options));
+            }
+
             _maxOperationParticipants = effectiveOptions.MaxOperationParticipants;
-            _gracePeriod = effectiveOptions.GracePeriod;   // snapshot at construction — later option mutation is ignored
+            _gracePeriod = effectiveOptions.GracePeriod; // snapshot at construction — later option mutation is ignored
             _saveInterval = effectiveOptions.SaveInterval;
             _duplicatePolicy = effectiveOptions.DuplicatePolicy;
             _logger = new SafeLogger(logger ?? NullLogger.Instance);
             _cleanupFailed = RecordCleanupFailure;
-            if (OwnedStore?.Binding.Role == PlayerWriteRole.Server) _admission.Close();
+            if (OwnedStore?.Binding.Role == PlayerWriteRole.Server)
+            {
+                _admission.Close();
+            }
 
             if (_gracePeriod > TimeSpan.Zero && !IsOfflineExecutor)
             {
@@ -117,20 +135,36 @@ namespace Bun3.Server.Players
 
         /// <summary>Wraps the session factory to attach the registry and allowlist. Required path for using Players.</summary>
         public Func<IConnection, TSession> Wrap<TSession>(
-            PlayersConfig<TSession> config, Func<IConnection, TSession> factory)
+            PlayersConfig<TSession> config,
+            Func<IConnection, TSession> factory
+        )
             where TSession : PlayerSession<TPlayer>
         {
             RequireSessionSupport();
-            if (config == null) throw new ArgumentNullException(nameof(config));
-            if (factory == null) throw new ArgumentNullException(nameof(factory));
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            if (factory == null)
+            {
+                throw new ArgumentNullException(nameof(factory));
+            }
+
             var operationTypes = new HashSet<Type>();
             foreach (var registration in config.OperationTypes)
             {
                 if (_store == null || registration.Value != typeof(TPlayer))
-                    throw new InvalidOperationException("Operation registrations require a store and the registry's exact player type.");
+                {
+                    throw new InvalidOperationException(
+                        "Operation registrations require a store and the registry's exact player type."
+                    );
+                }
+
                 operationTypes.Add(registration.Key);
             }
-            var unauthenticatedTypes = new HashSet<Type>(config.UnauthenticatedTypes);   // snapshot at validation time — late registrations cannot silently open the gate
+
+            var unauthenticatedTypes = new HashSet<Type>(config.UnauthenticatedTypes); // snapshot at validation time — late registrations cannot silently open the gate
             return connection =>
             {
                 var session = factory(connection);

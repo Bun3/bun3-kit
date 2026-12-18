@@ -31,7 +31,8 @@ namespace Bun3.Server.Items
             BigNum quantity,
             uint flags,
             long expiresAtTicksUtc,
-            TState state)
+            TState state
+        )
         {
             _owner = owner;
             InstanceId = instanceId;
@@ -49,13 +50,23 @@ namespace Bun3.Server.Items
         internal int TxSnapshotIndex = -1;
 
         /// <summary>Unique instance id — from the issuer seam or a loaded external authoritative id (DB, Steam).</summary>
-        public long InstanceId { get; }
+        public long InstanceId
+        {
+            get;
+        }
 
         /// <summary>Definition identifier (immutable).</summary>
-        public ItemId Item { get; }
+        public ItemId Item
+        {
+            get;
+        }
 
         /// <summary>Held amount. Always 1 for unstackables. Mutated only by the framework.</summary>
-        public BigNum Quantity { get; internal set; }
+        public BigNum Quantity
+        {
+            get;
+            internal set;
+        }
 
         /// <summary>State bit flags — semantics belong to the game/platform (e.g. in use, locked,
         /// untradable). Instances matching the inventory's removeBlockingFlags mask cannot be
@@ -146,7 +157,14 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Restores framework-tracked fields from a transaction snapshot on rollback.</summary>
-        internal void RestoreForRollback(BigNum quantity, uint flags, long expiresAt, bool isNew, bool changed, TState state)
+        internal void RestoreForRollback(
+            BigNum quantity,
+            uint flags,
+            long expiresAt,
+            bool isNew,
+            bool changed,
+            TState state
+        )
         {
             Quantity = quantity;
             _flags = flags;

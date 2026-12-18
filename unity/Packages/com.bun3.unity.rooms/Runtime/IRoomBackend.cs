@@ -36,17 +36,28 @@ namespace Bun3.Unity.Rooms
         UniTask<IRoom> CreateAsync(RoomCreateOptions options, CancellationToken cancellationToken = default);
 
         /// <summary>Joins the joinable room with <paramref name="code"/>.</summary>
-        UniTask<IRoom> JoinByCodeAsync(RoomCode code, RoomJoinOptions options, CancellationToken cancellationToken = default);
+        UniTask<IRoom> JoinByCodeAsync(
+            RoomCode code,
+            RoomJoinOptions options,
+            CancellationToken cancellationToken = default
+        );
 
         /// <summary>Joins a room by backend id, as delivered by <see cref="JoinRequested"/>.</summary>
-        UniTask<IRoom> JoinByIdAsync(string roomId, RoomJoinOptions options, CancellationToken cancellationToken = default);
+        UniTask<IRoom> JoinByIdAsync(
+            string roomId,
+            RoomJoinOptions options,
+            CancellationToken cancellationToken = default
+        );
 
         /// <summary>
         /// Lists public, open rooms with the same version and a free slot, in backend order; with
         /// <see cref="RoomListOptions.IncludePrivate"/> also private ones. Allowed while in a room;
         /// the result may include it. Fails with <see cref="RoomFailure.ServiceUnavailable"/> when the platform is unreachable.
         /// </summary>
-        UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(RoomListOptions options, CancellationToken cancellationToken = default);
+        UniTask<IReadOnlyList<RoomListing>> ListPublicAsync(
+            RoomListOptions options,
+            CancellationToken cancellationToken = default
+        );
 
         /// <summary>Raised with a room id when the player accepts an invite or joins a friend from the platform.</summary>
         event Action<string> JoinRequested;

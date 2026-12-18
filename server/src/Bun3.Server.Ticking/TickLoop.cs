@@ -23,11 +23,15 @@ namespace Bun3.Server.Ticking
         {
             public readonly string Name;
             public readonly Func<DateTimeOffset, ValueTask> Run;
-            public readonly Func<DateTimeOffset, DateTimeOffset, DateTimeOffset> Advance;   // (now, previous NextAt) → next NextAt
+            public readonly Func<DateTimeOffset, DateTimeOffset, DateTimeOffset> Advance; // (now, previous NextAt) → next NextAt
             public DateTimeOffset NextAt;
 
-            public Job(string name, Func<DateTimeOffset, ValueTask> run,
-                Func<DateTimeOffset, DateTimeOffset, DateTimeOffset> advance, DateTimeOffset firstAt)
+            public Job(
+                string name,
+                Func<DateTimeOffset, ValueTask> run,
+                Func<DateTimeOffset, DateTimeOffset, DateTimeOffset> advance,
+                DateTimeOffset firstAt
+            )
             {
                 Name = name;
                 Run = run;
@@ -64,24 +68,32 @@ namespace Bun3.Server.Ticking
             {
                 throw new ArgumentException("Interval must be positive.", nameof(interval));
             }
-            if (job == null) throw new ArgumentNullException(nameof(job));
+
+            if (job == null)
+            {
+                throw new ArgumentNullException(nameof(job));
+            }
+
             EnsureNotStarted();
 
             var lastRunAt = _timeProvider.GetUtcNow();
-            _jobs.Add(new Job(
-                name ?? string.Format(CultureInfo.InvariantCulture, "every-{0:F0}ms", interval.TotalMilliseconds),
-                run: now =>
-                {
-                    var delta = now - lastRunAt;
-                    lastRunAt = now;
-                    return job(delta);
-                },
-                advance: (now, previousNextAt) =>
-                {
-                    var next = previousNextAt + interval;
-                    return next > now ? next : now + interval;   // Missed occurrences do not fire in a burst.
-                },
-                firstAt: lastRunAt + interval));
+            _jobs.Add(
+                new Job(
+                    name ?? string.Format(CultureInfo.InvariantCulture, "every-{0:F0}ms", interval.TotalMilliseconds),
+                    run: now =>
+                    {
+                        var delta = now - lastRunAt;
+                        lastRunAt = now;
+                        return job(delta);
+                    },
+                    advance: (now, previousNextAt) =>
+                    {
+                        var next = previousNextAt + interval;
+                        return next > now ? next : now + interval; // Missed occurrences do not fire in a burst.
+                    },
+                    firstAt: lastRunAt + interval
+                )
+            );
         }
 
         /// <summary>Registers a job that fires daily at the given time of day (UTC).
@@ -94,14 +106,22 @@ namespace Bun3.Server.Ticking
             {
                 throw new ArgumentException("timeOfDay must be within [0, 24h).", nameof(timeOfDay));
             }
-            if (job == null) throw new ArgumentNullException(nameof(job));
+
+            if (job == null)
+            {
+                throw new ArgumentNullException(nameof(job));
+            }
+
             EnsureNotStarted();
 
-            _jobs.Add(new Job(
-                name ?? string.Format(CultureInfo.InvariantCulture, "daily-{0:hh\\:mm}", timeOfDay),
-                run: _ => job(),
-                advance: (now, _) => NextDailyOccurrence(now, timeOfDay),
-                firstAt: NextDailyOccurrence(_timeProvider.GetUtcNow(), timeOfDay)));
+            _jobs.Add(
+                new Job(
+                    name ?? string.Format(CultureInfo.InvariantCulture, "daily-{0:hh\\:mm}", timeOfDay),
+                    run: _ => job(),
+                    advance: (now, _) => NextDailyOccurrence(now, timeOfDay),
+                    firstAt: NextDailyOccurrence(_timeProvider.GetUtcNow(), timeOfDay)
+                )
+            );
         }
 
         /// <summary>Computes the next occurrence (UTC) — the first timeOfDay strictly after nowUtc.
@@ -144,7 +164,7 @@ namespace Bun3.Server.Ticking
 
             var abandon = Task.Delay(System.Threading.Timeout.Infinite, ct);
             var completed = await Task.WhenAny(_runTask, abandon).ConfigureAwait(false);
-            await completed.ConfigureAwait(false);   // Loop completed, or TaskCanceledException propagates.
+            await completed.ConfigureAwait(false); // Loop completed, or TaskCanceledException propagates.
         }
 
         private void EnsureNotStarted()

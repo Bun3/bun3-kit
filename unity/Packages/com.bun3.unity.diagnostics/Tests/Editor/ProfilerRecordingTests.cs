@@ -36,11 +36,19 @@ namespace Bun3.Unity.Diagnostics.Editor.Tests
                 foreach (var f in frames)
                 {
                     long markerSum = f.markers.Sum(m => m.gcAllocBytes);
-                    Debug.Log($"[gc-verify] frame {f.stat.frameIndex}: rootGc={f.stat.gcAllocBytes} markerSum={markerSum}");
+                    Debug.Log(
+                        $"[gc-verify] frame {f.stat.frameIndex}: rootGc={f.stat.gcAllocBytes} markerSum={markerSum}"
+                    );
                     if (f.stat.gcAllocBytes > 0)
+                    {
                         Assert.Greater(markerSum, 0, "marker GC sum should be positive when root GC is positive");
-                    Assert.LessOrEqual(markerSum, f.stat.gcAllocBytes * 1.05 + 64,
-                        "marker GC sum should not exceed the frame's inclusive root GC total (self-GC, not double-counted)");
+                    }
+
+                    Assert.LessOrEqual(
+                        markerSum,
+                        f.stat.gcAllocBytes * 1.05 + 64,
+                        "marker GC sum should not exceed the frame's inclusive root GC total (self-GC, not double-counted)"
+                    );
                 }
             }
             finally

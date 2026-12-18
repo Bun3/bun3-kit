@@ -47,7 +47,8 @@ namespace Bun3.Unity.Diagnostics
             string eventType,
             IReadOnlyDictionary<string, string> fields,
             IReadOnlyList<string> breakCauses,
-            string gameObjectPath)
+            string gameObjectPath
+        )
         {
             return new FrameEvent
             {
@@ -73,9 +74,15 @@ namespace Bun3.Unity.Diagnostics
         static string ResolveBreakCause(string raw, IReadOnlyList<string> causes)
         {
             if (string.IsNullOrEmpty(raw))
+            {
                 return "";
+            }
+
             if (causes != null && int.TryParse(raw, out var i) && i >= 0 && i < causes.Count)
+            {
                 return causes[i];
+            }
+
             return raw;
         }
     }

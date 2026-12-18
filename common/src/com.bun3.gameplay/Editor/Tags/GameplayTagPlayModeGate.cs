@@ -21,17 +21,26 @@ namespace Bun3.Gameplay.Editor.Tags
         public static bool TryPrepare(
             GameplayTagEditorWorkspace workspace,
             out TagCatalog? catalog,
-            out string diagnostic) =>
-            TryPrepare(workspace, out catalog, out diagnostic, GameplayTagDevelopmentCatalogBuilder.Build);
+            out string diagnostic
+        ) => TryPrepare(workspace, out catalog, out diagnostic, GameplayTagDevelopmentCatalogBuilder.Build);
 
         internal static bool TryPrepare(
             GameplayTagEditorWorkspace workspace,
             out TagCatalog? catalog,
             out string diagnostic,
-            Func<GameplayTagEditorWorkspace, TagCatalog> build)
+            Func<GameplayTagEditorWorkspace, TagCatalog> build
+        )
         {
-            if (workspace is null) throw new ArgumentNullException(nameof(workspace));
-            if (build is null) throw new ArgumentNullException(nameof(build));
+            if (workspace is null)
+            {
+                throw new ArgumentNullException(nameof(workspace));
+            }
+
+            if (build is null)
+            {
+                throw new ArgumentNullException(nameof(build));
+            }
+
             if (GameplayTagPlaySessionCatalog.Current is not null)
             {
                 catalog = null;
@@ -42,9 +51,10 @@ namespace Bun3.Gameplay.Editor.Tags
             if (!workspace.CanBuildCatalog)
             {
                 catalog = null;
-                diagnostic = workspace.Diagnostics.Count == 0
-                    ? "The current GameplayTag Workspace cannot build a Catalog."
-                    : string.Join(Environment.NewLine, workspace.Diagnostics);
+                diagnostic =
+                    workspace.Diagnostics.Count == 0
+                        ? "The current GameplayTag Workspace cannot build a Catalog."
+                        : string.Join(Environment.NewLine, workspace.Diagnostics);
                 return false;
             }
 
@@ -67,7 +77,11 @@ namespace Bun3.Gameplay.Editor.Tags
         [InitializeOnLoadMethod]
         internal static void Initialize()
         {
-            if (_isRegistered) return;
+            if (_isRegistered)
+            {
+                return;
+            }
+
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
             _isRegistered = true;
             if (!EditorApplication.isPlayingOrWillChangePlaymode)
@@ -82,11 +96,24 @@ namespace Bun3.Gameplay.Editor.Tags
             Action<string> showWarning,
             Action cancelPlay,
             Func<GameplayTagEditorWorkspace, TagCatalog>? build = null,
-            bool? isBatchMode = null)
+            bool? isBatchMode = null
+        )
         {
-            if (openFreshWorkspace is null) throw new ArgumentNullException(nameof(openFreshWorkspace));
-            if (showWarning is null) throw new ArgumentNullException(nameof(showWarning));
-            if (cancelPlay is null) throw new ArgumentNullException(nameof(cancelPlay));
+            if (openFreshWorkspace is null)
+            {
+                throw new ArgumentNullException(nameof(openFreshWorkspace));
+            }
+
+            if (showWarning is null)
+            {
+                throw new ArgumentNullException(nameof(showWarning));
+            }
+
+            if (cancelPlay is null)
+            {
+                throw new ArgumentNullException(nameof(cancelPlay));
+            }
+
             var batchMode = isBatchMode ?? Application.isBatchMode;
             if (state == PlayModeStateChange.EnteredEditMode)
             {
@@ -99,8 +126,10 @@ namespace Bun3.Gameplay.Editor.Tags
                 string restoreDiagnostic;
                 try
                 {
-                    if (GameplayTagPlaySessionCatalog.Current is not null
-                        || GameplayTagPlaySessionCatalog.TryRestorePrepared(out restoreDiagnostic))
+                    if (
+                        GameplayTagPlaySessionCatalog.Current is not null
+                        || GameplayTagPlaySessionCatalog.TryRestorePrepared(out restoreDiagnostic)
+                    )
                     {
                         return;
                     }
@@ -108,16 +137,22 @@ namespace Bun3.Gameplay.Editor.Tags
                 catch (Exception exception)
                 {
                     GameplayTagPlaySessionCatalog.Clear();
-                    restoreDiagnostic =
-                        "Prepared GameplayTag Catalog could not be restored: " + exception.Message;
+                    restoreDiagnostic = "Prepared GameplayTag Catalog could not be restored: " + exception.Message;
                 }
 
-                if (!batchMode) cancelPlay();
+                if (!batchMode)
+                {
+                    cancelPlay();
+                }
+
                 showWarning(restoreDiagnostic);
                 return;
             }
 
-            if (state != PlayModeStateChange.ExitingEditMode) return;
+            if (state != PlayModeStateChange.ExitingEditMode)
+            {
+                return;
+            }
 
             try
             {
@@ -130,16 +165,26 @@ namespace Bun3.Gameplay.Editor.Tags
                 {
                     GameplayTagPlaySessionCatalog.RememberPrepared(
                         catalog!,
-                        TagCatalogDevelopmentPath.Get(catalog!.CatalogId));
+                        TagCatalogDevelopmentPath.Get(catalog!.CatalogId)
+                    );
                     return;
                 }
-                if (!batchMode) cancelPlay();
+
+                if (!batchMode)
+                {
+                    cancelPlay();
+                }
+
                 showWarning(diagnostic);
             }
             catch (Exception exception)
             {
                 GameplayTagPlaySessionCatalog.Clear();
-                if (!batchMode) cancelPlay();
+                if (!batchMode)
+                {
+                    cancelPlay();
+                }
+
                 showWarning(exception.Message);
             }
         }
@@ -148,16 +193,17 @@ namespace Bun3.Gameplay.Editor.Tags
             HandlePlayModeStateChanged(
                 state,
                 OpenFreshWorkspace,
-                diagnostic => GameplayTagDiagnosticsPanel.ShowWarning(
-                    "GameplayTag Play Mode Blocked", diagnostic),
-                () => EditorApplication.isPlaying = false);
+                diagnostic => GameplayTagDiagnosticsPanel.ShowWarning("GameplayTag Play Mode Blocked", diagnostic),
+                () => EditorApplication.isPlaying = false
+            );
 
         private static GameplayTagEditorWorkspace OpenFreshWorkspace()
         {
             var sourcePath = GameplayTagGameSourcePath.Get(Application.dataPath);
             return GameplayTagEditorWorkspace.Open(
                 GameplayTagBuildContextResolver.ResolveDevelopment(sourcePath),
-                sourcePath);
+                sourcePath
+            );
         }
     }
 }

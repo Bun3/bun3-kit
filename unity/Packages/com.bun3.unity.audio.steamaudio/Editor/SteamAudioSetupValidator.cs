@@ -24,9 +24,10 @@ namespace Bun3.Unity.Audio.SteamAudio.Editor
             }
 
             Debug.LogWarning(
-                $"Bun3.Unity.Audio.SteamAudio: project's Audio spatializer plugin is " +
-                $"\"{(string.IsNullOrEmpty(configured) ? "(none)" : configured)}\", not \"{ExpectedSpatializerName}\". Set it in " +
-                "Project Settings > Audio > Spatializer Plugin for the Steam Audio adapter to work.");
+                $"Bun3.Unity.Audio.SteamAudio: project's Audio spatializer plugin is "
+                    + $"\"{(string.IsNullOrEmpty(configured) ? "(none)" : configured)}\", not \"{ExpectedSpatializerName}\". Set it in "
+                    + "Project Settings > Audio > Spatializer Plugin for the Steam Audio adapter to work."
+            );
         }
 
         /// <summary>

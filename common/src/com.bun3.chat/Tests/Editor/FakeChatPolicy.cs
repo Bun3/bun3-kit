@@ -5,7 +5,8 @@ namespace Bun3.Chat.Tests
 {
     internal sealed class FakeChatPolicy : IChatPolicy
     {
-        public readonly Dictionary<ulong, (string PlayerId, string Name)> Senders = new Dictionary<ulong, (string, string)>();
+        public readonly Dictionary<ulong, (string PlayerId, string Name)> Senders =
+            new Dictionary<ulong, (string, string)>();
         public readonly Dictionary<ulong, byte> Channels = new Dictionary<ulong, byte>();
         public readonly HashSet<(ulong Recipient, byte Channel)> Blocked = new HashSet<(ulong, byte)>();
 
@@ -17,12 +18,14 @@ namespace Bun3.Chat.Tests
                 name = sender.Name;
                 return true;
             }
+
             playerId = name = string.Empty;
             return false;
         }
 
         public bool TryGetChannel(ulong senderId, out byte channel) => Channels.TryGetValue(senderId, out channel);
 
-        public bool CanReceive(ulong recipientId, ulong senderId, byte channel) => !Blocked.Contains((recipientId, channel));
+        public bool CanReceive(ulong recipientId, ulong senderId, byte channel) =>
+            !Blocked.Contains((recipientId, channel));
     }
 }

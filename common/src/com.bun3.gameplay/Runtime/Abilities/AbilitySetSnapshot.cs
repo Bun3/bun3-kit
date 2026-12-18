@@ -13,7 +13,10 @@ namespace Bun3.Gameplay.Abilities
         internal AbilitySetSnapshot(GrantRow[] grants) => Grants = grants;
 
         /// <summary>Grant rows in canonical order.</summary>
-        internal GrantRow[] Grants { get; }
+        internal GrantRow[] Grants
+        {
+            get;
+        }
 
         /// <summary>One granted (ability, origin) pair with its level.</summary>
         internal readonly struct GrantRow
@@ -25,11 +28,20 @@ namespace Bun3.Gameplay.Abilities
                 Level = level;
             }
 
-            internal int AbilityId { get; }
+            internal int AbilityId
+            {
+                get;
+            }
 
-            internal GrantSource Source { get; }
+            internal GrantSource Source
+            {
+                get;
+            }
 
-            internal int Level { get; }
+            internal int Level
+            {
+                get;
+            }
         }
 
         /// <summary>Renders the canonical grant order as text. Diagnostics and tests only.</summary>
@@ -39,9 +51,17 @@ namespace Bun3.Gameplay.Abilities
             var builder = new StringBuilder();
             for (var i = 0; i < Grants.Length; i++)
             {
-                if (i > 0) builder.Append(' ');
-                builder.Append(Grants[i].AbilityId).Append('/')
-                    .Append(Grants[i].Source.Kind).Append(':').Append(Grants[i].Source.Key);
+                if (i > 0)
+                {
+                    builder.Append(' ');
+                }
+
+                builder
+                    .Append(Grants[i].AbilityId)
+                    .Append('/')
+                    .Append(Grants[i].Source.Kind)
+                    .Append(':')
+                    .Append(Grants[i].Source.Key);
             }
 
             return builder.ToString();

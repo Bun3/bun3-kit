@@ -7,20 +7,43 @@ namespace Bun3.Unity.Audio
     public readonly struct ExternalAudioSettings
     {
         /// <summary>Owned source volume, or null to leave volume under external control.</summary>
-        public float? Gain { get; }
+        public float? Gain
+        {
+            get;
+        }
+
         /// <summary>Whether the registration owns the source mixer route.</summary>
-        public bool OverrideMixerGroup { get; }
+        public bool OverrideMixerGroup
+        {
+            get;
+        }
+
         /// <summary>Owned mixer route; null explicitly clears routing when enabled.</summary>
-        public AudioMixerGroup MixerGroup { get; }
+        public AudioMixerGroup MixerGroup
+        {
+            get;
+        }
+
         /// <summary>Existing filter whose enabled state and cutoff are owned, or null.</summary>
-        public AudioLowPassFilter LowPassFilter { get; }
+        public AudioLowPassFilter LowPassFilter
+        {
+            get;
+        }
+
         /// <summary>Initial owned filter cutoff in hertz.</summary>
-        public float LowPassCutoff { get; }
+        public float LowPassCutoff
+        {
+            get;
+        }
 
         /// <summary>Chooses source controls to own. The filter must belong to the source's GameObject.</summary>
-        public ExternalAudioSettings(float? gain = null, bool overrideMixerGroup = false,
-            AudioMixerGroup mixerGroup = null, AudioLowPassFilter lowPassFilter = null,
-            float lowPassCutoff = 22000f)
+        public ExternalAudioSettings(
+            float? gain = null,
+            bool overrideMixerGroup = false,
+            AudioMixerGroup mixerGroup = null,
+            AudioLowPassFilter lowPassFilter = null,
+            float lowPassCutoff = 22000f
+        )
         {
             Gain = gain;
             OverrideMixerGroup = overrideMixerGroup;

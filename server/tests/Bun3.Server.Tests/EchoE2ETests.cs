@@ -17,14 +17,20 @@ public class EchoE2ETests
 
     private sealed class EchoServer : ServerBase<EchoSession>
     {
-        public EchoServer(ITransportListener transport) : base(transport) { }
+        public EchoServer(ITransportListener transport)
+            : base(transport)
+        {
+        }
 
         protected override EchoSession CreateSession(IConnection connection) => new(connection);
     }
 
     private static async Task<(EchoServer server, TcpTransportListener listener)> StartEchoServerAsync()
     {
-        var listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+        var listener = new TcpTransportListener(new TcpTransportOptions
+        {
+            Port = 0
+        });
         var server = new EchoServer(listener);
         await server.StartAsync();
         return (server, listener);
@@ -105,6 +111,7 @@ public class EchoE2ETests
         {
             // platform variants ending in RST are also allowed
         }
+
         Assert.That(server.IsRunning, Is.False);
         Assert.That(server.Sessions, Is.Empty);
     }
@@ -118,6 +125,7 @@ public class EchoE2ETests
 
         var late = new TcpClient();
         Assert.ThrowsAsync<SocketException>(async () =>
-            await late.ConnectAsync(IPAddress.Loopback, port).WaitAsync(Timeout));
+            await late.ConnectAsync(IPAddress.Loopback, port).WaitAsync(Timeout)
+        );
     }
 }

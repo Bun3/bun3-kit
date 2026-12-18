@@ -20,7 +20,8 @@ namespace Bun3.Unity.Core.UnifiedToggle
         }
 
         // One entry per ToggleGroup preset; size changes only via SetOptionValues.
-        [SerializeField] protected List<Option> _options = new();
+        [SerializeField]
+        protected List<Option> _options = new();
 
         public IReadOnlyCollection<Option> Options => _options;
 
@@ -48,11 +49,17 @@ namespace Bun3.Unity.Core.UnifiedToggle
         public void SetValue(TComponent component, string value)
         {
             if (_options.Count == 0)
+            {
                 return;
+            }
 
             foreach (var opt in _options)
             {
-                if (opt == null || opt.key != value) continue;
+                if (opt == null || opt.key != value)
+                {
+                    continue;
+                }
+
                 SetOption(component, opt.option);
             }
         }

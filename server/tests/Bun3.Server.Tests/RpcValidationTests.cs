@@ -12,9 +12,17 @@ public class RpcValidationTests
     {
         var config = new RpcConfig<EchoSession>();
         config.OnRequest<GetServerTimeRequest, GetServerTimeResponse>(
-            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse { UnixMs = 1 }));
+            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse
+            {
+                UnixMs = 1
+            })
+        );
         config.OnRequest<BuyItemRequest, BuyItemResponse>(
-            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse { RemainingGold = 1 }));
+            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse
+            {
+                RemainingGold = 1
+            })
+        );
         return config;
     }
 
@@ -31,7 +39,8 @@ public class RpcValidationTests
         var schema = RpcSchema<Request, Response, Update>.Create();
         var config = new RpcConfig<EchoSession>();
         config.OnRequest<GetServerTimeRequest, GetServerTimeResponse>(
-            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse()));
+            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse())
+        );
 
         var ex = Assert.Throws<RpcValidationException>(() => schema.Validate(config))!;
         Assert.That(ex.Message, Does.Contain("buy_item"));
@@ -53,10 +62,12 @@ public class RpcValidationTests
     {
         var schema = RpcSchema<Request, Response, Update>.Create();
         var config = new RpcConfig<EchoSession>();
-        config.OnRequest<GetServerTimeRequest, BuyItemResponse>(   // wrong TRes
-            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse()));
+        config.OnRequest<GetServerTimeRequest, BuyItemResponse>( // wrong TRes
+            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())
+        );
         config.OnRequest<BuyItemRequest, BuyItemResponse>(
-            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse()));
+            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())
+        );
 
         var ex = Assert.Throws<RpcValidationException>(() => schema.Validate(config))!;
         Assert.That(ex.Errors, Is.Not.Empty);
@@ -67,19 +78,21 @@ public class RpcValidationTests
     {
         var config = new RpcConfig<EchoSession>();
         config.OnRequest<BuyItemRequest, BuyItemResponse>(
-            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse()));
+            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())
+        );
 
         Assert.Throws<RpcValidationException>(() =>
             config.OnRequest<BuyItemRequest, BuyItemResponse>(
-                (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())));
+                (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())
+            )
+        );
     }
 
     [Test]
     public void Root_without_request_id_fails_schema_creation()
     {
         // Update in the TRequest slot — has a oneof body but no request_id
-        var ex = Assert.Throws<RpcValidationException>(() =>
-            RpcSchema<Update, Response, Update>.Create())!;
+        var ex = Assert.Throws<RpcValidationException>(() => RpcSchema<Update, Response, Update>.Create())!;
         Assert.That(ex.Message, Does.Contain("request_id"));
     }
 
@@ -87,7 +100,8 @@ public class RpcValidationTests
     public void Duplicate_payload_types_in_request_root_fail_creation()
     {
         var ex = Assert.Throws<RpcValidationException>(() =>
-            RpcSchema<DuplicatePayloadRequest, Response, Update>.Create())!;
+            RpcSchema<DuplicatePayloadRequest, Response, Update>.Create()
+        )!;
         Assert.That(ex.Errors, Has.Some.Contains("first"));
         Assert.That(ex.Errors, Has.Some.Contains("second"));
     }
@@ -101,8 +115,7 @@ public class RpcValidationTests
     [Test]
     public void Repeated_request_id_fails_schema_creation()
     {
-        var ex = Assert.Throws<RpcValidationException>(() =>
-            RpcSchema<RepeatedIdRequest, Response, Update>.Create())!;
+        var ex = Assert.Throws<RpcValidationException>(() => RpcSchema<RepeatedIdRequest, Response, Update>.Create())!;
         Assert.That(ex.Message, Does.Contain("request_id"));
     }
 }

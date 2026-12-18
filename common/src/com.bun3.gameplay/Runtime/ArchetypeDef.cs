@@ -8,20 +8,36 @@ namespace Bun3.Gameplay
     public sealed class ArchetypeAttributeDef
     {
         /// <summary>Registered attribute id.</summary>
-        public ushort AttributeId { get; set; }
+        public ushort AttributeId
+        {
+            get;
+            set;
+        }
 
         /// <summary>Initial Base value, clamped as usual.</summary>
-        public BigNum Base { get; set; }
+        public BigNum Base
+        {
+            get;
+            set;
+        }
     }
 
     /// <summary>Ability an archetype grants when a unit is created from it.</summary>
     public sealed class ArchetypeAbilityDef
     {
         /// <summary>Ability name.</summary>
-        public string AbilityName { get; set; } = string.Empty;
+        public string AbilityName
+        {
+            get;
+            set;
+        } = string.Empty;
 
         /// <summary>Granted level; at least 1, and at most the ability's MaxLevel when that is declared.</summary>
-        public int Level { get; set; } = 1;
+        public int Level
+        {
+            get;
+            set;
+        } = 1;
     }
 
     /// <summary>
@@ -32,12 +48,24 @@ namespace Bun3.Gameplay
     public sealed class ArchetypeDef
     {
         /// <summary>Archetype name; must be unique within the catalog.</summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name
+        {
+            get;
+            set;
+        } = string.Empty;
 
         /// <summary>Declared attributes with their initial Base values.</summary>
-        public List<ArchetypeAttributeDef> Attributes { get; set; } = new List<ArchetypeAttributeDef>();
+        public List<ArchetypeAttributeDef> Attributes
+        {
+            get;
+            set;
+        } = new List<ArchetypeAttributeDef>();
 
         /// <summary>Abilities granted at creation.</summary>
-        public List<ArchetypeAbilityDef> Abilities { get; set; } = new List<ArchetypeAbilityDef>();
+        public List<ArchetypeAbilityDef> Abilities
+        {
+            get;
+            set;
+        } = new List<ArchetypeAbilityDef>();
     }
 }

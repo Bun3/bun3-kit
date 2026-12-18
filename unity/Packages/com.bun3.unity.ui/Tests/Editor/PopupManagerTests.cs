@@ -25,7 +25,11 @@ namespace Bun3.Unity.UI.Editor.Tests
                 Assert.IsNotNull(manager.Pool);
                 Assert.IsNotNull(manager.Arranger);
                 Assert.IsTrue(manager.BackKeyRouter);
-                Assert.AreSame(manager.Stack, manager.BackKeyRouter.Stack, "The stack must be injected into the router.");
+                Assert.AreSame(
+                    manager.Stack,
+                    manager.BackKeyRouter.Stack,
+                    "The stack must be injected into the router."
+                );
 
                 manager.Pool.MarkPooled("p1");
                 manager.Stack.Push("p1");
@@ -33,7 +37,11 @@ namespace Bun3.Unity.UI.Editor.Tests
                 manager.Stack.Pop();
                 manager.Stack.Push("p1");
 
-                Assert.AreSame(first, manager.Stack.Top, "The pool must be wired to the stack so the instance is reused.");
+                Assert.AreSame(
+                    first,
+                    manager.Stack.Top,
+                    "The pool must be wired to the stack so the instance is reused."
+                );
 
                 manager.Dispose();
 
@@ -94,9 +102,7 @@ namespace Bun3.Unity.UI.Editor.Tests
         [Test]
         public void Builder_PoolWithReleaser_Throws()
         {
-            var builder = new PopupManagerBuilder(CreatePopup)
-                .UsePool()
-                .WithReleaser(ReleasePopup);
+            var builder = new PopupManagerBuilder(CreatePopup).UsePool().WithReleaser(ReleasePopup);
 
             Assert.Throws<InvalidOperationException>(() => builder.Build());
         }
@@ -119,7 +125,10 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             Stack.Pop();
 
-            Assert.IsTrue(Created[0].BackgroundDim.activeSelf, "The dim returns to the owner below when the top closes.");
+            Assert.IsTrue(
+                Created[0].BackgroundDim.activeSelf,
+                "The dim returns to the owner below when the top closes."
+            );
         }
 
         [Test]
@@ -132,8 +141,10 @@ namespace Bun3.Unity.UI.Editor.Tests
             Stack.Push("p2"); // A dimless popup is topmost.
 
             Assert.IsNull(Created[1].BackgroundDim);
-            Assert.IsTrue(Created[0].BackgroundDim.activeSelf,
-                "When the topmost has no dim, the dim of the dim-owning popup below must stay on.");
+            Assert.IsTrue(
+                Created[0].BackgroundDim.activeSelf,
+                "When the topmost has no dim, the dim of the dim-owning popup below must stay on."
+            );
 
             Stack.Pop();
 

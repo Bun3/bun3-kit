@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using NUnit.Framework;
 
 namespace Bun3.State.Tests
 {
@@ -66,7 +66,11 @@ namespace Bun3.State.Tests
 
             journal.Rollback();
 
-            Assert.That(target.Restores, Is.EqualTo(new[] { "int:5", "int:1" }));
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                "int:5",
+                "int:1"
+            }));
         }
 
         [Test]
@@ -194,7 +198,12 @@ namespace Bun3.State.Tests
 
             journal.Rollback();
 
-            Assert.That(target.Restores, Is.EqualTo(new[] { "int:5", "string:first", "int:1" }));
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                "int:5",
+                "string:first",
+                "int:1"
+            }));
         }
 
         [Test]
@@ -208,17 +217,37 @@ namespace Bun3.State.Tests
 
             var failure = Assert.Throws<InvalidOperationException>(() => journal.Rollback());
             Assert.That(failure!.Message, Is.EqualTo("restore 2 failed"));
-            Assert.That(target.Restores, Is.EqualTo(new[] { 3, 2, 1 }));
-            Assert.That(Assert.Throws<InvalidOperationException>(() => journal.Rollback())!.Message,
-                Does.Contain("previous state completion failed"));
-            Assert.That(Assert.Throws<InvalidOperationException>(() => journal.Commit())!.Message,
-                Does.Contain("previous state completion failed"));
-            Assert.That(target.Restores, Is.EqualTo(new[] { 3, 2, 1 }));
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                3,
+                2,
+                1
+            }));
+            Assert.That(
+                Assert.Throws<InvalidOperationException>(() => journal.Rollback())!.Message,
+                Does.Contain("previous state completion failed")
+            );
+            Assert.That(
+                Assert.Throws<InvalidOperationException>(() => journal.Commit())!.Message,
+                Does.Contain("previous state completion failed")
+            );
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                3,
+                2,
+                1
+            }));
 
             journal.RecordValue((IStateValueTarget<int>)target, 0, 4);
             journal.Rollback();
 
-            Assert.That(target.Restores, Is.EqualTo(new[] { 3, 2, 1, 4 }));
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                3,
+                2,
+                1,
+                4
+            }));
         }
 
         [Test]
@@ -232,7 +261,12 @@ namespace Bun3.State.Tests
 
             var failure = Assert.Throws<AggregateException>(() => journal.Rollback());
 
-            Assert.That(target.Restores, Is.EqualTo(new[] { 3, 2, 1 }));
+            Assert.That(target.Restores, Is.EqualTo(new[]
+            {
+                3,
+                2,
+                1
+            }));
             Assert.That(failure!.InnerExceptions, Has.Count.EqualTo(2));
             Assert.That(failure.InnerExceptions[0].Message, Is.EqualTo("restore 3 failed"));
             Assert.That(failure.InnerExceptions[1].Message, Is.EqualTo("restore 1 failed"));
@@ -240,7 +274,10 @@ namespace Bun3.State.Tests
 
         private sealed class RecordingTarget : IStateValueTarget<int>, IStateValueTarget<string>
         {
-            internal List<string> Restores { get; } = new List<string>();
+            internal List<string> Restores
+            {
+                get;
+            } = new List<string>();
 
             void IStateValueTarget<int>.RestoreValue(int slot, int value)
             {
@@ -262,7 +299,10 @@ namespace Bun3.State.Tests
                 _throwOn = new HashSet<int>(throwOn);
             }
 
-            internal List<int> Restores { get; } = new List<int>();
+            internal List<int> Restores
+            {
+                get;
+            } = new List<int>();
 
             public void RestoreValue(int slot, int value)
             {

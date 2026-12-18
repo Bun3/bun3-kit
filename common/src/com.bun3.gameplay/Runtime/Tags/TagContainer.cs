@@ -13,7 +13,9 @@ namespace Bun3.Gameplay.Tags
             : base(catalog)
         {
             if ((uint)expectedExactKinds > 64u)
+            {
                 throw new ArgumentOutOfRangeException(nameof(expectedExactKinds));
+            }
 
             _indices = expectedExactKinds == 0 ? Array.Empty<ushort>() : new ushort[expectedExactKinds];
         }
@@ -29,12 +31,14 @@ namespace Bun3.Gameplay.Tags
         {
             if (destination.Length < _count)
             {
-                throw new ArgumentException(
-                    "Buffer is smaller than the explicit tag count.", nameof(destination));
+                throw new ArgumentException("Buffer is smaller than the explicit tag count.", nameof(destination));
             }
 
             for (var i = 0; i < _count; i++)
+            {
                 destination[i] = new GameplayTag(_indices[i]);
+            }
+
             return _count;
         }
 
@@ -51,13 +55,21 @@ namespace Bun3.Gameplay.Tags
             ValidateMutationTag(tag);
             var insertionIndex = TagSearch.LowerBound(_indices, _count, tag.Index, out _);
             if (insertionIndex < _count && _indices[insertionIndex] == tag.Index)
+            {
                 return false;
+            }
+
             if (_count == 64)
+            {
                 throw new InvalidOperationException("TagContainer can hold at most 64 explicit kinds.");
+            }
 
             EnsureCapacityForOneMore();
             if (insertionIndex < _count)
+            {
                 Array.Copy(_indices, insertionIndex, _indices, insertionIndex + 1, _count - insertionIndex);
+            }
+
             _indices[insertionIndex] = tag.Index;
             _count++;
             return true;
@@ -73,11 +85,16 @@ namespace Bun3.Gameplay.Tags
             ValidateMutationTag(tag);
             var removalIndex = TagSearch.LowerBound(_indices, _count, tag.Index, out _);
             if (removalIndex == _count || _indices[removalIndex] != tag.Index)
+            {
                 return false;
+            }
 
             var elementsAfter = _count - removalIndex - 1;
             if (elementsAfter != 0)
+            {
                 Array.Copy(_indices, removalIndex + 1, _indices, removalIndex, elementsAfter);
+            }
+
             _indices[--_count] = 0;
             return true;
         }
@@ -102,18 +119,26 @@ namespace Bun3.Gameplay.Tags
 
             var index = TagSearch.LowerBound(_indices, _count, tag.Index, out comparisons);
             if (index == _count)
+            {
                 return false;
+            }
+
             return exact ? _indices[index] == tag.Index : _indices[index] <= Catalog.GetSubtreeEnd(tag);
         }
 
         private void EnsureCapacityForOneMore()
         {
             if (_count < _indices.Length)
+            {
                 return;
+            }
 
             var newCapacity = _indices.Length == 0 ? 4 : _indices.Length * 2;
             if (newCapacity > 64)
+            {
                 newCapacity = 64;
+            }
+
             var expanded = new ushort[newCapacity];
             Array.Copy(_indices, expanded, _count);
             _indices = expanded;

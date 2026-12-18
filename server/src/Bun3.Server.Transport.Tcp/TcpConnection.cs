@@ -21,6 +21,7 @@ namespace Bun3.Server.Transport.Tcp
         private readonly IConnectionHandler _handler;
         private readonly ILogger _logger;
         private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
+
         // Header scratch buffers — sends are serialized by _sendLock, receives by the single loop, so reuse is safe.
         private readonly byte[] _sendHeader = new byte[PacketFormat.HeaderSize];
         private readonly byte[] _receiveHeader = new byte[PacketFormat.HeaderSize];
@@ -33,7 +34,8 @@ namespace Bun3.Server.Transport.Tcp
             TcpClient client,
             TcpTransportOptions options,
             IConnectionHandler handler,
-            ILogger logger)
+            ILogger logger
+        )
         {
             Id = id;
             _client = client;
@@ -44,9 +46,15 @@ namespace Bun3.Server.Transport.Tcp
             RemoteAddress = client.Client.RemoteEndPoint?.ToString();
         }
 
-        public long Id { get; }
+        public long Id
+        {
+            get;
+        }
 
-        public string? RemoteAddress { get; }
+        public string? RemoteAddress
+        {
+            get;
+        }
 
         public bool IsOpen => Volatile.Read(ref _closed) == 0;
 
@@ -114,8 +122,13 @@ namespace Bun3.Server.Transport.Tcp
                 return;
             }
 
-            _ = Task.Delay(GracefulCloseGrace).ContinueWith(
-                _ => DisposeSocket(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            _ = Task.Delay(GracefulCloseGrace)
+                .ContinueWith(
+                    _ => DisposeSocket(),
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default
+                );
         }
 
         private void DisposeSocket()
@@ -141,7 +154,8 @@ namespace Bun3.Server.Transport.Tcp
             {
                 while (true)
                 {
-                    var packet = await PacketFormat.ReadPacketAsync(_stream, _options.MaxPacketSize, _receiveHeader)
+                    var packet = await PacketFormat
+                        .ReadPacketAsync(_stream, _options.MaxPacketSize, _receiveHeader)
                         .ConfigureAwait(false);
                     if (packet == null)
                     {
@@ -150,7 +164,7 @@ namespace Bun3.Server.Transport.Tcp
 
                     if (IsOpen)
                     {
-                        _handler.OnPacket(this, packet);   // Not delivered during the half-close grace (drain).
+                        _handler.OnPacket(this, packet); // Not delivered during the half-close grace (drain).
                     }
                 }
             }

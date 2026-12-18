@@ -20,39 +20,73 @@ internal sealed class PlayersLifetimeService<TSession, TPlayer, TRequest, TRespo
     private readonly IOptions<ServerOptions> _options;
     private readonly PlayerCommandWorker<TPlayer>? _commands;
     private readonly PlayerServerLifecycle<TPlayer>? _lifecycle;
-    public PlayersLifetimeService(RpcServer<TSession, TRequest, TResponse, TUpdate> server,
-        PlayerRegistry<TPlayer> registry, TickLoop tickLoop, IOptions<ServerOptions> options, PlayerCommandWorker<TPlayer>? commands = null)
+
+    public PlayersLifetimeService(
+        RpcServer<TSession, TRequest, TResponse, TUpdate> server,
+        PlayerRegistry<TPlayer> registry,
+        TickLoop tickLoop,
+        IOptions<ServerOptions> options,
+        PlayerCommandWorker<TPlayer>? commands = null
+    )
     {
-        _server = server; _registry = registry; _tickLoop = tickLoop; _options = options; _commands = commands;
-        if (registry.WriteBinding?.Role == PlayerWriteRole.Server) _lifecycle = new(registry);
+        _server = server;
+        _registry = registry;
+        _tickLoop = tickLoop;
+        _options = options;
+        _commands = commands;
+        if (registry.WriteBinding?.Role == PlayerWriteRole.Server)
+        {
+            _lifecycle = new(registry);
+        }
     }
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (_lifecycle != null)
         {
             var prepared = await _lifecycle.PrepareAsync(cancellationToken).ConfigureAwait(false);
-            if (prepared.Outcome != PlayerWriteTransitionOutcome.Committed) throw new InvalidOperationException("Server write ownership could not be confirmed.");
+            if (prepared.Outcome != PlayerWriteTransitionOutcome.Committed)
+            {
+                throw new InvalidOperationException("Server write ownership could not be confirmed.");
+            }
         }
+
         try
         {
             if (_lifecycle != null)
             {
                 var activated = await _lifecycle.ActivateAsync(cancellationToken).ConfigureAwait(false);
-                if (activated.Outcome != PlayerWriteTransitionOutcome.Committed) throw new InvalidOperationException("Server activation could not be confirmed.");
+                if (activated.Outcome != PlayerWriteTransitionOutcome.Committed)
+                {
+                    throw new InvalidOperationException("Server activation could not be confirmed.");
+                }
             }
+
             await _server.StartAsync(cancellationToken).ConfigureAwait(false);
             _tickLoop.Start();
-            if (_commands != null) await _commands.StartAsync(cancellationToken).ConfigureAwait(false);
+            if (_commands != null)
+            {
+                await _commands.StartAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
         catch
         {
-            try { await StopAsync(CancellationToken.None).ConfigureAwait(false); } catch { }
+            try
+            {
+                await StopAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+            }
+
             throw;
         }
     }
+
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        _commands?.StopIntake(); _registry.StopAcceptingOperations();
+        _commands?.StopIntake();
+        _registry.StopAcceptingOperations();
         if (_lifecycle == null)
         {
             try
@@ -60,24 +94,65 @@ internal sealed class PlayersLifetimeService<TSession, TPlayer, TRequest, TRespo
                 await _tickLoop.StopAsync(cancellationToken).ConfigureAwait(false);
                 await _server.StopAsync(_options.Value.DrainTimeout, cancellationToken).ConfigureAwait(false);
             }
-            finally { await _registry.RetireAllAsync(CancellationToken.None).ConfigureAwait(false); }
+            finally
+            {
+                await _registry.RetireAllAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+
             return;
         }
+
         var errors = new List<Exception>();
         try
         {
             var draining = await _lifecycle.BeginDrainAsync(cancellationToken).ConfigureAwait(false);
-            if (draining.Outcome != PlayerWriteTransitionOutcome.Committed) errors.Add(new InvalidOperationException("Server drain transition is unconfirmed."));
+            if (draining.Outcome != PlayerWriteTransitionOutcome.Committed)
+            {
+                errors.Add(new InvalidOperationException("Server drain transition is unconfirmed."));
+            }
         }
-        catch (Exception ex) { errors.Add(ex); }
-        try { await _tickLoop.StopAsync(cancellationToken).ConfigureAwait(false); } catch (Exception ex) { errors.Add(ex); }
-        try { await _server.StopAsync(_options.Value.DrainTimeout, cancellationToken).ConfigureAwait(false); } catch (Exception ex) { errors.Add(ex); }
+        catch (Exception ex)
+        {
+            errors.Add(ex);
+        }
+
+        try
+        {
+            await _tickLoop.StopAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex);
+        }
+
+        try
+        {
+            await _server.StopAsync(_options.Value.DrainTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            errors.Add(ex);
+        }
+
         if (_commands != null)
-        { try { await _commands.StopAsync(cancellationToken).ConfigureAwait(false); } catch (Exception ex) { errors.Add(ex); } }
+        {
+            try
+            {
+                await _commands.StopAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex);
+            }
+        }
+
         if (errors.Count == 0)
         {
             var stopped = await _lifecycle.CompleteDrainAsync(cancellationToken).ConfigureAwait(false);
-            if (!stopped.OfflineConfirmed) throw new InvalidOperationException("Server shutdown did not confirm Offline write authority.");
+            if (!stopped.OfflineConfirmed)
+            {
+                throw new InvalidOperationException("Server shutdown did not confirm Offline write authority.");
+            }
         }
         else
         {

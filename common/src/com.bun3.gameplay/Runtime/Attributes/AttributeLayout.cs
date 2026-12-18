@@ -17,16 +17,31 @@ namespace Bun3.Gameplay.Attributes
             for (var i = 0; i < ids.Length; i++)
             {
                 if (!registry.Contains(ids[i]))
+                {
                     throw new ArgumentException($"Attribute {ids[i]} is not registered.", nameof(attributeIds));
+                }
+
                 if (i > 0 && ids[i] == ids[i - 1])
-                    throw new ArgumentException($"Attribute {registry.Describe(ids[i])} is declared more than once.", nameof(attributeIds));
-                if (ids[i] > maxId) maxId = ids[i];
+                {
+                    throw new ArgumentException(
+                        $"Attribute {registry.Describe(ids[i])} is declared more than once.",
+                        nameof(attributeIds)
+                    );
+                }
+
+                if (ids[i] > maxId)
+                {
+                    maxId = ids[i];
+                }
             }
 
             AttributeIds = ids;
             SlotByAttributeId = new int[maxId + 1];
             Array.Fill(SlotByAttributeId, -1);
-            for (var i = 0; i < ids.Length; i++) SlotByAttributeId[ids[i]] = i;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                SlotByAttributeId[ids[i]] = i;
+            }
 
             for (var i = 0; i < ids.Length; i++)
             {
@@ -40,30 +55,50 @@ namespace Bun3.Gameplay.Attributes
             var written = 0;
             for (var i = 0; i < order.Length; i++)
             {
-                if (Has(order[i])) EvaluationSlots[written++] = SlotByAttributeId[order[i]];
+                if (Has(order[i]))
+                {
+                    EvaluationSlots[written++] = SlotByAttributeId[order[i]];
+                }
             }
         }
 
-        internal AttributeRegistry Registry { get; }
+        internal AttributeRegistry Registry
+        {
+            get;
+        }
 
         /// <summary>Declared attribute ids, ascending; the index is the slot index.</summary>
-        internal ushort[] AttributeIds { get; }
+        internal ushort[] AttributeIds
+        {
+            get;
+        }
 
         /// <summary>Attribute id to slot index, -1 when undeclared.</summary>
-        internal int[] SlotByAttributeId { get; }
+        internal int[] SlotByAttributeId
+        {
+            get;
+        }
 
         /// <summary>Slot indices in clamp evaluation order (bounds before the values they clamp).</summary>
-        internal int[] EvaluationSlots { get; }
+        internal int[] EvaluationSlots
+        {
+            get;
+        }
 
         internal bool Has(ushort attributeId) =>
             attributeId < SlotByAttributeId.Length && SlotByAttributeId[attributeId] >= 0;
 
         private void RequireDeclared(AttributeRegistry registry, ushort owner, Operand? bound)
         {
-            if (!bound.HasValue || bound.Value.Kind != OperandKind.Attribute || Has(bound.Value.AttributeId)) return;
+            if (!bound.HasValue || bound.Value.Kind != OperandKind.Attribute || Has(bound.Value.AttributeId))
+            {
+                return;
+            }
+
             throw new ArgumentException(
                 $"Clamp of attribute {registry.Describe(owner)} references {registry.Describe(bound.Value.AttributeId)}, which is not in the archetype declaration.",
-                "attributeIds");
+                "attributeIds"
+            );
         }
     }
 }

@@ -22,7 +22,7 @@ namespace Bun3.Gameplay.Abilities
 
         private GrantEntry[] _grants = Array.Empty<GrantEntry>();
         private int _count;
-        private bool _sharedGrants;   // _grants belongs to an archetype until the first change copies it
+        private bool _sharedGrants; // _grants belongs to an archetype until the first change copies it
 
         /// <summary>Creates an empty ability set.</summary>
         public AbilitySet()
@@ -42,7 +42,11 @@ namespace Bun3.Gameplay.Abilities
         internal static AbilitySet ForArchetype(int[] abilityIds, int[] levels)
         {
             var grants = new AbilitySet();
-            for (var i = 0; i < abilityIds.Length; i++) grants.Grant(abilityIds[i], GrantSource.Archetype(), levels[i]);
+            for (var i = 0; i < abilityIds.Length; i++)
+            {
+                grants.Grant(abilityIds[i], GrantSource.Archetype(), levels[i]);
+            }
+
             return grants;
         }
 
@@ -51,7 +55,11 @@ namespace Bun3.Gameplay.Abilities
 
         /// <summary>Incremented whenever the grant list changes — a grant, a level change, a revoke that
         /// removed something, or a restore. Redraw an ability bar only when it changes.</summary>
-        public int Version { get; private set; }
+        public int Version
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Returns the grant at <paramref name="index"/> in canonical order (ability id ascending,
         /// then origin). An ability granted by several origins appears once per origin, adjacently.</summary>
@@ -59,7 +67,11 @@ namespace Bun3.Gameplay.Abilities
         /// <returns>Value copy of the grant.</returns>
         public AbilityGrantInfo GetGrant(int index)
         {
-            if ((uint)index >= (uint)_count) throw new ArgumentOutOfRangeException(nameof(index));
+            if ((uint)index >= (uint)_count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+
             var grant = _grants[index];
             return new AbilityGrantInfo(grant.AbilityId, grant.Source, grant.Level);
         }
@@ -72,12 +84,19 @@ namespace Bun3.Gameplay.Abilities
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the level is below 1.</exception>
         public void Grant(int abilityId, GrantSource source, int level)
         {
-            if (level < 1) throw new ArgumentOutOfRangeException(nameof(level), "Ability level must be at least 1.");
+            if (level < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level), "Ability level must be at least 1.");
+            }
 
             var position = FindInsertPosition(abilityId, source, out var exists);
             if (exists)
             {
-                if (_grants[position].Level == level) return;
+                if (_grants[position].Level == level)
+                {
+                    return;
+                }
+
                 Own(0);
                 _grants[position].Level = level;
                 Version++;
@@ -86,7 +105,12 @@ namespace Bun3.Gameplay.Abilities
 
             Own(1);
             Array.Copy(_grants, position, _grants, position + 1, _count - position);
-            _grants[position] = new GrantEntry { AbilityId = abilityId, Source = source, Level = level };
+            _grants[position] = new GrantEntry
+            {
+                AbilityId = abilityId,
+                Source = source,
+                Level = level,
+            };
             _count++;
             Version++;
         }
@@ -99,16 +123,25 @@ namespace Bun3.Gameplay.Abilities
             var removed = 0;
             for (var i = 0; i < _count; i++)
             {
-                if (_grants[i].Source == source) removed++;
+                if (_grants[i].Source == source)
+                {
+                    removed++;
+                }
             }
 
-            if (removed == 0) return 0;
+            if (removed == 0)
+            {
+                return 0;
+            }
 
             Own(0);
             var kept = 0;
             for (var i = 0; i < _count; i++)
             {
-                if (_grants[i].Source != source) _grants[kept++] = _grants[i];
+                if (_grants[i].Source != source)
+                {
+                    _grants[kept++] = _grants[i];
+                }
             }
 
             _count = kept;
@@ -123,7 +156,10 @@ namespace Bun3.Gameplay.Abilities
         {
             for (var i = 0; i < _count; i++)
             {
-                if (_grants[i].AbilityId == abilityId) return true;
+                if (_grants[i].AbilityId == abilityId)
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -137,7 +173,10 @@ namespace Bun3.Gameplay.Abilities
             var level = 0;
             for (var i = 0; i < _count; i++)
             {
-                if (_grants[i].AbilityId == abilityId && _grants[i].Level > level) level = _grants[i].Level;
+                if (_grants[i].AbilityId == abilityId && _grants[i].Level > level)
+                {
+                    level = _grants[i].Level;
+                }
             }
 
             return level;
@@ -160,14 +199,22 @@ namespace Bun3.Gameplay.Abilities
         /// <param name="snapshot">Snapshot to restore.</param>
         public void RestoreSnapshot(AbilitySetSnapshot snapshot)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
 
             var rows = snapshot.Grants;
             _grants = new GrantEntry[rows.Length];
             _sharedGrants = false;
             for (var i = 0; i < rows.Length; i++)
             {
-                _grants[i] = new GrantEntry { AbilityId = rows[i].AbilityId, Source = rows[i].Source, Level = rows[i].Level };
+                _grants[i] = new GrantEntry
+                {
+                    AbilityId = rows[i].AbilityId,
+                    Source = rows[i].Source,
+                    Level = rows[i].Level,
+                };
             }
 
             _count = rows.Length;
@@ -181,7 +228,11 @@ namespace Bun3.Gameplay.Abilities
             for (var i = 0; i < _count; i++)
             {
                 var current = _grants[i];
-                if (current.AbilityId < abilityId) continue;
+                if (current.AbilityId < abilityId)
+                {
+                    continue;
+                }
+
                 if (current.AbilityId > abilityId)
                 {
                     exists = false;
@@ -189,7 +240,11 @@ namespace Bun3.Gameplay.Abilities
                 }
 
                 var order = current.Source.CompareTo(source);
-                if (order < 0) continue;
+                if (order < 0)
+                {
+                    continue;
+                }
+
                 exists = order == 0;
                 return i;
             }
@@ -202,7 +257,11 @@ namespace Bun3.Gameplay.Abilities
         private void Own(int extra)
         {
             var needed = _count + extra;
-            if (!_sharedGrants && needed <= _grants.Length) return;
+            if (!_sharedGrants && needed <= _grants.Length)
+            {
+                return;
+            }
+
             var capacity = Math.Max(4, _sharedGrants ? needed : Math.Max(needed, _grants.Length * 2));
             var owned = new GrantEntry[capacity];
             Array.Copy(_grants, owned, _count);
@@ -222,12 +281,21 @@ namespace Bun3.Gameplay.Abilities
         }
 
         /// <summary>Compiled ability id.</summary>
-        public int AbilityId { get; }
+        public int AbilityId
+        {
+            get;
+        }
 
         /// <summary>Origin that granted the ability.</summary>
-        public GrantSource Source { get; }
+        public GrantSource Source
+        {
+            get;
+        }
 
         /// <summary>Level this origin grants.</summary>
-        public int Level { get; }
+        public int Level
+        {
+            get;
+        }
     }
 }

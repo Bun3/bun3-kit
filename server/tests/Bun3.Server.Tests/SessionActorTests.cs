@@ -17,13 +17,15 @@ public class SessionActorTests
     {
         private readonly Func<ScriptedSession, ReadOnlyMemory<byte>, ValueTask> _onPacket;
         private readonly Func<Exception, ErrorDecision>? _onError;
-        public readonly TaskCompletionSource<Exception?> Disconnected =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Disconnected = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
         public ScriptedSession(
             IConnection connection,
             Func<ScriptedSession, ReadOnlyMemory<byte>, ValueTask> onPacket,
-            Func<Exception, ErrorDecision>? onError = null)
+            Func<Exception, ErrorDecision>? onError = null
+        )
             : base(connection)
         {
             _onPacket = onPacket;
@@ -50,7 +52,8 @@ public class SessionActorTests
             ITransportListener transport,
             Func<IConnection, ScriptedSession> factory,
             int maxQueuedPackets = 256,
-            ILogger? logger = null)
+            ILogger? logger = null
+        )
             : base(transport, logger, maxQueuedPackets)
         {
             _factory = factory;
@@ -70,13 +73,20 @@ public class SessionActorTests
         var server = new TestServer(transport, conn => new ScriptedSession(conn, (_, packet) =>
         {
             processed.Add(BitConverter.ToInt32(packet.Span));
-            if (processed.Count == 100) done.TrySetResult();
+            if (processed.Count == 100)
+            {
+                done.TrySetResult();
+            }
+
             return default;
         }));
         await server.StartAsync();
 
         var conn = transport.Connect(1);
-        for (var i = 0; i < 100; i++) conn.ReceivePacket(BitConverter.GetBytes(i));
+        for (var i = 0; i < 100; i++)
+        {
+            conn.ReceivePacket(BitConverter.GetBytes(i));
+        }
 
         await done.Task.WaitAsync(Timeout);
         Assert.That(processed, Is.EqualTo(Enumerable.Range(0, 100)));
@@ -93,15 +103,28 @@ public class SessionActorTests
         var server = new TestServer(transport, conn => new ScriptedSession(conn, async (_, _) =>
         {
             var now = Interlocked.Increment(ref concurrent);
-            if (now > 1) Volatile.Write(ref overlapped, true);
+            if (now > 1)
+            {
+                Volatile.Write(ref overlapped, true);
+            }
+
             await Task.Delay(1);
             Interlocked.Decrement(ref concurrent);
-            if (Interlocked.Increment(ref count) == 50) done.TrySetResult();
+            if (Interlocked.Increment(ref count) == 50)
+            {
+                done.TrySetResult();
+            }
         }));
         await server.StartAsync();
 
         var conn = transport.Connect(1);
-        for (var i = 0; i < 50; i++) conn.ReceivePacket(new byte[] { 1 });
+        for (var i = 0; i < 50; i++)
+        {
+            conn.ReceivePacket(new byte[]
+            {
+                1
+            });
+        }
 
         await done.Task.WaitAsync(Timeout);
         Assert.That(Volatile.Read(ref overlapped), Is.False);
@@ -113,21 +136,27 @@ public class SessionActorTests
         var transport = new FakeTransport();
         var firstPacketEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var server = new TestServer(
-            transport,
-            conn => new ScriptedSession(conn, async (_, _) =>
+        var server = new TestServer(transport, conn => new ScriptedSession(conn, async (_, _) =>
             {
                 firstPacketEntered.TrySetResult();
                 await release.Task; // block on the first packet to build up the queue
-            }),
-            maxQueuedPackets: 8);
+            }), maxQueuedPackets: 8);
         await server.StartAsync();
 
         var conn = transport.Connect(1);
-        conn.ReceivePacket(new byte[] { 0 });
+        conn.ReceivePacket(new byte[]
+        {
+            0
+        });
         await firstPacketEntered.Task.WaitAsync(Timeout);
         var session = server.Sessions.Single(); // capture the session before shutdown
-        for (var i = 0; i < 20; i++) conn.ReceivePacket(new byte[] { 1 }); // exceeds 8
+        for (var i = 0; i < 20; i++)
+        {
+            conn.ReceivePacket(new byte[]
+            {
+                1
+            }); // exceeds 8
+        }
 
         release.TrySetResult(); // unblock so the loop consumes the shutdown signal
         await session.Disconnected.Task.WaitAsync(Timeout);
@@ -138,13 +167,17 @@ public class SessionActorTests
     public async Task Handler_exception_closes_session_by_default()
     {
         var transport = new FakeTransport();
-        var server = new TestServer(transport, conn => new ScriptedSession(conn,
-            (_, _) => throw new InvalidOperationException("boom")));
+        var server = new TestServer(transport, conn => new ScriptedSession(conn, (_, _) =>
+            throw new InvalidOperationException("boom")
+        ));
         await server.StartAsync();
 
         var conn = transport.Connect(1);
         var session = server.Sessions.Single();
-        conn.ReceivePacket(new byte[] { 1 });
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        });
 
         await session.Disconnected.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -154,13 +187,19 @@ public class SessionActorTests
     public async Task Throwing_logger_does_not_zombify_session_on_handler_error()
     {
         var transport = new FakeTransport();
-        var server = new TestServer(transport, conn => new ScriptedSession(conn,
-            (_, _) => throw new InvalidOperationException("boom")), logger: new ThrowingLogger());
+        var server = new TestServer(
+            transport,
+            conn => new ScriptedSession(conn, (_, _) => throw new InvalidOperationException("boom")),
+            logger: new ThrowingLogger()
+        );
         await server.StartAsync();
 
         var conn = transport.Connect(1);
         var session = server.Sessions.Single();
-        conn.ReceivePacket(new byte[] { 1 });
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        });
 
         await session.Disconnected.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -169,7 +208,8 @@ public class SessionActorTests
 
     private sealed class ThrowingLogger : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
@@ -178,8 +218,8 @@ public class SessionActorTests
             EventId eventId,
             TState state,
             Exception? exception,
-            Func<TState, Exception?, string> formatter) =>
-            throw new InvalidOperationException("logger failure");
+            Func<TState, Exception?, string> formatter
+        ) => throw new InvalidOperationException("logger failure");
     }
 
     [Test]
@@ -192,20 +232,34 @@ public class SessionActorTests
             conn,
             (_, packet) =>
             {
-                if (packet.Span[0] == 1) throw new InvalidOperationException("boom");
+                if (packet.Span[0] == 1)
+                {
+                    throw new InvalidOperationException("boom");
+                }
+
                 processed.Add(packet.Span[0]);
                 done.TrySetResult();
                 return default;
             },
-            onError: _ => ErrorDecision.Continue));
+            onError: _ => ErrorDecision.Continue
+        ));
         await server.StartAsync();
 
         var conn = transport.Connect(1);
-        conn.ReceivePacket(new byte[] { 1 }); // throws — ignored
-        conn.ReceivePacket(new byte[] { 2 }); // must still be processed
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        }); // throws — ignored
+        conn.ReceivePacket(new byte[]
+        {
+            2
+        }); // must still be processed
 
         await done.Task.WaitAsync(Timeout);
-        Assert.That(processed, Is.EqualTo(new byte[] { 2 }));
+        Assert.That(processed, Is.EqualTo(new byte[]
+        {
+            2
+        }));
         Assert.That(conn.IsOpen, Is.True);
     }
 
@@ -245,6 +299,7 @@ public class SessionActorTests
         {
             await s.Disconnected.Task.WaitAsync(Timeout);
         }
+
         Assert.That(server.IsRunning, Is.False);
     }
 
@@ -265,16 +320,28 @@ public class SessionActorTests
 
         var conn = transport.Connect(1);
         var session = server.Sessions.Single();
-        conn.ReceivePacket(new byte[] { 1 });
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        });
         await firstPacketEntered.Task.WaitAsync(Timeout);
-        conn.ReceivePacket(new byte[] { 2 });
-        conn.ReceivePacket(new byte[] { 3 });
+        conn.ReceivePacket(new byte[]
+        {
+            2
+        });
+        conn.ReceivePacket(new byte[]
+        {
+            3
+        });
 
         conn.Close(); // close signal — queued 2 and 3 must not be processed
         release.TrySetResult();
 
         await session.Disconnected.Task.WaitAsync(Timeout);
-        Assert.That(processed, Is.EqualTo(new byte[] { 1 }));
+        Assert.That(processed, Is.EqualTo(new byte[]
+        {
+            1
+        }));
     }
 
     [Test]
@@ -284,12 +351,16 @@ public class SessionActorTests
         var server = new TestServer(transport, conn => new ScriptedSession(
             conn,
             (_, _) => throw new InvalidOperationException("boom"),
-            onError: _ => throw new InvalidOperationException("hook failure")));
+            onError: _ => throw new InvalidOperationException("hook failure")
+        ));
         await server.StartAsync();
 
         var conn = transport.Connect(1);
         var session = server.Sessions.Single();
-        conn.ReceivePacket(new byte[] { 1 });
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        });
 
         await session.Disconnected.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -318,9 +389,15 @@ public class SessionActorTests
         Assert.That(first.IsOpen, Is.True);
         Assert.That(server.Sessions.Single(), Is.SameAs(session)); // existing session kept
 
-        first.ReceivePacket(new byte[] { 7 }); // existing session keeps working
+        first.ReceivePacket(new byte[]
+        {
+            7
+        }); // existing session keeps working
         await done.Task.WaitAsync(Timeout);
-        Assert.That(processed, Is.EqualTo(new byte[] { 7 }));
+        Assert.That(processed, Is.EqualTo(new byte[]
+        {
+            7
+        }));
     }
 
     [Test]
@@ -367,7 +444,10 @@ public class SessionActorTests
         }));
         await server.StartAsync();
         var conn = transport.Connect(1);
-        conn.ReceivePacket(new byte[] { 1 });
+        conn.ReceivePacket(new byte[]
+        {
+            1
+        });
         await firstPacketEntered.Task.WaitAsync(Timeout);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
@@ -393,10 +473,14 @@ public class SessionActorTests
 
     private sealed class RejectingSession : Session
     {
-        public readonly TaskCompletionSource<Exception?> Disconnected =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Disconnected = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
-        public RejectingSession(IConnection connection) : base(connection) { }
+        public RejectingSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         protected override ValueTask OnConnectedAsync()
         {

@@ -35,7 +35,10 @@ namespace Bun3.Unity.Window.Tests
                 try
                 {
                     var result = WindowTransparency.Apply(
-                        camera, TransparencyPreference.Auto, new Color(1f, 0f, 1f, 1f));
+                        camera,
+                        TransparencyPreference.Auto,
+                        new Color(1f, 0f, 1f, 1f)
+                    );
 
                     Assert.That(result, Is.EqualTo(TransparencyMethod.None));
                     Assert.That(WindowTransparency.ActiveMethod, Is.EqualTo(TransparencyMethod.None));

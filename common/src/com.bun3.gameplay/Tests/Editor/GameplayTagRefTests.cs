@@ -34,8 +34,7 @@ namespace Bun3.Gameplay.Unity.Tests
 
             Assert.That(resolved, Is.True);
             Assert.That(tag, Is.EqualTo(GameplayTag.None));
-            Assert.That(default(GameplayTagRef).ResolveRequired(catalog),
-                Is.EqualTo(GameplayTag.None));
+            Assert.That(default(GameplayTagRef).ResolveRequired(catalog), Is.EqualTo(GameplayTag.None));
         }
 
         /// <summary>Verifies a reference built from an empty string behaves as the same value as None.</summary>
@@ -93,8 +92,7 @@ namespace Bun3.Gameplay.Unity.Tests
                 Assert.That(host.Tag.Path, Is.EqualTo("Legacy..Broken"));
                 Assert.That(resolved, Is.False);
                 Assert.That(tag, Is.EqualTo(GameplayTag.None));
-                Assert.Throws<ArgumentException>(
-                    () => host.Tag.ResolveRequired(CreateCatalog("ability.attack")));
+                Assert.Throws<ArgumentException>(() => host.Tag.ResolveRequired(CreateCatalog("ability.attack")));
             }
             finally
             {
@@ -128,10 +126,15 @@ namespace Bun3.Gameplay.Unity.Tests
                 new TagSourceDescriptor("game", "Game", TagSourceKind.GameJson, false),
                 "ProjectSettings/GameplayTags.json",
                 tags,
-                Array.Empty<TagSourceRedirect>());
+                Array.Empty<TagSourceRedirect>()
+            );
             var compilation = TagCatalogCompiler.Compile(
-                new[] { source },
-                new TagCatalogIdentity("tag-ref-tests", "0.0.0-dev"));
+                new[]
+                {
+                    source
+                },
+                new TagCatalogIdentity("tag-ref-tests", "0.0.0-dev")
+            );
             Assert.That(compilation.Succeeded, Is.True);
             return compilation.Catalog!;
         }

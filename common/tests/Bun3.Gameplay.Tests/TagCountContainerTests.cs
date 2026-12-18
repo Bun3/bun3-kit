@@ -141,7 +141,9 @@ public sealed class TagCountContainerTests
         var flat = TagCatalogTestData.Load(TagCatalogTestData.BuildFlatCatalog(65));
         var counts = flat.CreateCountContainer(64);
         for (ushort i = 1; i <= 64; i++)
+        {
             counts.Add(flat.GetRequiredByIndex(i));
+        }
 
         Assert.Throws<InvalidOperationException>(() => counts.Add(flat.GetRequiredByIndex(65)));
         Assert.That(counts.ExactKindCount, Is.EqualTo(64));
@@ -169,7 +171,9 @@ public sealed class TagCountContainerTests
         var catalog = TagCatalogTestData.Load(TagCatalogTestData.BuildChainCatalog(64, 16, true));
         var counts = catalog.CreateCountContainer(64);
         for (var i = 0; i < 64; i++)
+        {
             counts.Add(catalog.GetRequired(TagCatalogTestData.ChainLeaf(i, 16)));
+        }
 
         for (ushort i = 1; i <= catalog.Count; i++)
         {
@@ -184,7 +188,9 @@ public sealed class TagCountContainerTests
         var catalog = TagCatalogTestData.Load(TagCatalogTestData.BuildChainCatalog(64, 16, false));
         var counts = catalog.CreateCountContainer(64);
         for (var i = 0; i < 64; i++)
+        {
             counts.Add(catalog.GetRequired(TagCatalogTestData.ChainLeaf(i, 16)));
+        }
 
         Assert.That(counts.ExactKindCount, Is.EqualTo(64));
         Assert.That(counts.Count(catalog.GetRequired(TagCatalogTestData.ChainLeaf(63, 16))), Is.EqualTo(1));
@@ -213,7 +219,10 @@ public sealed class TagCountContainerTests
         _counts.Add(_ghost);
         _counts.Add(_rooted);
         var sentinel = new TagCountEntry(_state, 7);
-        var destination = new[] { sentinel };
+        var destination = new[]
+        {
+            sentinel
+        };
 
         Assert.Throws<ArgumentException>(() => _counts.CopyExactEntries(destination.AsSpan()));
         Assert.That(destination[0], Is.EqualTo(sentinel));

@@ -38,13 +38,22 @@ namespace Bun3.Gameplay.Effects
         }
 
         /// <summary>Target id.</summary>
-        public TargetId Id { get; }
+        public TargetId Id
+        {
+            get;
+        }
 
         /// <summary>Attribute set of this target.</summary>
-        public AttributeSet Attributes { get; }
+        public AttributeSet Attributes
+        {
+            get;
+        }
 
         /// <summary>Tags this target owns, with their counts.</summary>
-        public TagCountContainer Tags { get; }
+        public TagCountContainer Tags
+        {
+            get;
+        }
 
         /// <summary>Number of currently active effect instances.</summary>
         public int ActiveEffectCount => _activeEffects.Count;
@@ -59,16 +68,32 @@ namespace Bun3.Gameplay.Effects
         internal List<EffectInstance> OngoingEffects => _ongoingEffects;
 
         /// <summary>Active instances whose effect has OnEvent chains. Zero lets event dispatch skip the scan.</summary>
-        internal int EventListenerCount { get; private set; }
+        internal int EventListenerCount
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Pipeline that advances this target's time and records its attribute changes.</summary>
-        internal EffectPipeline? Owner { get; set; }
+        internal EffectPipeline? Owner
+        {
+            get;
+            set;
+        }
 
         /// <summary>Last tick whose time step is reflected in the timed instances' counters.</summary>
-        internal long AdvancedThrough { get; set; } = UnknownTick;
+        internal long AdvancedThrough
+        {
+            get;
+            set;
+        } = UnknownTick;
 
         /// <summary>Earliest tick on which a timed instance fires or expires; never later than the truth.</summary>
-        internal long NextDueTick { get; set; } = DueNow;
+        internal long NextDueTick
+        {
+            get;
+            set;
+        } = DueNow;
 
         /// <summary>Applies the time steps owed to this target by its owner, if any, before counters are read.</summary>
         internal void SyncTime() => Owner?.CatchUp(this);
@@ -82,12 +107,18 @@ namespace Bun3.Gameplay.Effects
 
         internal void GrantTags(GameplayTag[] tags)
         {
-            for (var i = 0; i < tags.Length; i++) Tags.Add(tags[i]);
+            for (var i = 0; i < tags.Length; i++)
+            {
+                Tags.Add(tags[i]);
+            }
         }
 
         internal void RevokeTags(GameplayTag[] tags)
         {
-            for (var i = 0; i < tags.Length; i++) Tags.Remove(tags[i]);
+            for (var i = 0; i < tags.Length; i++)
+            {
+                Tags.Remove(tags[i]);
+            }
         }
 
         /// <summary>Returns a value copy of the active instance at <paramref name="index"/> (ascending instance id).</summary>
@@ -108,7 +139,11 @@ namespace Bun3.Gameplay.Effects
             SyncTime();
             for (var i = 0; i < _activeEffects.Count; i++)
             {
-                if (_activeEffects[i].Id != instanceId) continue;
+                if (_activeEffects[i].Id != instanceId)
+                {
+                    continue;
+                }
+
                 info = new ActiveEffectInfo(_activeEffects[i]);
                 return true;
             }
@@ -122,9 +157,18 @@ namespace Bun3.Gameplay.Effects
         /// <param name="registry">Registry holding the attribute definitions.</param>
         /// <param name="attributeIds">Attribute ids this target declares.</param>
         /// <param name="tagCatalog">Tag catalog used for owned-tag counting.</param>
-        public EffectTarget(TargetId id, AttributeRegistry registry, ReadOnlySpan<ushort> attributeIds, TagCatalog tagCatalog)
+        public EffectTarget(
+            TargetId id,
+            AttributeRegistry registry,
+            ReadOnlySpan<ushort> attributeIds,
+            TagCatalog tagCatalog
+        )
         {
-            if (tagCatalog is null) throw new ArgumentNullException(nameof(tagCatalog));
+            if (tagCatalog is null)
+            {
+                throw new ArgumentNullException(nameof(tagCatalog));
+            }
+
             Id = id;
             Attributes = new AttributeSet(registry, attributeIds);
             Tags = tagCatalog.CreateCountContainer();
@@ -142,23 +186,45 @@ namespace Bun3.Gameplay.Effects
         internal void InsertActive(EffectInstance instance, CompiledEffect effect)
         {
             InsertById(_activeEffects, instance);
-            if (effect.HasEventChains) EventListenerCount++;
+            if (effect.HasEventChains)
+            {
+                EventListenerCount++;
+            }
+
             if (AdvancesWithTime(effect))
             {
                 InsertById(_timedEffects, instance);
                 NextDueTick = DueNow;
             }
 
-            if (effect.OngoingConditions.Length > 0) InsertById(_ongoingEffects, instance);
+            if (effect.OngoingConditions.Length > 0)
+            {
+                InsertById(_ongoingEffects, instance);
+            }
         }
 
         /// <summary>Removes an instance from the active list and the phase lists.</summary>
         internal void RemoveActive(EffectInstance instance, CompiledEffect effect)
         {
-            if (!_activeEffects.Remove(instance)) return;
-            if (effect.HasEventChains) EventListenerCount--;
-            if (AdvancesWithTime(effect)) _timedEffects.Remove(instance);
-            if (effect.OngoingConditions.Length > 0) _ongoingEffects.Remove(instance);
+            if (!_activeEffects.Remove(instance))
+            {
+                return;
+            }
+
+            if (effect.HasEventChains)
+            {
+                EventListenerCount--;
+            }
+
+            if (AdvancesWithTime(effect))
+            {
+                _timedEffects.Remove(instance);
+            }
+
+            if (effect.OngoingConditions.Length > 0)
+            {
+                _ongoingEffects.Remove(instance);
+            }
         }
 
         private static bool AdvancesWithTime(CompiledEffect effect) =>
@@ -167,7 +233,11 @@ namespace Bun3.Gameplay.Effects
         private static void InsertById(List<EffectInstance> list, EffectInstance instance)
         {
             var position = list.Count;
-            while (position > 0 && list[position - 1].Id > instance.Id) position--;
+            while (position > 0 && list[position - 1].Id > instance.Id)
+            {
+                position--;
+            }
+
             list.Insert(position, instance);
         }
 
@@ -176,7 +246,10 @@ namespace Bun3.Gameplay.Effects
         {
             for (var i = 0; i < _drHistoryCount; i++)
             {
-                if (_drHistory[i].CategoryTagIndex == categoryTagIndex) return i;
+                if (_drHistory[i].CategoryTagIndex == categoryTagIndex)
+                {
+                    return i;
+                }
             }
 
             if (_drHistoryCount == _drHistory.Length)
@@ -186,7 +259,9 @@ namespace Bun3.Gameplay.Effects
 
             _drHistory[_drHistoryCount] = new DrHistoryEntry
             {
-                CategoryTagIndex = categoryTagIndex, AppliedCount = 0, LastAppliedTick = long.MinValue,
+                CategoryTagIndex = categoryTagIndex,
+                AppliedCount = 0,
+                LastAppliedTick = long.MinValue,
             };
             return _drHistoryCount++;
         }

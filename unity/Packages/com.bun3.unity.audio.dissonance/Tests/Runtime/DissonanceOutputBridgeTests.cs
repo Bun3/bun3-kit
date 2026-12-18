@@ -12,11 +12,15 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
         [Test]
         public void PlaybackPrefabHasAnOutputOwnershipBridge()
         {
-            var bridge = AppDomain.CurrentDomain.GetAssemblies()
+            var bridge = AppDomain
+                .CurrentDomain.GetAssemblies()
                 .Select(assembly => assembly.GetType("Bun3.Unity.Audio.Dissonance.DissonanceOutputBridge"))
                 .FirstOrDefault(type => type != null);
-            Assert.That(bridge, Is.Not.Null,
-                "Dissonance playback requires an adapter that binds external ownership to each enabled playback lifetime.");
+            Assert.That(
+                bridge,
+                Is.Not.Null,
+                "Dissonance playback requires an adapter that binds external ownership to each enabled playback lifetime."
+            );
         }
 
         [Test]
@@ -33,13 +37,20 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
                 go.AddComponent<VoicePlayback>();
                 var bridge = (MonoBehaviour)go.AddComponent(type);
                 source.volume = 0.8f;
-                type.GetMethod("Bind").Invoke(bridge, new object[] { registry, new ExternalAudioSettings(gain: 0.4f) });
+                type.GetMethod("Bind").Invoke(bridge, new object[]
+                {
+                    registry,
+                    new ExternalAudioSettings(gain: 0.4f)
+                });
                 go.SetActive(true);
                 type.GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(bridge, null);
                 Assert.That(source.volume, Is.EqualTo(0.4f));
                 ((IAudioOutputSubscriber)bridge).OnAudioPlayback(new ArraySegment<float>(new float[3]), false);
                 Assert.That(type.GetProperty("ReceivedSamples").GetValue(bridge), Is.EqualTo(3L));
-                type.GetMethod("SetGain").Invoke(bridge, new object[] { 0.2f });
+                type.GetMethod("SetGain").Invoke(bridge, new object[]
+                {
+                    0.2f
+                });
                 type.GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(bridge, null);
                 Assert.That(source.volume, Is.EqualTo(0.8f));
                 ((IAudioOutputSubscriber)bridge).OnAudioPlayback(new ArraySegment<float>(new float[7]), true);
@@ -47,7 +58,10 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
                 Assert.That(source.volume, Is.EqualTo(0.4f));
                 Assert.That(type.GetProperty("ReceivedSamples").GetValue(bridge), Is.EqualTo(0L));
             }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
         }
 
         [Test]
@@ -71,15 +85,34 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
                 source.mute = true;
                 source.spatialBlend = 0.6f;
                 source.transform.position = new Vector3(2, 3, 4);
-                type.GetMethod("Bind").Invoke(bridge, new object[] { registry, new ExternalAudioSettings(gain: 0.3f) });
+                type.GetMethod("Bind").Invoke(bridge, new object[]
+                {
+                    registry,
+                    new ExternalAudioSettings(gain: 0.3f)
+                });
                 samples.Start();
-                var cached = (IAudioOutputSubscriber[])typeof(SamplePlaybackComponent)
-                    .GetField("_subscribers", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(samples);
+                var cached = (IAudioOutputSubscriber[])
+                    typeof(SamplePlaybackComponent)
+                        .GetField("_subscribers", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(samples);
                 Assert.That(cached, Does.Contain((IAudioOutputSubscriber)bridge));
-                var pcm = new[] { 0.25f, -0.5f, 0.75f };
+                var pcm = new[]
+                {
+                    0.25f,
+                    -0.5f,
+                    0.75f
+                };
                 foreach (var subscriber in cached)
+                {
                     subscriber.OnAudioPlayback(new ArraySegment<float>(pcm, 1, 2), true);
-                Assert.That(pcm, Is.EqualTo(new[] { 0.25f, -0.5f, 0.75f }));
+                }
+
+                Assert.That(pcm, Is.EqualTo(new[]
+                {
+                    0.25f,
+                    -0.5f,
+                    0.75f
+                }));
                 Assert.That(type.GetProperty("ReceivedSamples").GetValue(bridge), Is.EqualTo(2L));
                 type.GetMethod("Unbind").Invoke(bridge, null);
                 Assert.That(source.clip, Is.SameAs(clip));
@@ -99,7 +132,8 @@ namespace Bun3.Unity.Audio.Dissonance.Tests
 
         private static Type FindBridge()
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            var type = AppDomain
+                .CurrentDomain.GetAssemblies()
                 .Select(assembly => assembly.GetType("Bun3.Unity.Audio.Dissonance.DissonanceOutputBridge"))
                 .FirstOrDefault(candidate => candidate != null);
             Assert.That(type, Is.Not.Null, "The output ownership bridge is missing.");

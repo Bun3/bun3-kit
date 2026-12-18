@@ -9,17 +9,18 @@ namespace Bun3.Gameplay.Editor.Tags
 {
     internal static class GameplayTagPublishedCatalogValidator
     {
-        internal static GameplayTagPublishedCatalogContext ResolvePublishedCatalog()
-            => Execute(() => Resolve(
-                GameplayTagBuildContextProviderDiscovery.Discover(),
-                GameplayTagProjectSettings.ReadConfiguredCatalogId()));
+        internal static GameplayTagPublishedCatalogContext ResolvePublishedCatalog() =>
+            Execute(() =>
+                Resolve(
+                    GameplayTagBuildContextProviderDiscovery.Discover(),
+                    GameplayTagProjectSettings.ReadConfiguredCatalogId()
+                )
+            );
 
         internal static string ResolveAndValidate(IReadOnlyList<Type> providerTypes) =>
             ResolveAndValidate(providerTypes, null);
 
-        internal static string ResolveAndValidate(
-            IReadOnlyList<Type> providerTypes,
-            string? configuredCatalogId) =>
+        internal static string ResolveAndValidate(IReadOnlyList<Type> providerTypes, string? configuredCatalogId) =>
             Execute(() => Validate(Resolve(providerTypes, configuredCatalogId)));
 
         internal static string Validate(GameplayTagPublishedCatalogContext context) =>
@@ -32,27 +33,26 @@ namespace Bun3.Gameplay.Editor.Tags
                 return buildFailedException;
             }
 
-            return new BuildFailedException(
-                "GameplayTag Published Catalog preflight failed: " + exception.Message);
+            return new BuildFailedException("GameplayTag Published Catalog preflight failed: " + exception.Message);
         }
 
         private static GameplayTagPublishedCatalogContext Resolve(
             IReadOnlyList<Type> providerTypes,
-            string? configuredCatalogId)
+            string? configuredCatalogId
+        )
         {
             if (configuredCatalogId is not null)
             {
                 try
                 {
-                    _ = GameplayTagCatalogId.RequireCanonical(
-                        configuredCatalogId,
-                        nameof(configuredCatalogId));
+                    _ = GameplayTagCatalogId.RequireCanonical(configuredCatalogId, nameof(configuredCatalogId));
                 }
                 catch (ArgumentException exception)
                 {
                     throw new InvalidOperationException(
                         "Invalid GameplayTag Project Settings: " + exception.Message,
-                        exception);
+                        exception
+                    );
                 }
             }
 
@@ -64,34 +64,37 @@ namespace Bun3.Gameplay.Editor.Tags
                 {
                     throw new InvalidOperationException(
                         "Project Settings configures development only; exactly one gameplay tag build "
-                        + "context provider is required for a Published build.");
+                            + "context provider is required for a Published build."
+                    );
                 }
 
                 throw new InvalidOperationException(
                     "Exactly one gameplay tag build context provider is required for a Published build; found "
-                    + GameplayTagBuildContextProviderDiscovery.FormatCandidateCount(candidates));
+                        + GameplayTagBuildContextProviderDiscovery.FormatCandidateCount(candidates)
+                );
             }
 
-            var provider = (IGameplayTagBuildContextProvider)Activator.CreateInstance(
-                candidates[0], nonPublic: true)!;
+            var provider = (IGameplayTagBuildContextProvider)Activator.CreateInstance(candidates[0], nonPublic: true)!;
             var providerCatalogId = provider.CatalogId;
-            if (!string.Equals(
+            if (
+                !string.Equals(
                     providerCatalogId,
                     GameplayTagCatalogId.Require(providerCatalogId, nameof(provider.CatalogId)),
-                    StringComparison.Ordinal))
+                    StringComparison.Ordinal
+                )
+            )
             {
-                throw new InvalidOperationException(
-                    "Catalog ID must use its canonical lowercase ASCII-hyphen form.");
+                throw new InvalidOperationException("Catalog ID must use its canonical lowercase ASCII-hyphen form.");
             }
 
-            if (configuredCatalogId is not null
-                && !string.Equals(
-                    providerCatalogId,
-                    configuredCatalogId,
-                    StringComparison.Ordinal))
+            if (
+                configuredCatalogId is not null
+                && !string.Equals(providerCatalogId, configuredCatalogId, StringComparison.Ordinal)
+            )
             {
                 throw new InvalidOperationException(
-                    "The gameplay tag build context provider Catalog ID does not match Project Settings.");
+                    "The gameplay tag build context provider Catalog ID does not match Project Settings."
+                );
             }
 
             var context = provider.GetPublishedCatalog()
@@ -99,7 +102,8 @@ namespace Bun3.Gameplay.Editor.Tags
             if (!string.Equals(providerCatalogId, context.CatalogId, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "The gameplay tag provider Catalog ID does not match its Published Catalog context.");
+                    "The gameplay tag provider Catalog ID does not match its Published Catalog context."
+                );
             }
 
             return context;
@@ -107,7 +111,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private static string ValidateCore(GameplayTagPublishedCatalogContext context)
         {
-            if (context is null) throw new ArgumentNullException(nameof(context));
+            if (context is null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
             var artifactPath = Path.GetFullPath(context.ArtifactPath);
             using (var input = File.OpenRead(artifactPath))
             {
@@ -116,7 +124,9 @@ namespace Bun3.Gameplay.Editor.Tags
                     TagCatalogExpectations.ForPublished(
                         context.CatalogId,
                         context.CatalogVersion,
-                        context.ExpectedFingerprint));
+                        context.ExpectedFingerprint
+                    )
+                );
             }
 
             return artifactPath;

@@ -13,15 +13,26 @@ namespace Bun3.Gameplay.Editor.Tags
             DisplayPath = displayPath ?? throw new ArgumentNullException(nameof(displayPath));
         }
 
-        internal string AbsolutePath { get; }
+        internal string AbsolutePath
+        {
+            get;
+        }
 
-        internal string DisplayPath { get; }
+        internal string DisplayPath
+        {
+            get;
+        }
     }
 
     internal readonly struct GameplayTagReferenceMatch
     {
         internal GameplayTagReferenceMatch(
-            string redirectSource, string absolutePath, string displayPath, int lineNumber, string preview)
+            string redirectSource,
+            string absolutePath,
+            string displayPath,
+            int lineNumber,
+            string preview
+        )
         {
             RedirectSource = redirectSource ?? throw new ArgumentNullException(nameof(redirectSource));
             AbsolutePath = absolutePath ?? throw new ArgumentNullException(nameof(absolutePath));
@@ -30,15 +41,30 @@ namespace Bun3.Gameplay.Editor.Tags
             Preview = preview ?? throw new ArgumentNullException(nameof(preview));
         }
 
-        internal string RedirectSource { get; }
+        internal string RedirectSource
+        {
+            get;
+        }
 
-        internal string AbsolutePath { get; }
+        internal string AbsolutePath
+        {
+            get;
+        }
 
-        internal string DisplayPath { get; }
+        internal string DisplayPath
+        {
+            get;
+        }
 
-        internal int LineNumber { get; }
+        internal int LineNumber
+        {
+            get;
+        }
 
-        internal string Preview { get; }
+        internal string Preview
+        {
+            get;
+        }
     }
 
     internal readonly struct GameplayTagReferenceProgress
@@ -49,9 +75,15 @@ namespace Bun3.Gameplay.Editor.Tags
             Fraction = fraction;
         }
 
-        internal string DisplayPath { get; }
+        internal string DisplayPath
+        {
+            get;
+        }
 
-        internal float Fraction { get; }
+        internal float Fraction
+        {
+            get;
+        }
     }
 
     internal readonly struct GameplayTagReferenceSearchResult
@@ -60,7 +92,8 @@ namespace Bun3.Gameplay.Editor.Tags
             bool isComplete,
             bool isCancelled,
             IReadOnlyList<GameplayTagReferenceMatch> matches,
-            IReadOnlyList<string> errors)
+            IReadOnlyList<string> errors
+        )
         {
             IsComplete = isComplete;
             IsCancelled = isCancelled;
@@ -68,39 +101,56 @@ namespace Bun3.Gameplay.Editor.Tags
             Errors = errors;
         }
 
-        internal bool IsComplete { get; }
+        internal bool IsComplete
+        {
+            get;
+        }
 
-        internal bool IsCancelled { get; }
+        internal bool IsCancelled
+        {
+            get;
+        }
 
-        internal IReadOnlyList<GameplayTagReferenceMatch> Matches { get; }
+        internal IReadOnlyList<GameplayTagReferenceMatch> Matches
+        {
+            get;
+        }
 
-        internal IReadOnlyList<string> Errors { get; }
+        internal IReadOnlyList<string> Errors
+        {
+            get;
+        }
 
-        internal static GameplayTagReferenceSearchResult Complete(
-            IReadOnlyList<GameplayTagReferenceMatch> matches) =>
+        internal static GameplayTagReferenceSearchResult Complete(IReadOnlyList<GameplayTagReferenceMatch> matches) =>
             new GameplayTagReferenceSearchResult(
                 true,
                 false,
                 matches ?? throw new ArgumentNullException(nameof(matches)),
-                Array.Empty<string>());
+                Array.Empty<string>()
+            );
 
-        internal static GameplayTagReferenceSearchResult Incomplete(
-            bool cancelled,
-            IReadOnlyList<string> errors) =>
+        internal static GameplayTagReferenceSearchResult Incomplete(bool cancelled, IReadOnlyList<string> errors) =>
             new GameplayTagReferenceSearchResult(
                 false,
                 cancelled,
                 Array.Empty<GameplayTagReferenceMatch>(),
-                errors ?? throw new ArgumentNullException(nameof(errors)));
+                errors ?? throw new ArgumentNullException(nameof(errors))
+            );
 
         /// <summary>Merges file enumeration failures so incomplete evidence cannot justify cleanup.</summary>
         /// <param name="enumerationErrors">Diagnostics for directories that could not be accessed and scanned.</param>
         /// <returns>This result unchanged when there are no enumeration failures; otherwise an incomplete result.</returns>
-        internal GameplayTagReferenceSearchResult WithEnumerationErrors(
-            IReadOnlyList<string> enumerationErrors)
+        internal GameplayTagReferenceSearchResult WithEnumerationErrors(IReadOnlyList<string> enumerationErrors)
         {
-            if (enumerationErrors is null) throw new ArgumentNullException(nameof(enumerationErrors));
-            if (enumerationErrors.Count == 0) return this;
+            if (enumerationErrors is null)
+            {
+                throw new ArgumentNullException(nameof(enumerationErrors));
+            }
+
+            if (enumerationErrors.Count == 0)
+            {
+                return this;
+            }
 
             var errors = new List<string>(enumerationErrors.Count + Errors.Count);
             errors.AddRange(enumerationErrors);
@@ -124,23 +174,45 @@ namespace Bun3.Gameplay.Editor.Tags
             IReadOnlyList<GameplayTagReferenceFile> files,
             IReadOnlyList<string> redirectSources,
             string excludedCatalogPath,
-            Func<GameplayTagReferenceProgress, bool>? isCancelled)
+            Func<GameplayTagReferenceProgress, bool>? isCancelled
+        )
         {
-            if (files is null) throw new ArgumentNullException(nameof(files));
-            if (redirectSources is null) throw new ArgumentNullException(nameof(redirectSources));
-            if (excludedCatalogPath is null) throw new ArgumentNullException(nameof(excludedCatalogPath));
+            if (files is null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
 
-            var sources = new Dictionary<string, string>(
-                redirectSources.Count, StringComparer.OrdinalIgnoreCase);
+            if (redirectSources is null)
+            {
+                throw new ArgumentNullException(nameof(redirectSources));
+            }
+
+            if (excludedCatalogPath is null)
+            {
+                throw new ArgumentNullException(nameof(excludedCatalogPath));
+            }
+
+            var sources = new Dictionary<string, string>(redirectSources.Count, StringComparer.OrdinalIgnoreCase);
             var shortestSource = int.MaxValue;
             var longestSource = 0;
             for (var index = 0; index < redirectSources.Count; index++)
             {
                 var source = redirectSources[index];
-                if (string.IsNullOrEmpty(source)) continue;
+                if (string.IsNullOrEmpty(source))
+                {
+                    continue;
+                }
+
                 sources[source] = source;
-                if (source.Length < shortestSource) shortestSource = source.Length;
-                if (source.Length > longestSource) longestSource = source.Length;
+                if (source.Length < shortestSource)
+                {
+                    shortestSource = source.Length;
+                }
+
+                if (source.Length > longestSource)
+                {
+                    longestSource = source.Length;
+                }
             }
 
             if (sources.Count == 0)
@@ -148,9 +220,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 return GameplayTagReferenceSearchResult.Complete(Array.Empty<GameplayTagReferenceMatch>());
             }
 
-            var excluded = excludedCatalogPath.Length == 0
-                ? null
-                : Path.GetFullPath(excludedCatalogPath);
+            var excluded = excludedCatalogPath.Length == 0 ? null : Path.GetFullPath(excludedCatalogPath);
             var matches = new List<GameplayTagReferenceMatch>();
             var errors = new List<string>();
             var cancelled = false;
@@ -160,17 +230,22 @@ namespace Bun3.Gameplay.Editor.Tags
                 var file = files[index];
                 try
                 {
-                    if (excluded != null &&
-                        string.Equals(
+                    if (
+                        excluded != null
+                        && string.Equals(
                             Path.GetFullPath(file.AbsolutePath),
                             excluded,
-                            GameplayTagProjectReferenceFiles.PathComparison))
+                            GameplayTagProjectReferenceFiles.PathComparison
+                        )
+                    )
                     {
                         continue;
                     }
 
-                    if (isCancelled != null && isCancelled(
-                            new GameplayTagReferenceProgress(file.DisplayPath, (float)index / files.Count)))
+                    if (
+                        isCancelled != null
+                        && isCancelled(new GameplayTagReferenceProgress(file.DisplayPath, (float)index / files.Count))
+                    )
                     {
                         cancelled = true;
                         break;
@@ -196,13 +271,19 @@ namespace Bun3.Gameplay.Editor.Tags
             IReadOnlyList<GameplayTagReferenceFile> files,
             string canonicalPath,
             string excludedCatalogPath,
-            Func<GameplayTagReferenceProgress, bool>? isCancelled)
+            Func<GameplayTagReferenceProgress, bool>? isCancelled
+        )
         {
-            if (canonicalPath is null) throw new ArgumentNullException(nameof(canonicalPath));
-            var canonical = GameplayTagCatalogEditSession.Canonicalize(
-                canonicalPath,
-                nameof(canonicalPath));
-            return Search(files, new[] { canonical }, excludedCatalogPath, isCancelled);
+            if (canonicalPath is null)
+            {
+                throw new ArgumentNullException(nameof(canonicalPath));
+            }
+
+            var canonical = GameplayTagCatalogEditSession.Canonicalize(canonicalPath, nameof(canonicalPath));
+            return Search(files, new[]
+            {
+                canonical
+            }, excludedCatalogPath, isCancelled);
         }
 
         private static void Scan(
@@ -211,14 +292,18 @@ namespace Bun3.Gameplay.Editor.Tags
             Dictionary<string, string> sources,
             int shortestSource,
             int longestSource,
-            List<GameplayTagReferenceMatch> matches)
+            List<GameplayTagReferenceMatch> matches
+        )
         {
             var lineNumber = 0;
             string? line;
             while ((line = reader.ReadLine()) != null)
             {
                 lineNumber++;
-                if (lineNumber == 1 && line.IndexOf('\0') >= 0) return;
+                if (lineNumber == 1 && line.IndexOf('\0') >= 0)
+                {
+                    return;
+                }
 
                 string? preview = null;
                 var index = 0;
@@ -231,24 +316,35 @@ namespace Bun3.Gameplay.Editor.Tags
                     }
 
                     var start = index;
-                    while (index < line.Length && IsTokenCharacter(line[index])) index++;
+                    while (index < line.Length && IsTokenCharacter(line[index]))
+                    {
+                        index++;
+                    }
 
                     var length = index - start;
-                    if (length < shortestSource || length > longestSource) continue;
-                    if (!sources.TryGetValue(line.Substring(start, length), out var source)) continue;
+                    if (length < shortestSource || length > longestSource)
+                    {
+                        continue;
+                    }
+
+                    if (!sources.TryGetValue(line.Substring(start, length), out var source))
+                    {
+                        continue;
+                    }
 
                     preview ??= Preview(line);
-                    matches.Add(new GameplayTagReferenceMatch(
-                        source, file.AbsolutePath, file.DisplayPath, lineNumber, preview));
+                    matches.Add(
+                        new GameplayTagReferenceMatch(source, file.AbsolutePath, file.DisplayPath, lineNumber, preview)
+                    );
                 }
             }
         }
 
         private static bool IsTokenCharacter(char value) =>
-            (value >= 'A' && value <= 'Z') ||
-            (value >= 'a' && value <= 'z') ||
-            (value >= '0' && value <= '9') ||
-            value == '.';
+            (value >= 'A' && value <= 'Z')
+            || (value >= 'a' && value <= 'z')
+            || (value >= '0' && value <= '9')
+            || value == '.';
 
         private static string Preview(string line)
         {

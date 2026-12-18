@@ -16,8 +16,15 @@ namespace Bun3.Server.Items
         private readonly struct InstanceSnapshot
         {
             internal InstanceSnapshot(
-                ItemInstance<TState> instance, BigNum quantity, uint flags, long expiresAt,
-                bool isNew, bool changed, TState state, bool stateSnapshotted)
+                ItemInstance<TState> instance,
+                BigNum quantity,
+                uint flags,
+                long expiresAt,
+                bool isNew,
+                bool changed,
+                TState state,
+                bool stateSnapshotted
+            )
             {
                 Instance = instance;
                 Quantity = quantity;
@@ -29,16 +36,47 @@ namespace Bun3.Server.Items
                 StateSnapshotted = stateSnapshotted;
             }
 
-            internal ItemInstance<TState> Instance { get; }
-            internal BigNum Quantity { get; }
-            internal uint Flags { get; }
-            internal long ExpiresAt { get; }
-            internal bool IsNew { get; }
-            internal bool Changed { get; }
-            internal TState State { get; }
+            internal ItemInstance<TState> Instance
+            {
+                get;
+            }
+
+            internal BigNum Quantity
+            {
+                get;
+            }
+
+            internal uint Flags
+            {
+                get;
+            }
+
+            internal long ExpiresAt
+            {
+                get;
+            }
+
+            internal bool IsNew
+            {
+                get;
+            }
+
+            internal bool Changed
+            {
+                get;
+            }
+
+            internal TState State
+            {
+                get;
+            }
+
             /// <summary>Whether <see cref="State"/> already holds a deep copy from the inventory's
             /// snapshotState delegate, as opposed to the shallow reference captured at first touch.</summary>
-            internal bool StateSnapshotted { get; }
+            internal bool StateSnapshotted
+            {
+                get;
+            }
 
             /// <summary>Returns a copy with a deep-copied state, marked as snapshotted.</summary>
             internal InstanceSnapshot WithState(TState state) =>
@@ -113,9 +151,18 @@ namespace Bun3.Server.Items
             instance.StateTransactionOwner = this;
             var rollback = _txRollback!;
             instance.TxSnapshotIndex = rollback.Snapshots.Count;
-            rollback.Snapshots.Add(new InstanceSnapshot(
-                instance, instance.Quantity, instance.Flags, instance.ExpiresAtTicksUtc,
-                instance.IsNew, instance.Changed, instance.State, false));
+            rollback.Snapshots.Add(
+                new InstanceSnapshot(
+                    instance,
+                    instance.Quantity,
+                    instance.Flags,
+                    instance.ExpiresAtTicksUtc,
+                    instance.IsNew,
+                    instance.Changed,
+                    instance.State,
+                    false
+                )
+            );
         }
 
         /// <summary>Snapshot entry point for <see cref="ItemInstance{TState}"/> property setters.</summary>
@@ -134,7 +181,8 @@ namespace Bun3.Server.Items
             if (_snapshotState == null)
             {
                 throw new InvalidOperationException(
-                    "BeginStateChange inside a transaction requires a snapshotState delegate — pass one to the inventory, or assign State instead of mutating in place.");
+                    "BeginStateChange inside a transaction requires a snapshotState delegate — pass one to the inventory, or assign State instead of mutating in place."
+                );
             }
 
             Capture(instance);
@@ -154,7 +202,8 @@ namespace Bun3.Server.Items
             if (InTransaction)
             {
                 throw new InvalidOperationException(
-                    "MarkChanged is not available inside a transaction — assign State or use BeginStateChange so the change can be rolled back.");
+                    "MarkChanged is not available inside a transaction — assign State or use BeginStateChange so the change can be rolled back."
+                );
             }
         }
 
@@ -178,6 +227,7 @@ namespace Bun3.Server.Items
             {
                 snapshot.Instance.FinalizeStateTracking();
             }
+
             _txEnlisted = false;
             _committedNotification = FreezeNotification(_txDirtyPending);
             _txDirtyPending = false;
@@ -207,6 +257,7 @@ namespace Bun3.Server.Items
                 _stateJournal = null;
                 (errors ??= new List<Exception>()).Add(error);
             }
+
             _txEnlisted = false;
             _txDirtyPending = false;
             _appliedCount = 0;
@@ -228,8 +279,13 @@ namespace Bun3.Server.Items
                     var snapshot = rollback.Snapshots[i];
                     var instance = snapshot.Instance;
                     instance.RestoreForRollback(
-                        snapshot.Quantity, snapshot.Flags, snapshot.ExpiresAt,
-                        snapshot.IsNew, snapshot.Changed, snapshot.State);
+                        snapshot.Quantity,
+                        snapshot.Flags,
+                        snapshot.ExpiresAt,
+                        snapshot.IsNew,
+                        snapshot.Changed,
+                        snapshot.State
+                    );
 
                     // The baseline determines ownership even if rebuilding a container failed.
                     instance._owner = rollback.Instances.ContainsKey(instance.InstanceId) ? this : null;
@@ -258,8 +314,16 @@ namespace Bun3.Server.Items
                 ClearSnapshots();
             }
 
-            if (errors == null) return;
-            if (errors.Count == 1) ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            if (errors == null)
+            {
+                return;
+            }
+
+            if (errors.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            }
+
             throw new AggregateException("Inventory rollback encountered multiple failures.", errors);
         }
 

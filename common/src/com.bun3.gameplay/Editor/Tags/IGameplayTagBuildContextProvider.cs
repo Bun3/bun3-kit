@@ -7,10 +7,16 @@ namespace Bun3.Gameplay.Editor.Tags
     public interface IGameplayTagBuildContextProvider
     {
         /// <summary>Stable catalog ID of the game product.</summary>
-        string CatalogId { get; }
+        string CatalogId
+        {
+            get;
+        }
 
         /// <summary>Absolute paths of external source metadata resolved by the product dependency layer.</summary>
-        IReadOnlyList<string> ExternalSourceMetadataPaths { get; }
+        IReadOnlyList<string> ExternalSourceMetadataPaths
+        {
+            get;
+        }
 
         /// <summary>Gets the catalog artifact and expected values a Unity publish build pins.</summary>
         /// <returns>Pinned input of the published catalog.</returns>

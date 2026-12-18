@@ -18,28 +18,44 @@ namespace Bun3.Gameplay.Effects
         // Exactly one MagnitudeDef notation: Base(+PerLevel) | PerLevelValues | Formula | CurveKeys | CalcTag.
         // Level-table notations require maxLevel >= 1.
         internal static (
-            Operand? Base, Operand? PerLevel, IMagnitudeCalc? Calc, GameplayTag CalcTagIndex,
-            BigNum[]? ByLevel, LevelTail Tail, BigNum Increment) Resolve(
-            MagnitudeDef def, string ownerName, int maxLevel, TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes)
+            Operand? Base,
+            Operand? PerLevel,
+            IMagnitudeCalc? Calc,
+            GameplayTag CalcTagIndex,
+            BigNum[]? ByLevel,
+            LevelTail Tail,
+            BigNum Increment
+        ) Resolve(
+            MagnitudeDef def,
+            string ownerName,
+            int maxLevel,
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes
+        )
         {
             var hasCalc = !string.IsNullOrEmpty(def.CalcTag);
             var hasBase = def.Base.HasValue;
             var hasPerLevelValues = def.PerLevelValues != null;
             var hasFormula = !string.IsNullOrEmpty(def.Formula);
             var hasCurveKeys = def.CurveKeys != null;
-            var formCount = (hasCalc ? 1 : 0) + (hasBase ? 1 : 0) + (hasPerLevelValues ? 1 : 0)
-                             + (hasFormula ? 1 : 0) + (hasCurveKeys ? 1 : 0);
+            var formCount =
+                (hasCalc ? 1 : 0)
+                + (hasBase ? 1 : 0)
+                + (hasPerLevelValues ? 1 : 0)
+                + (hasFormula ? 1 : 0)
+                + (hasCurveKeys ? 1 : 0);
             if (formCount != 1)
             {
                 throw new InvalidOperationException(
                     $"{ownerName}: MagnitudeDef must have exactly one of Base(+PerLevel), "
-                    + "PerLevelValues, Formula, CurveKeys, or CalcTag.");
+                        + "PerLevelValues, Formula, CurveKeys, or CalcTag."
+                );
             }
 
             if (!hasBase && def.PerLevel.HasValue)
             {
-                throw new InvalidOperationException(
-                    $"{ownerName}: PerLevel can only be used together with Base.");
+                throw new InvalidOperationException($"{ownerName}: PerLevel can only be used together with Base.");
             }
 
             if (hasCalc)
@@ -62,14 +78,14 @@ namespace Bun3.Gameplay.Effects
             if (maxLevel < 1)
             {
                 throw new InvalidOperationException(
-                    $"{ownerName}: PerLevelValues/Formula/CurveKeys require MaxLevel >= 1 to be declared.");
+                    $"{ownerName}: PerLevelValues/Formula/CurveKeys require MaxLevel >= 1 to be declared."
+                );
             }
 
-            var byLevel = hasPerLevelValues
-                ? CompilePerLevelValues(def.PerLevelValues!, ownerName, maxLevel)
-                : hasFormula
-                    ? CompileFormula(def.Formula!, ownerName, maxLevel)
-                    : CompileCurveKeys(def.CurveKeys!, ownerName, maxLevel);
+            var byLevel =
+                hasPerLevelValues ? CompilePerLevelValues(def.PerLevelValues!, ownerName, maxLevel)
+                : hasFormula ? CompileFormula(def.Formula!, ownerName, maxLevel)
+                : CompileCurveKeys(def.CurveKeys!, ownerName, maxLevel);
 
             var tail = def.Tail;
             var increment = def.ExtrapolateIncrement;
@@ -86,7 +102,8 @@ namespace Bun3.Gameplay.Effects
             if (values.Count != maxLevel)
             {
                 throw new InvalidOperationException(
-                    $"{ownerName}: PerLevelValues length ({values.Count}) must match MaxLevel ({maxLevel}).");
+                    $"{ownerName}: PerLevelValues length ({values.Count}) must match MaxLevel ({maxLevel})."
+                );
             }
 
             return values.ToArray();
@@ -106,7 +123,8 @@ namespace Bun3.Gameplay.Effects
                 if (!compiled!.TryEvaluate(level, out byLevel[level - 1]))
                 {
                     throw new InvalidOperationException(
-                        $"{ownerName}: Formula evaluation failed (level {level}): {formula}");
+                        $"{ownerName}: Formula evaluation failed (level {level}): {formula}"
+                    );
                 }
             }
 
@@ -128,7 +146,8 @@ namespace Bun3.Gameplay.Effects
                 if (keys[i].Level <= keys[i - 1].Level)
                 {
                     throw new InvalidOperationException(
-                        $"{ownerName}: CurveKeys must be in ascending level order without duplicates.");
+                        $"{ownerName}: CurveKeys must be in ascending level order without duplicates."
+                    );
                 }
             }
 
@@ -136,63 +155,80 @@ namespace Bun3.Gameplay.Effects
             {
                 throw new InvalidOperationException(
                     $"{ownerName}: the last CurveKeys key level ({keys[keys.Count - 1].Level}) "
-                    + $"exceeds MaxLevel ({maxLevel}).");
+                        + $"exceeds MaxLevel ({maxLevel})."
+                );
             }
 
             var byLevel = new BigNum[maxLevel];
             var keyIndex = 0;
             for (var level = 1; level <= maxLevel; level++)
             {
-                while (keyIndex + 1 < keys.Count && keys[keyIndex + 1].Level <= level) keyIndex++;
+                while (keyIndex + 1 < keys.Count && keys[keyIndex + 1].Level <= level)
+                {
+                    keyIndex++;
+                }
 
                 var k0 = keys[keyIndex];
                 if (keyIndex + 1 >= keys.Count)
                 {
-                    byLevel[level - 1] = k0.Value;   // at or beyond the last key
+                    byLevel[level - 1] = k0.Value; // at or beyond the last key
                     continue;
                 }
 
                 var k1 = keys[keyIndex + 1];
-                byLevel[level - 1] = k0.Value
-                                      + (k1.Value - k0.Value) * (level - k0.Level) / (k1.Level - k0.Level);
+                byLevel[level - 1] = k0.Value + (k1.Value - k0.Value) * (level - k0.Level) / (k1.Level - k0.Level);
             }
 
             return byLevel;
         }
 
         internal static IMagnitudeCalc ResolveMagnitudeCalc(
-            string calcTag, string ownerName, TagCatalog tags, SeamRegistry seams, out GameplayTag tag)
+            string calcTag,
+            string ownerName,
+            TagCatalog tags,
+            SeamRegistry seams,
+            out GameplayTag tag
+        )
         {
             if (!tags.TryGet(calcTag, out tag) || !seams.TryGetMagnitudeCalc(tag, out var calc) || calc is null)
             {
-                throw new InvalidOperationException(
-                    $"{ownerName}: cannot resolve magnitude calc tag: {calcTag}");
+                throw new InvalidOperationException($"{ownerName}: cannot resolve magnitude calc tag: {calcTag}");
             }
 
             return calc;
         }
 
         internal static IExecutionCalc ResolveExecutionCalc(
-            string calcTag, string ownerName, TagCatalog tags, SeamRegistry seams, out GameplayTag tag)
+            string calcTag,
+            string ownerName,
+            TagCatalog tags,
+            SeamRegistry seams,
+            out GameplayTag tag
+        )
         {
             if (!tags.TryGet(calcTag, out tag) || !seams.TryGetExecutionCalc(tag, out var calc) || calc is null)
             {
-                throw new InvalidOperationException(
-                    $"{ownerName}: cannot resolve execution calc tag: {calcTag}");
+                throw new InvalidOperationException($"{ownerName}: cannot resolve execution calc tag: {calcTag}");
             }
 
             return calc;
         }
 
         internal static ITargetSelector ResolveTargetSelector(
-            string selectorTag, string ownerName, TagCatalog tags, SeamRegistry seams, out GameplayTag tag)
+            string selectorTag,
+            string ownerName,
+            TagCatalog tags,
+            SeamRegistry seams,
+            out GameplayTag tag
+        )
         {
-            if (!tags.TryGet(selectorTag, out tag)
+            if (
+                !tags.TryGet(selectorTag, out tag)
                 || !seams.TryGetTargetSelector(tag, out var selector)
-                || selector is null)
+                || selector is null
+            )
             {
-                throw new InvalidOperationException(
-                    $"{ownerName}: cannot resolve target selector tag: {selectorTag}");
+                throw new InvalidOperationException($"{ownerName}: cannot resolve target selector tag: {selectorTag}");
             }
 
             return selector;
@@ -222,11 +258,14 @@ namespace Bun3.Gameplay.Effects
         // Operand attribute reference validation; Constant and EventMagnitude carry no attribute id and are exempt.
         internal static void ValidateOperandAttribute(Operand operand, string ownerName, AttributeRegistry attributes)
         {
-            if ((operand.Kind == OperandKind.Attribute || operand.Kind == OperandKind.SourceAttribute)
-                && !attributes.Contains(operand.AttributeId))
+            if (
+                (operand.Kind == OperandKind.Attribute || operand.Kind == OperandKind.SourceAttribute)
+                && !attributes.Contains(operand.AttributeId)
+            )
             {
                 throw new InvalidOperationException(
-                    $"{ownerName}: references unregistered attribute {operand.AttributeId}.");
+                    $"{ownerName}: references unregistered attribute {operand.AttributeId}."
+                );
             }
         }
     }

@@ -8,7 +8,10 @@ namespace Bun3.Common.Pooling
         /// pooled, so one oversized use cannot pin a large backing array forever. Read by
         /// the pooled wrapper in <c>Dispose</c>, before it clears itself.
         /// </summary>
-        int MaxRetainedCount { get; }
+        int MaxRetainedCount
+        {
+            get;
+        }
 
         T Get();
 

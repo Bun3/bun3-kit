@@ -8,10 +8,13 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
     {
         /// <summary>A design event: an id of 1 to 5 colon-separated segments and an optional value.</summary>
         Design,
+
         /// <summary>A progression start: an id of 1 to 3 colon-separated segments.</summary>
         ProgressionStart,
+
         /// <summary>A progression completion.</summary>
         ProgressionComplete,
+
         /// <summary>A progression failure.</summary>
         ProgressionFail,
     }
@@ -21,8 +24,10 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
     {
         /// <summary>The event kind.</summary>
         public readonly GameAnalyticsEventKind Kind;
+
         /// <summary>Colon-separated id: 1 to 5 segments for design events, 1 to 3 for progression events.</summary>
         public readonly string Id;
+
         /// <summary>The numeric value of a design event, or null. Ignored for progression events.</summary>
         public readonly double? Value;
 
@@ -34,12 +39,17 @@ namespace Bun3.Unity.Telemetry.GameAnalytics
         }
 
         /// <summary>A design event with an optional value.</summary>
-        public static GameAnalyticsEvent Design(string id, double? value = null) => new(GameAnalyticsEventKind.Design, id, value);
+        public static GameAnalyticsEvent Design(string id, double? value = null) =>
+            new(GameAnalyticsEventKind.Design, id, value);
 
         /// <summary>A progression event. <paramref name="status"/> must be one of the progression kinds.</summary>
         public static GameAnalyticsEvent Progression(GameAnalyticsEventKind status, string id)
         {
-            if (status == GameAnalyticsEventKind.Design) throw new ArgumentException("A progression needs a progression status.", nameof(status));
+            if (status == GameAnalyticsEventKind.Design)
+            {
+                throw new ArgumentException("A progression needs a progression status.", nameof(status));
+            }
+
             return new(status, id, null);
         }
     }

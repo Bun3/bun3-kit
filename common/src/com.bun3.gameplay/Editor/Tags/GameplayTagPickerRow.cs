@@ -12,11 +12,24 @@ namespace Bun3.Gameplay.Editor.Tags
             string displaySegment,
             int sourceCount,
             string sourceDetails,
-            bool isDirectMatch)
+            bool isDirectMatch
+        )
         {
-            if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));
-            if (parentId < 0) throw new ArgumentOutOfRangeException(nameof(parentId));
-            if (sourceCount <= 0) throw new ArgumentOutOfRangeException(nameof(sourceCount));
+            if (id <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(id));
+            }
+
+            if (parentId < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(parentId));
+            }
+
+            if (sourceCount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(sourceCount));
+            }
+
             Id = id;
             ParentId = parentId;
             CanonicalPath = canonicalPath ?? throw new ArgumentNullException(nameof(canonicalPath));
@@ -26,15 +39,45 @@ namespace Bun3.Gameplay.Editor.Tags
             IsDirectMatch = isDirectMatch;
         }
 
-        internal int Id { get; }
-        internal int ParentId { get; }
-        internal string CanonicalPath { get; }
-        internal string DisplaySegment { get; }
-        internal int SourceCount { get; }
-        internal string SourceDetails { get; }
-        internal bool IsDirectMatch { get; }
+        internal int Id
+        {
+            get;
+        }
+
+        internal int ParentId
+        {
+            get;
+        }
+
+        internal string CanonicalPath
+        {
+            get;
+        }
+
+        internal string DisplaySegment
+        {
+            get;
+        }
+
+        internal int SourceCount
+        {
+            get;
+        }
+
+        internal string SourceDetails
+        {
+            get;
+        }
+
+        internal bool IsDirectMatch
+        {
+            get;
+        }
+
         int IGameplayTagProjectionRow.Id => Id;
+
         int IGameplayTagProjectionRow.ParentId => ParentId;
+
         string IGameplayTagProjectionRow.DisplaySegment => DisplaySegment;
 
         internal GameplayTagPickerRow WithDirectMatch(bool isDirectMatch) =>
@@ -45,6 +88,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 DisplaySegment,
                 SourceCount,
                 SourceDetails,
-                isDirectMatch);
+                isDirectMatch
+            );
     }
 }

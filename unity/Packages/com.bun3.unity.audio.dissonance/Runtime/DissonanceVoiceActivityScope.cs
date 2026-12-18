@@ -23,15 +23,25 @@ namespace Bun3.Unity.Audio.Dissonance
         /// <summary>Subscribes explicitly to the supplied SDK component without creating or starting capture objects.</summary>
         public DissonanceVoiceActivityScope(DissonanceComms comms)
         {
-            if (comms == null) throw new ArgumentNullException(nameof(comms));
+            if (comms == null)
+            {
+                throw new ArgumentNullException(nameof(comms));
+            }
+
             _unsubscribe = comms.UnsubscribeFromVoiceActivation;
             comms.SubscribeToVoiceActivation(this);
         }
 
-        internal DissonanceVoiceActivityScope(Action<IVoiceActivationListener> subscribe,
-            Action<IVoiceActivationListener> unsubscribe)
+        internal DissonanceVoiceActivityScope(
+            Action<IVoiceActivationListener> subscribe,
+            Action<IVoiceActivationListener> unsubscribe
+        )
         {
-            if (subscribe == null) throw new ArgumentNullException(nameof(subscribe));
+            if (subscribe == null)
+            {
+                throw new ArgumentNullException(nameof(subscribe));
+            }
+
             _unsubscribe = unsubscribe ?? throw new ArgumentNullException(nameof(unsubscribe));
             subscribe(this);
         }
@@ -49,10 +59,17 @@ namespace Bun3.Unity.Audio.Dissonance
             while (true)
             {
                 var state = Interlocked.Read(ref _state);
-                if ((state & Disposed) != 0) return;
+                if ((state & Disposed) != 0)
+                {
+                    return;
+                }
+
                 if (Interlocked.CompareExchange(ref _state, (state | Disposed) & ~Active, state) == state)
+                {
                     break;
+                }
             }
+
             _unsubscribe(this);
         }
 
@@ -61,9 +78,16 @@ namespace Bun3.Unity.Audio.Dissonance
             while (true)
             {
                 var state = Interlocked.Read(ref _state);
-                if ((state & (Active | Disposed)) != 0) return;
+                if ((state & (Active | Disposed)) != 0)
+                {
+                    return;
+                }
+
                 long next = WithNewActivation(state);
-                if (Interlocked.CompareExchange(ref _state, next, state) == state) return;
+                if (Interlocked.CompareExchange(ref _state, next, state) == state)
+                {
+                    return;
+                }
             }
         }
 
@@ -79,8 +103,15 @@ namespace Bun3.Unity.Audio.Dissonance
             while (true)
             {
                 var state = Interlocked.Read(ref _state);
-                if ((state & Disposed) != 0 || (state & Active) == 0) return;
-                if (Interlocked.CompareExchange(ref _state, state & ~Active, state) == state) return;
+                if ((state & Disposed) != 0 || (state & Active) == 0)
+                {
+                    return;
+                }
+
+                if (Interlocked.CompareExchange(ref _state, state & ~Active, state) == state)
+                {
+                    return;
+                }
             }
         }
     }

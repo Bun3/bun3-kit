@@ -10,7 +10,14 @@ namespace Bun3.Gameplay.Tags
             To = to;
         }
 
-        internal string From { get; }
-        internal string To { get; }
+        internal string From
+        {
+            get;
+        }
+
+        internal string To
+        {
+            get;
+        }
     }
 }

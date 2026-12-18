@@ -39,7 +39,8 @@ namespace Bun3.Unity.Window
                 PlayerLoopSystemHelper.InsertSystemBefore(
                     typeof(WindowOverlayTick),
                     Tick,
-                    typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate));
+                    typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate)
+                );
             }
         }
 
@@ -54,8 +55,11 @@ namespace Bun3.Unity.Window
 #if ENABLE_INPUT_SYSTEM
             if (settings.BackgroundInput)
             {
-                UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior =
-                    UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+                UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior = UnityEngine
+                    .InputSystem
+                    .InputSettings
+                    .BackgroundBehavior
+                    .IgnoreFocus;
             }
 #endif
 #endif
@@ -66,10 +70,12 @@ namespace Bun3.Unity.Window
             {
                 WindowTransparency.Apply(Camera.main, settings.PreferredMethod, settings.ColorKey);
             }
+
             if (settings.HitTest != null)
             {
                 ClickThrough.HitTest = settings.HitTest;
             }
+
             ClickThrough.AutoByPointer = settings.AutoClickThrough;
         }
 
@@ -101,6 +107,7 @@ namespace Bun3.Unity.Window
                 _nextEnforceTime = Time.unscaledTime + AlwaysOnTop.EnforceIntervalSeconds;
                 AlwaysOnTop.EnforceOnce();
             }
+
             ClickThrough.TickPolicy();
         }
 

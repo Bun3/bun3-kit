@@ -17,7 +17,11 @@ namespace Bun3.Unity.Audio.Tests
         [SetUp]
         public void SetUp()
         {
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "__Bun3AudioCatalogEditingTests");
+            if (!AssetDatabase.IsValidFolder(Folder))
+            {
+                AssetDatabase.CreateFolder("Assets", "__Bun3AudioCatalogEditingTests");
+            }
+
             catalog = ScriptableObject.CreateInstance<SoundCatalog>();
             path = Folder + "/Catalog.asset";
             AssetDatabase.CreateAsset(catalog, path);
@@ -43,6 +47,7 @@ namespace Bun3.Unity.Audio.Tests
                 row.FindPropertyRelative("key").stringValue = rows[i].key;
                 row.FindPropertyRelative("definition").objectReferenceValue = rows[i].def;
             }
+
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -96,7 +101,10 @@ namespace Bun3.Unity.Audio.Tests
         {
             var external = ScriptableObject.CreateInstance<SoundDef>();
             AssetDatabase.CreateAsset(external, Folder + "/External.asset");
-            catalog.SetEntries(new[] { new SoundCatalogEntry("x", external) });
+            catalog.SetEntries(new[]
+            {
+                new SoundCatalogEntry("x", external)
+            });
             SoundCatalogEditing.Rename(catalog, "x", "y");
             Assert.That(external.name, Is.EqualTo("External"));
             SoundCatalogEditing.Delete(catalog, "y");
@@ -127,8 +135,14 @@ namespace Bun3.Unity.Audio.Tests
         public void Edits_RequireSavedCatalog()
         {
             var loose = ScriptableObject.CreateInstance<SoundCatalog>();
-            try { Assert.Throws<InvalidOperationException>(() => SoundCatalogEditing.AddSound(loose, "a")); }
-            finally { Object.DestroyImmediate(loose); }
+            try
+            {
+                Assert.Throws<InvalidOperationException>(() => SoundCatalogEditing.AddSound(loose, "a"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(loose);
+            }
         }
 
         [Test]
@@ -138,18 +152,32 @@ namespace Bun3.Unity.Audio.Tests
             var external = ScriptableObject.CreateInstance<SoundDef>();
             try
             {
-                catalog.SetEntries(new[]
-                {
-                    new SoundCatalogEntry("s1", shared), new SoundCatalogEntry("s2", shared),
-                    new SoundCatalogEntry("ext", external), new SoundCatalogEntry("ok", SoundCatalogEditing.AddSound(catalog, "tmp")),
-                });
-                Assert.That(SoundCatalogEditing.Validate(catalog), Is.EqualTo(new[]
-                {
-                    SoundCatalogIssue.SharedDefinition, SoundCatalogIssue.SharedDefinition,
-                    SoundCatalogIssue.ExternalDefinition, SoundCatalogIssue.None,
-                }));
+                catalog.SetEntries(
+                    new[]
+                    {
+                        new SoundCatalogEntry("s1", shared),
+                        new SoundCatalogEntry("s2", shared),
+                        new SoundCatalogEntry("ext", external),
+                        new SoundCatalogEntry("ok", SoundCatalogEditing.AddSound(catalog, "tmp")),
+                    }
+                );
+                Assert.That(
+                    SoundCatalogEditing.Validate(catalog),
+                    Is.EqualTo(
+                        new[]
+                        {
+                            SoundCatalogIssue.SharedDefinition,
+                            SoundCatalogIssue.SharedDefinition,
+                            SoundCatalogIssue.ExternalDefinition,
+                            SoundCatalogIssue.None,
+                        }
+                    )
+                );
             }
-            finally { Object.DestroyImmediate(external); }
+            finally
+            {
+                Object.DestroyImmediate(external);
+            }
         }
 
         [Test]
@@ -157,11 +185,19 @@ namespace Bun3.Unity.Audio.Tests
         {
             var def = SoundCatalogEditing.AddSound(catalog, "tmp");
             WriteRows((" ", def), ("d", def), ("d", null), ("m", null), ("ok", def));
-            Assert.That(SoundCatalogEditing.Validate(catalog), Is.EqualTo(new[]
-            {
-                SoundCatalogIssue.BlankKey, SoundCatalogIssue.DuplicateKey, SoundCatalogIssue.DuplicateKey,
-                SoundCatalogIssue.MissingDefinition, SoundCatalogIssue.SharedDefinition,
-            }));
+            Assert.That(
+                SoundCatalogEditing.Validate(catalog),
+                Is.EqualTo(
+                    new[]
+                    {
+                        SoundCatalogIssue.BlankKey,
+                        SoundCatalogIssue.DuplicateKey,
+                        SoundCatalogIssue.DuplicateKey,
+                        SoundCatalogIssue.MissingDefinition,
+                        SoundCatalogIssue.SharedDefinition,
+                    }
+                )
+            );
         }
 
         [Test]
@@ -176,7 +212,12 @@ namespace Bun3.Unity.Audio.Tests
             Assert.That(SubAssetCount(), Is.EqualTo(before + 1));
             SoundCatalogEditing.Delete(catalog, "m");
             SoundCatalogEditing.Rename(catalog, " ", "fixed");
-            Assert.That(catalog.Entries.Select(e => e.Key), Is.EqualTo(new[] { "fixed", "ok", "new" }));
+            Assert.That(catalog.Entries.Select(e => e.Key), Is.EqualTo(new[]
+            {
+                "fixed",
+                "ok",
+                "new"
+            }));
         }
     }
 }

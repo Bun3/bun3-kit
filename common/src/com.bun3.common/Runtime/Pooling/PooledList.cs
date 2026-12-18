@@ -33,9 +33,15 @@ namespace Bun3.Common.Pooling
         {
             var pool = Interlocked.Exchange(ref _pool, null);
             if (pool == null)
+            {
                 return; // double dispose, or directly-constructed instance
+            }
+
             if (Count > pool.MaxRetainedCount)
+            {
                 return; // grew too large — let the GC take it
+            }
+
             Clear();
             pool.Release(this);
         }

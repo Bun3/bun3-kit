@@ -9,7 +9,9 @@ namespace Bun3.Gameplay.Numerics
     {
         /// <summary>Creates the exception with the offending exponent.</summary>
         public BigNumOverflowException(long exponent)
-            : base($"BigNum exponent {exponent} exceeded the limit (±{BigNum.MaxExponent}) — suspect a runaway formula.")
+            : base(
+                $"BigNum exponent {exponent} exceeded the limit (±{BigNum.MaxExponent}) — suspect a runaway formula."
+            )
         {
         }
     }

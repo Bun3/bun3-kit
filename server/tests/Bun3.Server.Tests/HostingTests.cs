@@ -23,7 +23,10 @@ public class HostingTests
     [Test]
     public async Task Host_boots_serves_echo_and_stops_gracefully()
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true
+        });
         builder.Services.AddServer<EchoSession>(options => options.Port = 0);
         using var host = builder.Build();
 
@@ -50,7 +53,10 @@ public class HostingTests
     [Test]
     public async Task MaxPacketSize_reaches_the_transport()
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true
+        });
         builder.Services.AddServer<EchoSession>(options =>
         {
             options.Port = 0;
@@ -96,13 +102,18 @@ public class HostingTests
     [Test]
     public void Options_bind_from_Bun3_Server_configuration_section()
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
-            ["Bun3:Server:Port"] = "0",
-            ["Bun3:Server:MaxPacketSize"] = "2048",
-            ["Bun3:Server:MaxQueuedPacketsPerSession"] = "32",
+            DisableDefaults = true
         });
+        builder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Bun3:Server:Port"] = "0",
+                ["Bun3:Server:MaxPacketSize"] = "2048",
+                ["Bun3:Server:MaxQueuedPacketsPerSession"] = "32",
+            }
+        );
         builder.Services.AddServer<EchoSession>();
         using var host = builder.Build();
 
@@ -116,10 +127,13 @@ public class HostingTests
     [Test]
     public void Configure_lambda_overrides_configuration_section()
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true
+        });
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Bun3:Server:Port"] = "12345",
+            ["Bun3:Server:Port"] = "12345"
         });
         builder.Services.AddServer<EchoSession>(options => options.Port = 0);
         using var host = builder.Build();

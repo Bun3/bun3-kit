@@ -17,6 +17,7 @@ namespace Bun3.State
                 _listBuffers.Add(typeof(T), untyped);
                 _buffers.Add(untyped);
             }
+
             var buffer = (ListBuffer<T>)untyped;
             var index = buffer.Add(target, change, position, oldValue);
             _entries.Add(new UndoEntry(buffer, index));
@@ -44,11 +45,32 @@ namespace Bun3.State
             private readonly struct ListRecord
             {
                 internal ListRecord(TrackedList<T> target, ListChange change, int position, T value)
-                { Target = target; Change = change; Position = position; Value = value; }
-                internal TrackedList<T> Target { get; }
-                internal ListChange Change { get; }
-                internal int Position { get; }
-                internal T Value { get; }
+                {
+                    Target = target;
+                    Change = change;
+                    Position = position;
+                    Value = value;
+                }
+
+                internal TrackedList<T> Target
+                {
+                    get;
+                }
+
+                internal ListChange Change
+                {
+                    get;
+                }
+
+                internal int Position
+                {
+                    get;
+                }
+
+                internal T Value
+                {
+                    get;
+                }
             }
         }
     }

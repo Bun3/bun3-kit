@@ -15,11 +15,19 @@ namespace Bun3.Gameplay.Editor.Tags
         private const string FingerprintKey = "Bun3.Gameplay.Tags.PlaySession.Fingerprint";
 
         /// <summary>Catalog prepared by the active play transition; null in normal edit mode.</summary>
-        public static TagCatalog? Current { get; private set; }
+        public static TagCatalog? Current
+        {
+            get;
+            private set;
+        }
 
         internal static void Freeze(TagCatalog catalog)
         {
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
             if (Current is not null && !ReferenceEquals(Current, catalog))
             {
                 throw new InvalidOperationException("The active Play session Catalog is already frozen.");
@@ -30,13 +38,19 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static void RememberPrepared(TagCatalog catalog, string binaryPath)
         {
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
-            if (binaryPath is null) throw new ArgumentNullException(nameof(binaryPath));
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            if (binaryPath is null)
+            {
+                throw new ArgumentNullException(nameof(binaryPath));
+            }
+
             SessionState.SetString(PathKey, Path.GetFullPath(binaryPath));
             SessionState.SetString(CatalogIdKey, catalog.CatalogId);
-            SessionState.SetString(
-                FingerprintKey,
-                Convert.ToBase64String(catalog.Fingerprint.ToArray()));
+            SessionState.SetString(FingerprintKey, Convert.ToBase64String(catalog.Fingerprint.ToArray()));
         }
 
         internal static bool TryRestorePrepared(out string diagnostic)
@@ -65,40 +79,40 @@ namespace Bun3.Gameplay.Editor.Tags
                 {
                     throw new ArgumentException(
                         "Prepared Catalog fingerprint must contain exactly 32 bytes.",
-                        nameof(fingerprintText));
+                        nameof(fingerprintText)
+                    );
                 }
 
                 if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
                 {
-                    throw new ArgumentException(
-                        "Prepared Catalog path must be a non-blank full path.",
-                        nameof(path));
+                    throw new ArgumentException("Prepared Catalog path must be a non-blank full path.", nameof(path));
                 }
 
                 path = Path.GetFullPath(path);
                 if (!File.Exists(path))
                 {
-                    throw new FileNotFoundException(
-                        "Prepared Catalog binary does not exist.",
-                        path);
+                    throw new FileNotFoundException("Prepared Catalog binary does not exist.", path);
                 }
 
                 using var input = File.OpenRead(path);
                 var catalog = TagCatalogBinary.Load(
                     input,
-                    TagCatalogExpectations.ForPreparedDevelopment(catalogId, fingerprint));
+                    TagCatalogExpectations.ForPreparedDevelopment(catalogId, fingerprint)
+                );
                 Freeze(catalog);
                 diagnostic = string.Empty;
                 return true;
             }
-            catch (Exception exception) when (exception is IOException
-                || exception is UnauthorizedAccessException
-                || exception is SecurityException
-                || exception is ArgumentException
-                || exception is NotSupportedException
-                || exception is FormatException
-                || exception is TagCatalogFormatException
-                || exception is TagCatalogCompatibilityException)
+            catch (Exception exception)
+                when (exception is IOException
+                    || exception is UnauthorizedAccessException
+                    || exception is SecurityException
+                    || exception is ArgumentException
+                    || exception is NotSupportedException
+                    || exception is FormatException
+                    || exception is TagCatalogFormatException
+                    || exception is TagCatalogCompatibilityException
+                )
             {
                 Current = null;
                 diagnostic = "Prepared GameplayTag Catalog could not be restored: " + exception.Message;

@@ -4,10 +4,11 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using UnityEngine;
 #if UNITY_6000_3_OR_NEWER
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
-using UnityEngine;
+
 
 namespace Bun3.Gameplay.Editor.Tags
 {
@@ -19,23 +20,23 @@ namespace Bun3.Gameplay.Editor.Tags
             SourceRect = sourceRect;
         }
 
-        internal Rect NameRect { get; }
-        internal Rect SourceRect { get; }
+        internal Rect NameRect
+        {
+            get;
+        }
+
+        internal Rect SourceRect
+        {
+            get;
+        }
     }
 
     internal static class GameplayTagPickerRowGeometry
     {
-        internal static GameplayTagPickerRowRects Calculate(
-            Rect labelRect,
-            float sourceWidth,
-            float spacing)
+        internal static GameplayTagPickerRowRects Calculate(Rect labelRect, float sourceWidth, float spacing)
         {
             var safeSourceWidth = Math.Min(Math.Max(0f, sourceWidth), labelRect.width);
-            var sourceRect = new Rect(
-                labelRect.xMax - safeSourceWidth,
-                labelRect.y,
-                safeSourceWidth,
-                labelRect.height);
+            var sourceRect = new Rect(labelRect.xMax - safeSourceWidth, labelRect.y, safeSourceWidth, labelRect.height);
             var nameWidth = Math.Max(0f, sourceRect.xMin - spacing - labelRect.xMin);
             var nameRect = new Rect(labelRect.x, labelRect.y, nameWidth, labelRect.height);
             return new GameplayTagPickerRowRects(nameRect, sourceRect);
@@ -69,7 +70,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void SynchronizeSelection(string canonicalPath)
         {
-            if (canonicalPath is null) throw new ArgumentNullException(nameof(canonicalPath));
+            if (canonicalPath is null)
+            {
+                throw new ArgumentNullException(nameof(canonicalPath));
+            }
+
             SetCurrentPath(canonicalPath);
             if (canonicalPath.Length == 0)
             {
@@ -77,10 +82,9 @@ namespace Bun3.Gameplay.Editor.Tags
                 return;
             }
 
-            SynchronizeSelection(row => string.Equals(
-                row.CanonicalPath,
-                canonicalPath,
-                StringComparison.OrdinalIgnoreCase));
+            SynchronizeSelection(row =>
+                string.Equals(row.CanonicalPath, canonicalPath, StringComparison.OrdinalIgnoreCase)
+            );
         }
 
         internal void SetCurrentPath(string canonicalPath)
@@ -91,13 +95,14 @@ namespace Bun3.Gameplay.Editor.Tags
         internal bool IsCurrent(GameplayTagPickerRow row) =>
             string.Equals(row.CanonicalPath, _currentCanonicalPath, StringComparison.OrdinalIgnoreCase);
 
-        internal static GUIContent CreateNameContent(
-            GameplayTagPickerRow row,
-            bool isCurrent,
-            Texture? checkImage)
+        internal static GUIContent CreateNameContent(GameplayTagPickerRow row, bool isCurrent, Texture? checkImage)
         {
             var tooltip = row.CanonicalPath + "\n" + row.SourceDetails;
-            if (!isCurrent) return new GUIContent(row.DisplaySegment, tooltip);
+            if (!isCurrent)
+            {
+                return new GUIContent(row.DisplaySegment, tooltip);
+            }
+
             return checkImage is null
                 ? new GUIContent("\u2713 " + row.DisplaySegment, tooltip)
                 : new GUIContent(row.DisplaySegment, checkImage, tooltip);
@@ -106,9 +111,7 @@ namespace Bun3.Gameplay.Editor.Tags
         internal static GUIContent CreateSourceContent(GameplayTagPickerRow row)
         {
             var suffix = row.SourceCount == 1 ? " source" : " sources";
-            return new GUIContent(
-                row.SourceCount + suffix,
-                row.CanonicalPath + "\n" + row.SourceDetails);
+            return new GUIContent(row.SourceCount + suffix, row.CanonicalPath + "\n" + row.SourceDetails);
         }
 
         protected override GUIContent CreateRowContent(GameplayTagPickerRow row) =>
@@ -131,8 +134,7 @@ namespace Bun3.Gameplay.Editor.Tags
             GUI.Label(rects.SourceRect, sourceContent, EditorStyles.miniLabel);
         }
 
-        protected override void RowSelected(GameplayTagPickerRow row) =>
-            PathSelected?.Invoke(row.CanonicalPath);
+        protected override void RowSelected(GameplayTagPickerRow row) => PathSelected?.Invoke(row.CanonicalPath);
     }
 
     internal sealed class GameplayTagPickerWindow : EditorWindow
@@ -152,16 +154,24 @@ namespace Bun3.Gameplay.Editor.Tags
         private double _nextWorkspaceRefresh;
 
         internal GameplayTagPickerModel? Model => _model;
+
         internal string CurrentRawValue => _currentRawValue;
+
         internal bool CanSelect => _canSelect;
+
         internal IReadOnlyList<string> PersistentDiagnostics => _persistentDiagnostics;
 
         internal static GameplayTagPickerWindow Show(
             GameplayTagWorkspaceSnapshot snapshot,
             string selectedPath,
-            Action<string> onSelected)
+            Action<string> onSelected
+        )
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
             var window = CreateInstance<GameplayTagPickerWindow>();
             window.Initialize(snapshot, selectedPath, onSelected);
             window.ShowUtility();
@@ -172,9 +182,14 @@ namespace Bun3.Gameplay.Editor.Tags
         internal static GameplayTagPickerWindow Show(
             GameplayTagEditorWorkspace workspace,
             string selectedPath,
-            Action<string> onSelected)
+            Action<string> onSelected
+        )
         {
-            if (workspace is null) throw new ArgumentNullException(nameof(workspace));
+            if (workspace is null)
+            {
+                throw new ArgumentNullException(nameof(workspace));
+            }
+
             var window = CreateInstance<GameplayTagPickerWindow>();
             window.Initialize(workspace, selectedPath, onSelected);
             window.ShowUtility();
@@ -185,9 +200,14 @@ namespace Bun3.Gameplay.Editor.Tags
         internal static GameplayTagPickerWindow ShowLive(
             Func<GameplayTagEditorWorkspace> workspaceProvider,
             string selectedPath,
-            Action<string> onSelected)
+            Action<string> onSelected
+        )
         {
-            if (workspaceProvider is null) throw new ArgumentNullException(nameof(workspaceProvider));
+            if (workspaceProvider is null)
+            {
+                throw new ArgumentNullException(nameof(workspaceProvider));
+            }
+
             var window = CreateInstance<GameplayTagPickerWindow>();
             window.Initialize(workspaceProvider, selectedPath, onSelected);
             window.ShowUtility();
@@ -195,42 +215,50 @@ namespace Bun3.Gameplay.Editor.Tags
             return window;
         }
 
-        internal void Initialize(
-            GameplayTagWorkspaceSnapshot snapshot,
-            string selectedPath,
-            Action<string> onSelected)
+        internal void Initialize(GameplayTagWorkspaceSnapshot snapshot, string selectedPath, Action<string> onSelected)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
             Configure(
                 snapshot,
                 selectedPath,
                 onSelected,
                 canSelect: true,
-                Array.Empty<GameplayTagWorkspaceDiagnostic>());
+                Array.Empty<GameplayTagWorkspaceDiagnostic>()
+            );
         }
 
-        internal void Initialize(
-            GameplayTagEditorWorkspace workspace,
-            string selectedPath,
-            Action<string> onSelected)
+        internal void Initialize(GameplayTagEditorWorkspace workspace, string selectedPath, Action<string> onSelected)
         {
-            if (workspace is null) throw new ArgumentNullException(nameof(workspace));
+            if (workspace is null)
+            {
+                throw new ArgumentNullException(nameof(workspace));
+            }
+
             Configure(
                 workspace.Snapshot,
                 selectedPath,
                 onSelected,
                 workspace.CanBuildCatalog,
-                workspace.DiagnosticEntries);
+                workspace.DiagnosticEntries
+            );
         }
 
         internal void Initialize(
             Func<GameplayTagEditorWorkspace> workspaceProvider,
             string selectedPath,
-            Action<string> onSelected)
+            Action<string> onSelected
+        )
         {
-            _workspaceProvider = workspaceProvider
-                ?? throw new ArgumentNullException(nameof(workspaceProvider));
-            if (selectedPath is null) throw new ArgumentNullException(nameof(selectedPath));
+            _workspaceProvider = workspaceProvider ?? throw new ArgumentNullException(nameof(workspaceProvider));
+            if (selectedPath is null)
+            {
+                throw new ArgumentNullException(nameof(selectedPath));
+            }
+
             _currentRawValue = selectedPath;
             _onSelected = onSelected ?? throw new ArgumentNullException(nameof(onSelected));
             _search = string.Empty;
@@ -239,17 +267,22 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void RefreshWorkspace(GameplayTagEditorWorkspace workspace)
         {
-            if (workspace is null) throw new ArgumentNullException(nameof(workspace));
-            ApplyWorkspace(
-                workspace.Snapshot,
-                workspace.CanBuildCatalog,
-                workspace.DiagnosticEntries);
+            if (workspace is null)
+            {
+                throw new ArgumentNullException(nameof(workspace));
+            }
+
+            ApplyWorkspace(workspace.Snapshot, workspace.CanBuildCatalog, workspace.DiagnosticEntries);
         }
 
         internal bool TrySelect(int rowId)
         {
             EnsureTree();
-            if (!_canSelect || !_treeView!.TryGetCanonicalPath(rowId, out var canonicalPath)) return false;
+            if (!_canSelect || !_treeView!.TryGetCanonicalPath(rowId, out var canonicalPath))
+            {
+                return false;
+            }
+
             ApplySelection(canonicalPath, closeWindow: false);
             return true;
         }
@@ -263,8 +296,7 @@ namespace Bun3.Gameplay.Editor.Tags
             EditorApplication.update += RefreshWorkspaceOnEditorUpdate;
         }
 
-        private void OnDisable() =>
-            EditorApplication.update -= RefreshWorkspaceOnEditorUpdate;
+        private void OnDisable() => EditorApplication.update -= RefreshWorkspaceOnEditorUpdate;
 
         private void OnGUI()
         {
@@ -272,7 +304,8 @@ namespace Bun3.Gameplay.Editor.Tags
             EditorGUILayout.SelectableLabel(
                 _currentRawValue,
                 EditorStyles.textField,
-                GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                GUILayout.Height(EditorGUIUtility.singleLineHeight)
+            );
 
             GameplayTagDiagnosticsPanel.Draw(_diagnosticEntries);
 
@@ -290,7 +323,8 @@ namespace Bun3.Gameplay.Editor.Tags
                 0f,
                 100000f,
                 GUILayout.ExpandWidth(true),
-                GUILayout.ExpandHeight(true));
+                GUILayout.ExpandHeight(true)
+            );
             EditorGUI.BeginDisabledGroup(!_canSelect);
             _treeView!.OnGUI(treeRect);
             EditorGUI.EndDisabledGroup();
@@ -301,9 +335,14 @@ namespace Bun3.Gameplay.Editor.Tags
             string selectedPath,
             Action<string> onSelected,
             bool canSelect,
-            IReadOnlyList<GameplayTagWorkspaceDiagnostic> diagnostics)
+            IReadOnlyList<GameplayTagWorkspaceDiagnostic> diagnostics
+        )
         {
-            if (selectedPath is null) throw new ArgumentNullException(nameof(selectedPath));
+            if (selectedPath is null)
+            {
+                throw new ArgumentNullException(nameof(selectedPath));
+            }
+
             _onSelected = onSelected ?? throw new ArgumentNullException(nameof(onSelected));
             _workspaceProvider = null;
             _currentRawValue = selectedPath;
@@ -314,9 +353,13 @@ namespace Bun3.Gameplay.Editor.Tags
         private void ApplyWorkspace(
             GameplayTagWorkspaceSnapshot? snapshot,
             bool canSelect,
-            IReadOnlyList<GameplayTagWorkspaceDiagnostic> diagnostics)
+            IReadOnlyList<GameplayTagWorkspaceDiagnostic> diagnostics
+        )
         {
-            if (diagnostics is null) throw new ArgumentNullException(nameof(diagnostics));
+            if (diagnostics is null)
+            {
+                throw new ArgumentNullException(nameof(diagnostics));
+            }
 
             var entries = new GameplayTagWorkspaceDiagnostic[diagnostics.Count];
             var messages = new string[diagnostics.Count];
@@ -337,10 +380,12 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void RefreshWorkspaceOnEditorUpdate()
         {
-            if (_workspaceProvider is null
+            if (
+                _workspaceProvider is null
                 || EditorApplication.isPlayingOrWillChangePlaymode
                 || EditorApplication.isCompiling
-                || EditorApplication.timeSinceStartup < _nextWorkspaceRefresh)
+                || EditorApplication.timeSinceStartup < _nextWorkspaceRefresh
+            )
             {
                 return;
             }
@@ -352,7 +397,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void EnsureTree()
         {
-            if (_treeView is not null) return;
+            if (_treeView is not null)
+            {
+                return;
+            }
+
             _treeView = new GameplayTagPickerTreeView(_treeState);
             _treeView.PathSelected += SelectPath;
         }
@@ -360,15 +409,17 @@ namespace Bun3.Gameplay.Editor.Tags
         private void ReloadRows()
         {
             EnsureTree();
-            var rows = _model is null
-                ? Array.Empty<GameplayTagPickerRow>()
-                : _model.Filter(_search);
+            var rows = _model is null ? Array.Empty<GameplayTagPickerRow>() : _model.Filter(_search);
             _treeView!.SetRows(rows, _search.Length > 0);
         }
 
         private void SelectPath(string canonicalPath)
         {
-            if (!_canSelect) return;
+            if (!_canSelect)
+            {
+                return;
+            }
+
             ApplySelection(canonicalPath, closeWindow: true);
         }
 
@@ -377,7 +428,10 @@ namespace Bun3.Gameplay.Editor.Tags
             _currentRawValue = canonicalPath;
             _treeView?.SetCurrentPath(canonicalPath);
             _onSelected!(canonicalPath);
-            if (closeWindow) Close();
+            if (closeWindow)
+            {
+                Close();
+            }
         }
     }
 }

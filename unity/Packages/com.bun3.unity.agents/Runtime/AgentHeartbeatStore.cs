@@ -19,7 +19,11 @@ namespace Bun3.Unity.Agents
         /// <summary>Protocol namespace shared by every consumer app — not per-app data.</summary>
         public static string HeartbeatDirectory =>
             DirectoryOverride
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bun3-agents", "agents");
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "bun3-agents",
+                "agents"
+            );
 
         /// <summary>Injectable for tests.</summary>
         public static Func<int, bool> ProcessAlive = pid =>
@@ -55,13 +59,21 @@ namespace Bun3.Unity.Agents
             var entries = new List<(AgentHeartbeat hb, string file)>();
             var directory = HeartbeatDirectory;
             if (!Directory.Exists(directory))
+            {
                 return new List<AgentHeartbeat>();
+            }
+
             var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             foreach (var file in Directory.GetFiles(directory, "*.watch"))
             {
                 // watch flags from crashed sessions never get cleaned by SessionEnd
-                if (nowMs - new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeMilliseconds() >= AgentHeartbeat.CrashedAfterMs)
+                if (
+                    nowMs - new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeMilliseconds()
+                    >= AgentHeartbeat.CrashedAfterMs
+                )
+                {
                     File.Delete(file);
+                }
             }
 
             foreach (var file in Directory.GetFiles(directory, "*.json"))
@@ -72,8 +84,14 @@ namespace Bun3.Unity.Agents
                     if (hb == null)
                     {
                         // unparseable and old = write that never completed (session died mid-write)
-                        if (nowMs - new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeMilliseconds() >= AgentHeartbeat.CrashedAfterMs)
+                        if (
+                            nowMs - new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeMilliseconds()
+                            >= AgentHeartbeat.CrashedAfterMs
+                        )
+                        {
                             File.Delete(file);
+                        }
+
                         continue;
                     }
 
@@ -113,18 +131,27 @@ namespace Bun3.Unity.Agents
             var newestByPid = new Dictionary<int, long>();
             foreach (var (hb, _) in entries)
             {
-                if (hb.pid > 0 && string.IsNullOrEmpty(hb.p)
-                    && (!newestByPid.TryGetValue(hb.pid, out var best) || hb.ts > best))
+                if (
+                    hb.pid > 0
+                    && string.IsNullOrEmpty(hb.p)
+                    && (!newestByPid.TryGetValue(hb.pid, out var best) || hb.ts > best)
+                )
+                {
                     newestByPid[hb.pid] = hb.ts;
+                }
             }
 
             var result = new List<AgentHeartbeat>(entries.Count);
             foreach (var (hb, file) in entries)
             {
                 if (hb.pid > 0 && string.IsNullOrEmpty(hb.p) && hb.ts < newestByPid[hb.pid])
+                {
                     File.Delete(file);
+                }
                 else
+                {
                     result.Add(hb);
+                }
             }
 
             return result;

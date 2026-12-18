@@ -39,12 +39,27 @@ namespace Bun3.Gameplay.Effects
 
                 // Ongoing evaluation runs every tick with no triggering event — always zero. Build
                 // already rejects EventMagnitude in OngoingConditions, so this value is unreachable.
-                var satisfied = EvaluateConditions(effect.OngoingConditions, target, source: null, hasSource: false, BigNum.Zero);
-                if (satisfied == instance.Enabled) continue;
+                var satisfied = EvaluateConditions(
+                    effect.OngoingConditions,
+                    target,
+                    source: null,
+                    hasSource: false,
+                    BigNum.Zero
+                );
+                if (satisfied == instance.Enabled)
+                {
+                    continue;
+                }
 
                 instance.Enabled = satisfied;
-                if (satisfied) target.GrantTags(effect.GrantedTags);
-                else target.RevokeTags(effect.GrantedTags);
+                if (satisfied)
+                {
+                    target.GrantTags(effect.GrantedTags);
+                }
+                else
+                {
+                    target.RevokeTags(effect.GrantedTags);
+                }
 
                 AbilityGrantHook?.Invoke(target, instance, satisfied);
 

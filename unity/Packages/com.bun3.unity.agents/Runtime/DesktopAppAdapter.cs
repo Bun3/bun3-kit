@@ -38,14 +38,22 @@ namespace Bun3.Unity.Agents
             foreach (var def in ProviderRegistry.All)
             {
                 if (!def.WatchesProcess)
-                    continue;
-                entries.Add(new Entry
                 {
-                    ProcessName = def.process.processName,
-                    PathHints = def.process.pathHints ?? new[] { def.process.processName },
-                    WorkerId = def.provider + "-desktop",
-                    Display = def.displayName + " App",
-                });
+                    continue;
+                }
+
+                entries.Add(
+                    new Entry
+                    {
+                        ProcessName = def.process.processName,
+                        PathHints = def.process.pathHints ?? new[]
+                        {
+                            def.process.processName
+                        },
+                        WorkerId = def.provider + "-desktop",
+                        Display = def.displayName + " App",
+                    }
+                );
             }
 
             _entries = entries.ToArray();
@@ -62,11 +70,16 @@ namespace Bun3.Unity.Agents
         private void Update()
         {
             if (Time.unscaledTime < _nextPoll)
+            {
                 return;
+            }
+
             _nextPoll = Time.unscaledTime + PollIntervalSeconds;
 
             foreach (var entry in _entries)
+            {
                 PollEntry(entry);
+            }
         }
 
         private static string BeatPath(Entry entry) =>
@@ -93,7 +106,10 @@ namespace Bun3.Unity.Agents
                     }
 
                     if (!matched)
+                    {
                         continue;
+                    }
+
                     present = true;
                     pid = process.Id;
                     totalCpu += process.TotalProcessorTime;
@@ -126,8 +142,8 @@ namespace Bun3.Unity.Agents
                 return;
             }
 
-            var busy = entry.WasPresent
-                       && (totalCpu - entry.LastCpu).TotalSeconds / PollIntervalSeconds >= BusyCpuFraction;
+            var busy =
+                entry.WasPresent && (totalCpu - entry.LastCpu).TotalSeconds / PollIntervalSeconds >= BusyCpuFraction;
             entry.LastCpu = totalCpu;
             entry.WasPresent = true;
 
@@ -135,13 +151,18 @@ namespace Bun3.Unity.Agents
             // rewrite on state change (fresh ts drives tap/wake); leave untouched while
             // idle so the sleep rule can kick in naturally
             if (state == entry.LastState && state == 0)
+            {
                 return;
+            }
+
             entry.LastState = state;
 
             Directory.CreateDirectory(AgentHeartbeatStore.HeartbeatDirectory);
             var ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            File.WriteAllText(BeatPath(entry),
-                $"{{\"id\":\"{entry.WorkerId}\",\"n\":\"{entry.Display}\",\"st\":{state},\"ts\":{ts},\"pid\":{pid}}}");
+            File.WriteAllText(
+                BeatPath(entry),
+                $"{{\"id\":\"{entry.WorkerId}\",\"n\":\"{entry.Display}\",\"st\":{state},\"ts\":{ts},\"pid\":{pid}}}"
+            );
         }
     }
 }

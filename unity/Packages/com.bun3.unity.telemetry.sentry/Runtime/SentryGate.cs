@@ -19,14 +19,26 @@ namespace Bun3.Unity.Telemetry.Sentry
 
         internal static Func<long> Clock = System.Diagnostics.Stopwatch.GetTimestamp;
 
-        internal static bool Consent { get => consent; set => SetConsent(value); }
+        internal static bool Consent
+        {
+            get => consent;
+            set => SetConsent(value);
+        }
 
         // Once consent was off, the local file holds lines from that period; it is not attached again this run.
-        internal static bool ConsentEverOff { get => consentEverOff; set => consentEverOff = value; }
+        internal static bool ConsentEverOff
+        {
+            get => consentEverOff;
+            set => consentEverOff = value;
+        }
 
         static void SetConsent(bool value)
         {
-            if (!value) consentEverOff = true;
+            if (!value)
+            {
+                consentEverOff = true;
+            }
+
             consent = value;
         }
 
@@ -34,8 +46,13 @@ namespace Bun3.Unity.Telemetry.Sentry
 
         static bool TakeAttachmentTurn()
         {
-            long now = Clock(), last = Interlocked.Read(ref lastAttached);
-            if (last != NeverAttached && now - last < AttachmentInterval) return false;
+            long now = Clock(),
+                last = Interlocked.Read(ref lastAttached);
+            if (last != NeverAttached && now - last < AttachmentInterval)
+            {
+                return false;
+            }
+
             return Interlocked.CompareExchange(ref lastAttached, now, last) == last;
         }
 
@@ -48,15 +65,26 @@ namespace Bun3.Unity.Telemetry.Sentry
         // Main thread only.
         internal static void Refresh()
         {
-            if (reader != null) RefreshFrom(reader);
+            if (reader != null)
+            {
+                RefreshFrom(reader);
+            }
         }
 
         // A failed read is not a refusal: nothing is sent this time, but the opt-out latch stays untouched.
         internal static void RefreshFrom(Func<bool> read)
         {
             bool value;
-            try { value = read(); }
-            catch (Exception) { consent = false; return; }
+            try
+            {
+                value = read();
+            }
+            catch (Exception)
+            {
+                consent = false;
+                return;
+            }
+
             SetConsent(value);
         }
 
@@ -81,14 +109,25 @@ namespace Bun3.Unity.Telemetry.Sentry
 
         internal static SentryEvent BeforeSend(SentryEvent e, SentryHint h)
         {
-            if (!consent) return null;
+            if (!consent)
+            {
+                return null;
+            }
+
             try
             {
                 var sink = Telemetry.Hub?.Sink<LocalJsonlSink>();
-                var bytes = sink != null && !consentEverOff && TakeAttachmentTurn() ? sink.ReadTail(AttachmentBytes) : null;
-                if (bytes != null) h.AddAttachment(bytes, "telemetry.jsonl", AttachmentType.Default, "application/x-ndjson");
+                var bytes =
+                    sink != null && !consentEverOff && TakeAttachmentTurn() ? sink.ReadTail(AttachmentBytes) : null;
+                if (bytes != null)
+                {
+                    h.AddAttachment(bytes, "telemetry.jsonl", AttachmentType.Default, "application/x-ndjson");
+                }
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+            }
+
             return e;
         }
 

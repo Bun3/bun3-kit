@@ -26,12 +26,14 @@ namespace Bun3.Server.Items
             BigNum quantity,
             uint flags,
             TState state,
-            long expiresAtTicksUtc = 0)
+            long expiresAtTicksUtc = 0
+        )
         {
             if (InTransaction)
             {
                 throw new InvalidOperationException(
-                    "TryLoadInstance is not available inside a transaction — load before the transaction begins.");
+                    "TryLoadInstance is not available inside a transaction — load before the transaction begins."
+                );
             }
 
             if (!_catalog.Contains(item))
@@ -71,7 +73,7 @@ namespace Bun3.Server.Items
 
                 if (_catalog.GetRegenPeriodTicks(item) > 0 && quantity.Exponent < 0)
                 {
-                    return InventoryError.InvalidAmount;   // Regen definitions allow integer amounts only.
+                    return InventoryError.InvalidAmount; // Regen definitions allow integer amounts only.
                 }
 
                 if (maxCount != long.MaxValue && quantity.CompareTo(maxCount) > 0)
@@ -107,7 +109,8 @@ namespace Bun3.Server.Items
             if (InTransaction)
             {
                 throw new InvalidOperationException(
-                    "DrainChanges is not available inside a transaction — drain after the transaction commits.");
+                    "DrainChanges is not available inside a transaction — drain after the transaction commits."
+                );
             }
 
             for (var i = 0; i < _removed.Count; i++)

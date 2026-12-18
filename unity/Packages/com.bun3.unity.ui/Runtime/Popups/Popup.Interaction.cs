@@ -43,25 +43,37 @@ namespace Bun3.Unity.UI.Popups
         /// and when re-exposed after a popup above closes — refresh/focus-restore point.
         /// Default does nothing.
         /// </summary>
-        protected virtual void OnBecameTopmost() { }
+        protected virtual void OnBecameTopmost()
+        {
+        }
 
         /// <summary>Called when another popup opens on top, leaving topmost. Default does nothing.</summary>
-        protected virtual void OnCovered() { }
+        protected virtual void OnCovered()
+        {
+        }
 
         internal void UpdateTopmost(bool isTopmost)
         {
             if (_isTopmost == isTopmost)
+            {
                 return;
+            }
 
             _isTopmost = isTopmost;
 
             if (Phase == PopupPhase.None)
+            {
                 return;
+            }
 
             if (isTopmost)
+            {
                 OnBecameTopmost();
+            }
             else
+            {
                 OnCovered();
+            }
         }
 
         /// <summary>Called by the stack once the open/close transition has started — blocks misinputs during it.</summary>
@@ -69,12 +81,16 @@ namespace Bun3.Unity.UI.Popups
         internal void OnTransitionStarted(bool completedInstantly)
         {
             if (!_blockInteractionDuringTransition)
+            {
                 return;
+            }
 
             // No input can arrive during a transition that ends in the same frame; only the post-open grace period
             // still needs the block. Skipping it avoids re-notifying every graphic under a shared host CanvasGroup.
             if (completedInstantly && !(Phase == PopupPhase.Opening && _postOpenInteractionDelay > 0f))
+            {
                 return;
+            }
 
             _interactionGroup ??= gameObject.GetOrAdd<CanvasGroup>();
             _interactionGroup.blocksRaycasts = false;
@@ -84,22 +100,34 @@ namespace Bun3.Unity.UI.Popups
         internal void OnOpenCompleted(CancellationToken cancellationToken)
         {
             if (!_blockInteractionDuringTransition)
+            {
                 return;
+            }
 
             if (_postOpenInteractionDelay > 0f)
+            {
                 RestoreInteractionAfterDelayAsync(cancellationToken).Forget();
+            }
             else if (_interactionGroup)
+            {
                 _interactionGroup.blocksRaycasts = true;
+            }
         }
 
         private async UniTaskVoid RestoreInteractionAfterDelayAsync(CancellationToken cancellationToken)
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(_postOpenInteractionDelay),
-                    ignoreTimeScale: true, cancellationToken: cancellationToken)
+            await UniTask
+                .Delay(
+                    TimeSpan.FromSeconds(_postOpenInteractionDelay),
+                    ignoreTimeScale: true,
+                    cancellationToken: cancellationToken
+                )
                 .SuppressCancellationThrow();
 
             if (_interactionGroup && Phase == PopupPhase.Open)
+            {
                 _interactionGroup.blocksRaycasts = true;
+            }
         }
 
         /// <summary>Resets input-guard state for the new session on Attach.</summary>
@@ -108,10 +136,14 @@ namespace Bun3.Unity.UI.Popups
             _isTopmost = false;
 
             if (_clearSelectionOnOpen && EventSystem.current)
+            {
                 EventSystem.current.SetSelectedGameObject(null);
+            }
 
             if (_closeOnDimClick && _backgroundDim)
+            {
                 _backgroundDim.GetOrAdd<PopupDimClickCatcher>().Owner = this;
+            }
         }
     }
 

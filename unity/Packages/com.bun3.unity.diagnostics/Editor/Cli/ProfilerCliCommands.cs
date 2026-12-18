@@ -28,12 +28,18 @@ namespace Bun3.Unity.Diagnostics
         [CliCommand(
             "profiler_record",
             "Clear the profiler buffer and record N frames, auto-stopping; poll profiler_record_status, then run profiler_dump",
-            MainThreadRequired = true)]
-        public static RecordResponse Record(
-            [CliArg("frames", "Frames to record before auto-stop")] int frames = 300)
+            MainThreadRequired = true
+        )]
+        public static RecordResponse Record([CliArg("frames", "Frames to record before auto-stop")] int frames = 300)
         {
             if (ProfilerDumper.IsRecording)
-                return new RecordResponse { running = true, message = "A recording is already running." };
+            {
+                return new RecordResponse
+                {
+                    running = true,
+                    message = "A recording is already running."
+                };
+            }
 
             _ = ProfilerDumper.RecordAsync(frames);
             return new RecordResponse
@@ -48,7 +54,8 @@ namespace Bun3.Unity.Diagnostics
         [CliCommand(
             "profiler_record_status",
             "Report bounded profiler recording progress and buffered frame count",
-            MainThreadRequired = true)]
+            MainThreadRequired = true
+        )]
         public static RecordStatusResponse RecordStatus()
         {
             bool running = ProfilerDumper.IsRecording;
@@ -63,10 +70,13 @@ namespace Bun3.Unity.Diagnostics
         [CliCommand(
             "profiler_dump",
             "Dump the profiler buffer (or a saved capture file) to Markdown/JSON reports with spike and marker analysis",
-            MainThreadRequired = true)]
+            MainThreadRequired = true
+        )]
         public static ProfilerDumpResult Dump(
             [CliArg("file", "Optional saved capture (.data/.raw) to load instead of the live buffer")] string file = "",
-            [CliArg("budget_ms", "CPU frame budget in ms for spike reporting")] float budgetMs = ProfilerDumper.DefaultBudgetMs)
+            [CliArg("budget_ms", "CPU frame budget in ms for spike reporting")]
+                float budgetMs = ProfilerDumper.DefaultBudgetMs
+        )
         {
             return string.IsNullOrEmpty(file)
                 ? ProfilerDumper.Dump(budgetMs)

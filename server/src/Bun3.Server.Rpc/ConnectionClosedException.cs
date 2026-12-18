@@ -6,6 +6,9 @@ namespace Bun3.Server.Rpc
     public sealed class ConnectionClosedException : Exception
     {
         /// <summary>Creates the exception with the given message.</summary>
-        public ConnectionClosedException(string message) : base(message) { }
+        public ConnectionClosedException(string message)
+            : base(message)
+        {
+        }
     }
 }

@@ -18,14 +18,36 @@ namespace Bun3.State
 
         internal ITrackedNode Target => _target;
 
-        internal StateBinding? Binding { get; set; }
+        internal StateBinding? Binding
+        {
+            get;
+            set;
+        }
 
-        internal bool IsConnected { get; set; }
+        internal bool IsConnected
+        {
+            get;
+            set;
+        }
 
-        internal bool ChildrenInitialized { get; set; }
+        internal bool ChildrenInitialized
+        {
+            get;
+            set;
+        }
 
-        internal StateNode? Parent { get; private set; }
-        internal StateNode? FirstChild { get; private set; }
+        internal StateNode? Parent
+        {
+            get;
+            private set;
+        }
+
+        internal StateNode? FirstChild
+        {
+            get;
+            private set;
+        }
+
         private StateNode? _previousSibling;
         private StateNode? _nextSibling;
         private StateBinding.GraphValidation? _validation;

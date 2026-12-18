@@ -19,6 +19,25 @@
 
 ## 작업 관례
 
+- Follow [the repository .editorconfig](.editorconfig) for C# in common, server, Unity packages and tests.
+  Use four spaces and Allman braces, including empty blocks, properties and block lambdas.
+  Array initializers may stay inline when the entire line fits in 120 columns.
+  Use _camelCase for private instance fields and PascalCase for constants and public methods.
+  Preserve names used by serialization or reflection.
+  Maintain setup, hook templates and validation in [Bun3.RepositoryTools](common/src/Bun3.RepositoryTools/README.md).
+  The kit imports these sources directly. Consumer projects pin the source package and keep their own pathspecs.
+  Run `dotnet run --project .github/style` at the repository root to check braces and long expressions.
+  The same check runs on pull requests and pushes to main.
+  The local pre-commit hook checks staged C# files only. Run `dotnet run --project .github/style -- --staged`
+  to reproduce it. On Windows, run `setup.bat` after cloning to install the Git hook, Git LFS hooks and
+  shared plugins for installed Codex and Claude Code CLIs. Use `setup.bat -HooksOnly` to skip AI setup.
+  Requires Git with Git LFS and the .NET 10 SDK. Codex adds plugins to the user profile, Claude uses project scope.
+  Keep braces even for single-statement conditions and loops. Put one statement per line
+  and wrap long expressions and argument lists around 120 columns. Preserve public API
+  and Unity serialized names. Exclude vendor and generated sources from bulk formatting.
+  See [Microsoft C# conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions)
+  and [Unity formatting guidelines](https://unity.com/how-to/formatting-best-practices-c-scripting-unity).
+
 - 레포 최상위 분기는 `common/` `server/` `unity/` 셋뿐이다 — 신규 패키지는 반드시
   이 세 영역 하위(`<영역>/src/<패키지>`, `<영역>/tests/<테스트>`)에 둔다.
   공용(클라+서버) 패키지는 common, 서버 전용은 server, Unity 전용은 unity.

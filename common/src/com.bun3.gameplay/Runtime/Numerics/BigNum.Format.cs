@@ -48,7 +48,7 @@ namespace Bun3.Gameplay.Numerics
 
             if (i == integerStart)
             {
-                return false;   // integer part requires at least one digit — bare sign or non-digit
+                return false; // integer part requires at least one digit — bare sign or non-digit
             }
 
             if (i < length && text[i] == '.')
@@ -63,7 +63,7 @@ namespace Bun3.Gameplay.Numerics
 
                 if (i == fractionStart)
                 {
-                    return false;   // at least one digit required after the decimal point
+                    return false; // at least one digit required after the decimal point
                 }
             }
 
@@ -92,7 +92,7 @@ namespace Bun3.Gameplay.Numerics
 
                 if (i == exponentDigitStart)
                 {
-                    return false;   // exponent part requires at least one digit
+                    return false; // exponent part requires at least one digit
                 }
 
                 exponent += exponentNegative ? -explicitExponent : explicitExponent;
@@ -100,12 +100,12 @@ namespace Bun3.Gameplay.Numerics
 
             if (i != length)
             {
-                return false;   // trailing characters outside the grammar
+                return false; // trailing characters outside the grammar
             }
 
             if (exponent > MaxExponent)
             {
-                return false;   // reject before FromParts throws BigNumOverflowException
+                return false; // reject before FromParts throws BigNumOverflowException
             }
 
             value = FromParts(negative ? -mantissa : mantissa, (int)exponent);
@@ -158,8 +158,7 @@ namespace Bun3.Gameplay.Numerics
         /// <param name="format">Display format; <see cref="BigNumFormat.Base"/> when <see langword="null"/>.</param>
         /// <returns>The formatted display string.</returns>
         /// <exception cref="InvalidOperationException">When the result exceeds the default 256-char budget.</exception>
-        public string ToDisplayString(BigNumFormat? format = null) =>
-            ToDisplayString(format, 256);
+        public string ToDisplayString(BigNumFormat? format = null) => ToDisplayString(format, 256);
 
         /// <summary>Builds the display string with the given length budget. Allocates the string
         /// plus, beyond 128 chars, a temporary array up to <paramref name="maxLength"/>.</summary>
@@ -199,8 +198,9 @@ namespace Bun3.Gameplay.Numerics
         private static InvalidOperationException CreateDisplayBudgetException(int maxLength) =>
             new InvalidOperationException(
                 $"BigNum display output exceeded the {maxLength}-char budget. "
-                + "Use BigNumOverflowStyle.Scientific, a larger maxLength, "
-                + "or call TryFormat with a caller-owned buffer.");
+                    + "Use BigNumOverflowStyle.Scientific, a larger maxLength, "
+                    + "or call TryFormat with a caller-owned buffer."
+            );
 
         /// <summary>
         /// Allocation-free display formatting. Within the unit cap (MaxUnits): unit notation such
@@ -222,7 +222,7 @@ namespace Bun3.Gameplay.Numerics
             var negative = Mantissa < 0;
             var absMantissa = (ulong)Math.Abs(Mantissa);
             var digitCount = CountDigits64(absMantissa);
-            var magnitude = (long)Exponent + digitCount - 1;   // decimal exponent of the most significant digit
+            var magnitude = (long)Exponent + digitCount - 1; // decimal exponent of the most significant digit
 
             if (negative && !TryAppendChar(destination, ref charsWritten, '-'))
             {
@@ -243,15 +243,16 @@ namespace Bun3.Gameplay.Numerics
                 if (index == unitIndex || format.OverflowStyle == BigNumOverflowStyle.TopUnit)
                 {
                     var integerDigits = (int)(magnitude - (long)index * format.GroupDigits) + 1;
-                    return TryWriteScaled(destination, ref charsWritten, absMantissa, digitCount,
-                               integerDigits, format)
-                           && TryAppendString(destination, ref charsWritten, format.GetUnit(index));
+                    return TryWriteScaled(destination, ref charsWritten, absMantissa, digitCount, integerDigits, format)
+                        && TryAppendString(destination, ref charsWritten, format.GetUnit(index));
                 }
             }
 
             // 3) Fallback: scientific m.mm'e'[-]EEE
-            if (!TryWriteScaled(destination, ref charsWritten, absMantissa, digitCount, 1, format)
-                || !TryAppendChar(destination, ref charsWritten, 'e'))
+            if (
+                !TryWriteScaled(destination, ref charsWritten, absMantissa, digitCount, 1, format)
+                || !TryAppendChar(destination, ref charsWritten, 'e')
+            )
             {
                 return false;
             }
@@ -271,14 +272,23 @@ namespace Bun3.Gameplay.Numerics
 
         // Literal integer/fraction: mantissa × 10^exponent (exponent <= 0 path only)
         private static bool TryWritePlain(
-            Span<char> destination, ref int written, ulong mantissa, int exponent, BigNumFormat format)
+            Span<char> destination,
+            ref int written,
+            ulong mantissa,
+            int exponent,
+            BigNumFormat format
+        )
         {
             if (exponent >= 0)
             {
                 // Integer — mantissa digits plus exponent zeros (streamed with separators)
                 return TryAppendGroupedInteger(
-                    destination, ref written, mantissa,
-                    CountDigits64(mantissa) + exponent, format.IntegerGroupSeparator);
+                    destination,
+                    ref written,
+                    mantissa,
+                    CountDigits64(mantissa) + exponent,
+                    format.IntegerGroupSeparator
+                );
             }
 
             var fracDigits = -exponent;
@@ -287,23 +297,35 @@ namespace Bun3.Gameplay.Numerics
             var fraction = mantissa % divisor;
 
             return TryAppendGroupedInteger(
-                       destination, ref written, integerPart,
-                       CountDigits64(integerPart), format.IntegerGroupSeparator)
-                   && TryWriteFraction(destination, ref written, fraction, fracDigits, format);
+                    destination,
+                    ref written,
+                    integerPart,
+                    CountDigits64(integerPart),
+                    format.IntegerGroupSeparator
+                ) && TryWriteFraction(destination, ref written, fraction, fracDigits, format);
         }
 
         // Leading integerDigits of the mantissa become the integer part, then the fraction
         // (truncated/padded per the format settings)
         private static bool TryWriteScaled(
-            Span<char> destination, ref int written, ulong mantissa, int digitCount,
-            int integerDigits, BigNumFormat format)
+            Span<char> destination,
+            ref int written,
+            ulong mantissa,
+            int digitCount,
+            int integerDigits,
+            BigNumFormat format
+        )
         {
             // Zero-pad when the integer part needs more digits than the mantissa has (e.g. mantissa 92, 3 integer digits -> "920")
             if (integerDigits >= digitCount)
             {
                 return TryAppendGroupedInteger(
-                           destination, ref written, mantissa, integerDigits, format.IntegerGroupSeparator)
-                       && TryWriteFraction(destination, ref written, 0, 0, format);
+                        destination,
+                        ref written,
+                        mantissa,
+                        integerDigits,
+                        format.IntegerGroupSeparator
+                    ) && TryWriteFraction(destination, ref written, 0, 0, format);
             }
 
             // Keep at most MaxFractionDigits after the integer part; truncate the rest
@@ -316,15 +338,24 @@ namespace Bun3.Gameplay.Numerics
             var fraction = mantissa % scale;
 
             return TryAppendGroupedInteger(
-                       destination, ref written, integerPart, integerDigits, format.IntegerGroupSeparator)
-                   && TryWriteFraction(destination, ref written, fraction, fracLen, format);
+                    destination,
+                    ref written,
+                    integerPart,
+                    integerDigits,
+                    format.IntegerGroupSeparator
+                ) && TryWriteFraction(destination, ref written, fraction, fracLen, format);
         }
 
         // Writes the fraction. fraction holds fracDigits digits (leading zeros included). Truncate
         // to MaxFractionDigits; with Trim, drop trailing zeros (omit the point when empty),
         // otherwise zero-pad to exactly MaxFractionDigits.
         private static bool TryWriteFraction(
-            Span<char> destination, ref int written, ulong fraction, int fracDigits, BigNumFormat format)
+            Span<char> destination,
+            ref int written,
+            ulong fraction,
+            int fracDigits,
+            BigNumFormat format
+        )
         {
             while (fracDigits > format.MaxFractionDigits)
             {
@@ -342,7 +373,7 @@ namespace Bun3.Gameplay.Numerics
 
                 if (fraction == 0)
                 {
-                    return true;   // no fraction — omit the decimal point
+                    return true; // no fraction — omit the decimal point
                 }
             }
             else if (format.MaxFractionDigits == 0)
@@ -390,7 +421,12 @@ namespace Bun3.Gameplay.Numerics
         // the right when set. Streaming, so arbitrarily long integer parts stay allocation-free
         // (returns false when the buffer runs out).
         private static bool TryAppendGroupedInteger(
-            Span<char> destination, ref int written, ulong value, int totalDigits, char? separator)
+            Span<char> destination,
+            ref int written,
+            ulong value,
+            int totalDigits,
+            char? separator
+        )
         {
             Span<char> lead = stackalloc char[MantissaMaxDigits + 1];
             var leadCount = 0;
@@ -398,8 +434,7 @@ namespace Bun3.Gameplay.Numerics
             {
                 lead[leadCount++] = (char)('0' + (int)(value % 10));
                 value /= 10;
-            }
-            while (value != 0);
+            } while (value != 0);
 
             for (var i = 0; i < totalDigits; i++)
             {
@@ -453,8 +488,7 @@ namespace Bun3.Gameplay.Numerics
             {
                 digits[count++] = (char)('0' + (int)(value % 10));
                 value /= 10;
-            }
-            while (value != 0);
+            } while (value != 0);
 
             for (var i = count - 1; i >= 0; i--)
             {

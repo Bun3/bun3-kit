@@ -12,12 +12,25 @@ namespace Bun3.Unity.Rooms.Tests
         [TestCase(50, 50)]
         [TestCase(51, 50)]
         public void MaxResultsIsClampedToTheLimit(int requested, int expected) =>
-            Assert.That(new RoomListOptions { MaxResults = requested }.Count, Is.EqualTo(expected));
+            Assert.That(new RoomListOptions
+            {
+                MaxResults = requested
+            }.Count, Is.EqualTo(expected));
 
         [Test]
         public void ListingReturnsOnlyPresentRequestedData()
         {
-            var listing = new RoomListing("7", "Host", 2, 8, new Dictionary<string, string> { ["map"] = "Map_PoC", ["empty"] = "" });
+            var listing = new RoomListing(
+                "7",
+                "Host",
+                2,
+                8,
+                new Dictionary<string, string>
+                {
+                    ["map"] = "Map_PoC",
+                    ["empty"] = ""
+                }
+            );
             Assert.That(listing.Id, Is.EqualTo("7"));
             Assert.That(listing.Name, Is.EqualTo("Host"));
             Assert.That(listing.MemberCount, Is.EqualTo(2));

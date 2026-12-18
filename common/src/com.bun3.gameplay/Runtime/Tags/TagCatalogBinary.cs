@@ -27,9 +27,20 @@ namespace Bun3.Gameplay.Tags
         /// <exception cref="TagCatalogCompatibilityException">The ID, version, or external fingerprint expectation differs.</exception>
         public static TagCatalog Load(Stream input, TagCatalogExpectations expectations)
         {
-            if (input is null) throw new ArgumentNullException(nameof(input));
-            if (expectations is null) throw new ArgumentNullException(nameof(expectations));
-            if (!input.CanRead) throw new ArgumentException("A readable stream is required.", nameof(input));
+            if (input is null)
+            {
+                throw new ArgumentNullException(nameof(input));
+            }
+
+            if (expectations is null)
+            {
+                throw new ArgumentNullException(nameof(expectations));
+            }
+
+            if (!input.CanRead)
+            {
+                throw new ArgumentException("A readable stream is required.", nameof(input));
+            }
 
             var bytes = ArtifactBytes.ReadToEnd(input, MaximumCatalogBytes, "B3DK input exceeds the allowed size.");
             ValidateMagic(bytes);
@@ -76,8 +87,13 @@ namespace Bun3.Gameplay.Tags
 
         private static void ValidateMagic(byte[] bytes)
         {
-            if (bytes.Length < 4 || bytes[0] != (byte)'B' || bytes[1] != (byte)'3'
-                || bytes[2] != (byte)'D' || bytes[3] != (byte)'K')
+            if (
+                bytes.Length < 4
+                || bytes[0] != (byte)'B'
+                || bytes[1] != (byte)'3'
+                || bytes[2] != (byte)'D'
+                || bytes[3] != (byte)'K'
+            )
             {
                 throw Format("B3DK magic is missing.");
             }
@@ -100,7 +116,8 @@ namespace Bun3.Gameplay.Tags
             byte[] bytes,
             string catalogId,
             string catalogVersion,
-            TagCatalogExpectations expectations)
+            TagCatalogExpectations expectations
+        )
         {
             if (!string.Equals(catalogId, expectations.CatalogId, StringComparison.Ordinal))
             {
@@ -112,10 +129,14 @@ namespace Bun3.Gameplay.Tags
                 throw new TagCatalogCompatibilityException("Catalog version does not match the runtime expectation.");
             }
 
-            if (expectations.RequiresFingerprint
-                && !bytes.AsSpan(FingerprintOffset, HashLength).SequenceEqual(expectations.ExpectedFingerprint))
+            if (
+                expectations.RequiresFingerprint
+                && !bytes.AsSpan(FingerprintOffset, HashLength).SequenceEqual(expectations.ExpectedFingerprint)
+            )
             {
-                throw new TagCatalogCompatibilityException("Catalog semantic fingerprint does not match the runtime expectation.");
+                throw new TagCatalogCompatibilityException(
+                    "Catalog semantic fingerprint does not match the runtime expectation."
+                );
             }
         }
 
@@ -124,7 +145,8 @@ namespace Bun3.Gameplay.Tags
             int payloadOffset,
             int payloadLength,
             string catalogId,
-            string catalogVersion)
+            string catalogVersion
+        )
         {
             var reader = new PayloadReader(bytes, payloadOffset, payloadLength);
             var tagCountValue = reader.ReadUInt32("tag count");
@@ -217,13 +239,13 @@ namespace Bun3.Gameplay.Tags
                 canonicalNames,
                 parents,
                 subtreeEnds,
-                redirects);
+                redirects
+            );
         }
 
         private static void ValidateCanonicalName(string name, string label)
         {
-            if (!TagName.TryFold(name, out var canonical)
-                || !string.Equals(name, canonical, StringComparison.Ordinal))
+            if (!TagName.TryFold(name, out var canonical) || !string.Equals(name, canonical, StringComparison.Ordinal))
             {
                 throw Format(label + " is not a canonical lowercase tag path.");
             }
@@ -232,11 +254,18 @@ namespace Bun3.Gameplay.Tags
         private static void ValidateSubtreeEnds(ushort[] parents, ushort[] actual)
         {
             var expected = new ushort[parents.Length];
-            for (var index = 1; index < expected.Length; index++) expected[index] = checked((ushort)index);
+            for (var index = 1; index < expected.Length; index++)
+            {
+                expected[index] = checked((ushort)index);
+            }
+
             for (var index = expected.Length - 1; index > 0; index--)
             {
                 var parent = parents[index];
-                if (parent != 0 && expected[index] > expected[parent]) expected[parent] = expected[index];
+                if (parent != 0 && expected[index] > expected[parent])
+                {
+                    expected[parent] = expected[index];
+                }
             }
 
             for (var index = 1; index < expected.Length; index++)
@@ -302,7 +331,11 @@ namespace Bun3.Gameplay.Tags
             internal string ReadString(string field)
             {
                 var length = ReadUInt16(field + " length");
-                if (length == 0) throw Format(field + " length must not be 0.");
+                if (length == 0)
+                {
+                    throw Format(field + " length must not be 0.");
+                }
+
                 Require(length, field);
                 var value = Decode(_bytes, _offset, length, field);
                 _offset += length;

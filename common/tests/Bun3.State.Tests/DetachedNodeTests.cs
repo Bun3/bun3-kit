@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System;
 using System.Runtime.CompilerServices;
+using NUnit.Framework;
 
 namespace Bun3.State.Tests
 {
@@ -9,8 +9,14 @@ namespace Bun3.State.Tests
         [Test]
         public void Removal_edit_reinsert_and_clear_restore_original_nodes()
         {
-            var a = new TestState { Level = 1 };
-            var b = new TestState { Level = 2 };
+            var a = new TestState
+            {
+                Level = 1
+            };
+            var b = new TestState
+            {
+                Level = 2
+            };
             var root = new TestState();
             root.Children.Add(a);
             root.Children.Add(b);
@@ -20,7 +26,10 @@ namespace Bun3.State.Tests
             var changed = owner.ChangedCalls;
             a.Level = 7;
             Assert.That(owner.ChangedCalls, Is.EqualTo(changed));
-            root.Children[0] = new TestState { Level = 3 };
+            root.Children[0] = new TestState
+            {
+                Level = 3
+            };
             root.Children.Insert(0, a);
             root.Children.Clear();
             changed = owner.ChangedCalls;
@@ -37,7 +46,10 @@ namespace Bun3.State.Tests
         public void Newly_added_node_is_restored_and_released_on_rollback()
         {
             var root = new TestState();
-            var c = new TestState { Level = 3 };
+            var c = new TestState
+            {
+                Level = 3
+            };
             var owner = new TestStateOwner(root);
             owner.Begin();
             root.Children.Add(c);
@@ -54,8 +66,14 @@ namespace Bun3.State.Tests
         [Test]
         public void Detached_subtree_keeps_journal_until_commit_then_accepts_another_owner()
         {
-            var child = new TestState { Child = new TestState() };
-            var root = new TestState { Child = child };
+            var child = new TestState
+            {
+                Child = new TestState()
+            };
+            var root = new TestState
+            {
+                Child = child
+            };
             var owner = new TestStateOwner(root);
             var other = new TestState();
             var otherOwner = new TestStateOwner(other);
@@ -77,7 +95,10 @@ namespace Bun3.State.Tests
         public void Root_replacement_and_reinsertion_restore_identity_and_detached_edits()
         {
             var root = new TestState();
-            var replacement = new TestState { Level = 2 };
+            var replacement = new TestState
+            {
+                Level = 2
+            };
             var owner = new TestStateOwner(root);
             var journal = new StateJournal();
             owner.Binding.ReplaceRoot(replacement, journal);
@@ -93,10 +114,22 @@ namespace Bun3.State.Tests
         [Test]
         public void Removed_subtree_can_be_edited_and_receive_new_children_before_rollback()
         {
-            var a = new TestState { Child = new TestState { Level = 2 } };
-            var root = new TestState { Child = a };
+            var a = new TestState
+            {
+                Child = new TestState
+                {
+                    Level = 2
+                }
+            };
+            var root = new TestState
+            {
+                Child = a
+            };
             var owner = new TestStateOwner(root);
-            var b = new TestState { Level = 3 };
+            var b = new TestState
+            {
+                Level = 3
+            };
             owner.Begin();
             root.Child = null;
             a.Child!.Level = 7;
@@ -114,7 +147,10 @@ namespace Bun3.State.Tests
         [Test]
         public void Detached_root_edits_share_the_active_journal_without_notifications()
         {
-            var root = new TestState { Child = new TestState() };
+            var root = new TestState
+            {
+                Child = new TestState()
+            };
             var owner = new TestStateOwner(root);
             owner.Begin();
             var journal = owner.BeforeChange();
@@ -163,8 +199,15 @@ namespace Bun3.State.Tests
             var root = new TestState();
             var owner = new ReusingOwner(root);
             var retained = AddEditAndRemove(root);
-            if (rollback) owner.Journal.Rollback();
-            else owner.Journal.Commit();
+            if (rollback)
+            {
+                owner.Journal.Rollback();
+            }
+            else
+            {
+                owner.Journal.Commit();
+            }
+
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
@@ -175,7 +218,10 @@ namespace Bun3.State.Tests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static WeakReference AddEditAndRemove(TestState root)
         {
-            var child = new TestState { Child = new TestState() };
+            var child = new TestState
+            {
+                Child = new TestState()
+            };
             root.Child = child;
             child.Child!.Level = 4;
             root.Child = null;
@@ -186,7 +232,8 @@ namespace Bun3.State.Tests
 
         private sealed class ThrowingTarget : IStateValueTarget<int>
         {
-            public void RestoreValue(int slot, int value) => throw new InvalidOperationException("Expected restore failure.");
+            public void RestoreValue(int slot, int value) =>
+                throw new InvalidOperationException("Expected restore failure.");
         }
     }
 
@@ -198,10 +245,26 @@ namespace Bun3.State.Tests
             Binding.AttachRoot(root);
         }
 
-        internal StateJournal Journal { get; } = new StateJournal();
-        internal StateBinding Binding { get; }
-        internal bool Active { get; set; } = true;
+        internal StateJournal Journal
+        {
+            get;
+        } = new StateJournal();
+
+        internal StateBinding Binding
+        {
+            get;
+        }
+
+        internal bool Active
+        {
+            get;
+            set;
+        } = true;
+
         public StateJournal? BeforeChange() => Active ? Journal : null;
-        public void OnChanged() { }
+
+        public void OnChanged()
+        {
+        }
     }
 }

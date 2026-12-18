@@ -33,7 +33,10 @@ namespace Bun3.Server.Transport.InProcess
             _slots = new SemaphoreSlim(maxQueuedPackets);
         }
 
-        public long Id { get; }
+        public long Id
+        {
+            get;
+        }
 
         public string? RemoteAddress => "inproc";
 
@@ -52,7 +55,10 @@ namespace Bun3.Server.Transport.InProcess
         }
 
         private async ValueTask EnqueueFromPeerAsync(
-            ReadOnlyMemory<byte> packet, InProcessConnection sender, CancellationToken ct)
+            ReadOnlyMemory<byte> packet,
+            InProcessConnection sender,
+            CancellationToken ct
+        )
         {
             if (!IsOpen)
             {
@@ -79,7 +85,7 @@ namespace Bun3.Server.Transport.InProcess
                 return; // Idempotent.
             }
 
-            _items.Release();               // Wake our own pump so it exits and reports OnClosed.
+            _items.Release(); // Wake our own pump so it exits and reports OnClosed.
             _slots.Release(WakeAllSenders); // Wake every peer sender blocked on this inbox.
             // Also wake our senders blocked on the peer's inbox — equivalent to TCP's local Close
             // waking a blocked write via dispose so it returns as a no-op. Woken senders see the

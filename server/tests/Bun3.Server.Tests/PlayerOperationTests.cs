@@ -1,8 +1,8 @@
+using Bun3.Server.Abstractions;
 using Bun3.Server.Players;
 using Bun3.Server.Rpc;
 using Bun3.Server.Tests.Helpers;
 using Bun3.Server.Tests.PlayersProtocol;
-using Bun3.Server.Abstractions;
 using NUnit.Framework;
 
 namespace Bun3.Server.Tests;
@@ -17,8 +17,10 @@ public class PlayerOperationTests
         var factory = h.Registry.Wrap(new PlayersConfig<ThrowingKickSession>(), c => new ThrowingKickSession(c));
         var a = (await factory(new FakeConnection(1, new FakeTransport())).SignInAsync("a")).Player;
         var b = (await factory(new FakeConnection(2, new FakeTransport())).SignInAsync("b")).Player;
-        a.Gold = 71; a.MarkDirty();
-        b.Gold = 42; b.MarkDirty();
+        a.Gold = 71;
+        a.MarkDirty();
+        b.Gold = 42;
+        b.MarkDirty();
 
         await h.Registry.RetireAllAsync();
 
@@ -37,12 +39,19 @@ public class PlayerOperationTests
         var old = factory(new FakeConnection(1, new FakeTransport()));
         var player = (await old.SignInAsync("a")).Player;
         var attachError = new ArgumentException("attach failure");
-        if (attachFails) player.Attached = () => throw attachError;
+        if (attachFails)
+        {
+            player.Attached = () => throw attachError;
+        }
+
         var replacement = h.NewSession();
 
         if (attachFails)
         {
-            Assert.That(Assert.ThrowsAsync<ArgumentException>(async () => await replacement.SignInAsync("a")), Is.SameAs(attachError));
+            Assert.That(
+                Assert.ThrowsAsync<ArgumentException>(async () => await replacement.SignInAsync("a")),
+                Is.SameAs(attachError)
+            );
             Assert.That(replacement.IsAuthenticated, Is.False);
             Assert.That(h.Registry.Players, Is.Empty);
             Assert.That(player.ReleaseCalls, Is.EqualTo(1));
@@ -54,6 +63,7 @@ public class PlayerOperationTests
             Assert.That(h.Registry.TryGet("a"), Is.SameAs(player));
             Assert.That(player.CurrentSession, Is.SameAs(replacement));
         }
+
         Assert.That(old.IsAuthenticated, Is.False);
     }
 
@@ -81,7 +91,10 @@ public class PlayerOperationTests
     public void Protobuf_codec_roundtrips_and_rejects_unsupported_schema()
     {
         var codec = new ProtobufPlayerResultCodec<GetGoldResponse>(GetGoldResponse.Parser, 7);
-        var original = new GetGoldResponse { Gold = 91 };
+        var original = new GetGoldResponse
+        {
+            Gold = 91
+        };
         var bytes = codec.Encode(original);
         original.Gold = 0;
         Assert.That(codec.Decode(7, bytes).Gold, Is.EqualTo(91));
@@ -104,41 +117,60 @@ public class PlayerOperationTests
     [Test]
     public void Operation_identity_owns_sorted_unique_keys_and_fingerprint()
     {
-        var keys = new[] { "b", "a", "a" };
+        var keys = new[]
+        {
+            "b",
+            "a",
+            "a"
+        };
         var fingerprint = new byte[32];
         var operation = new TransferOperation(keys: keys, fingerprint: fingerprint);
-        keys[0] = "c"; fingerprint[0] = 1;
-        Assert.That(operation.ParticipantKeys, Is.EqualTo(new[] { "a", "b" }));
+        keys[0] = "c";
+        fingerprint[0] = 1;
+        Assert.That(operation.ParticipantKeys, Is.EqualTo(new[]
+        {
+            "a",
+            "b"
+        }));
         Assert.That(operation.InputFingerprint.Span[0], Is.Zero);
     }
 
     [Test]
     public async Task Sqlite_second_participant_write_failure_rolls_back_all_rows_and_receipt()
     {
-        using var store = new SqlitePlayerStore { FailWriteAt = 2 };
-        using (var db = store.Open())
-        using (var cmd = db.CreateCommand())
+        using var store = new SqlitePlayerStore
         {
-            cmd.CommandText = "UPDATE players SET key='a'; INSERT INTO players VALUES('b',8,20)";
-            cmd.ExecuteNonQuery();
+            FailWriteAt = 2
+        };
+        using (var db = store.Open())
+        {
+            using (var cmd = db.CreateCommand())
+            {
+                cmd.CommandText = "UPDATE players SET key='a'; INSERT INTO players VALUES('b',8,20)";
+                cmd.ExecuteNonQuery();
+            }
         }
+
         using var registry = new PlayerRegistry<ExecutionPlayer>(store);
         var result = await registry.ExecuteAsync(new TransferOperation());
         Assert.That(result.Outcome, Is.EqualTo(PlayerOperationOutcome.Failed));
         Assert.That(store.Writes, Is.EqualTo(2));
         using (var db = store.Open())
-        using (var cmd = db.CreateCommand())
         {
-            cmd.CommandText = "SELECT gold,version FROM players ORDER BY key";
-            using (var rows = cmd.ExecuteReader())
+            using (var cmd = db.CreateCommand())
             {
-                Assert.That(rows.Read(), Is.True);
-                Assert.That((rows.GetInt64(0), rows.GetInt64(1)), Is.EqualTo((100L, 3L)));
-                Assert.That(rows.Read(), Is.True);
-                Assert.That((rows.GetInt64(0), rows.GetInt64(1)), Is.EqualTo((20L, 8L)));
+                cmd.CommandText = "SELECT gold,version FROM players ORDER BY key";
+                using (var rows = cmd.ExecuteReader())
+                {
+                    Assert.That(rows.Read(), Is.True);
+                    Assert.That((rows.GetInt64(0), rows.GetInt64(1)), Is.EqualTo((100L, 3L)));
+                    Assert.That(rows.Read(), Is.True);
+                    Assert.That((rows.GetInt64(0), rows.GetInt64(1)), Is.EqualTo((20L, 8L)));
+                }
+
+                cmd.CommandText = "SELECT COUNT(*) FROM operations";
+                Assert.That(Convert.ToInt64(cmd.ExecuteScalar()), Is.Zero);
             }
-            cmd.CommandText = "SELECT COUNT(*) FROM operations";
-            Assert.That(Convert.ToInt64(cmd.ExecuteScalar()), Is.Zero);
         }
     }
 
@@ -170,7 +202,8 @@ public class PlayerOperationTests
         var bSession = await h.Login("b");
         var b = bSession.Player!;
         await h.Registry.HandleSessionClosedAsync(bSession);
-        b.Gold = 25; b.MarkDirty();
+        b.Gold = 25;
+        b.MarkDirty();
         var result = await h.Registry.ExecuteAsync(new TransferOperation());
         Assert.That(result.Value!.RecipientBalance, Is.EqualTo(35));
         Assert.That(h.Registry.TryGet("b"), Is.SameAs(b));
@@ -184,11 +217,19 @@ public class PlayerOperationTests
     {
         using var h = new PlayerOperationHarness();
         var a = (await h.Login("a")).Player!;
-        a.Gold = 7; a.MarkDirty();
-        if (failLoad) h.Store.BeforeLoad = _ => throw new InvalidOperationException("load");
+        a.Gold = 7;
+        a.MarkDirty();
+        if (failLoad)
+        {
+            h.Store.BeforeLoad = _ => throw new InvalidOperationException("load");
+        }
+
         var op = new TransferOperation();
         var result = await h.Registry.ExecuteAsync(op);
-        Assert.That(result.Outcome, Is.EqualTo(failLoad ? PlayerOperationOutcome.Failed : PlayerOperationOutcome.Rejected));
+        Assert.That(
+            result.Outcome,
+            Is.EqualTo(failLoad ? PlayerOperationOutcome.Failed : PlayerOperationOutcome.Rejected)
+        );
         Assert.That(op.ApplyCalls, Is.Zero);
         Assert.That(h.Registry.TryGet("a"), Is.SameAs(a));
         Assert.That(a.IsDirty, Is.True);
@@ -201,11 +242,20 @@ public class PlayerOperationTests
     public async Task Apply_or_second_write_failure_invalidates_every_participant(bool writeFailure)
     {
         using var h = new PlayerOperationHarness();
-        var sa = await h.Login("a"); var a = sa.Player!;
-        var sb = await h.Login("b"); var b = sb.Player!;
+        var sa = await h.Login("a");
+        var a = sa.Player!;
+        var sb = await h.Login("b");
+        var b = sb.Player!;
         var op = new TransferOperation();
-        if (writeFailure) h.Store.FailWriteAt = 2;
-        else op.Applying = () => throw new InvalidOperationException("apply");
+        if (writeFailure)
+        {
+            h.Store.FailWriteAt = 2;
+        }
+        else
+        {
+            op.Applying = () => throw new InvalidOperationException("apply");
+        }
+
         var result = await h.Registry.ExecuteAsync(op);
         Assert.That(result.Outcome, Is.EqualTo(PlayerOperationOutcome.Failed));
         Assert.That(h.Registry.Players, Is.Empty);
@@ -227,9 +277,23 @@ public class PlayerOperationTests
         using var h = new PlayerOperationHarness();
         var original = new TransferOperation();
         await h.Registry.ExecuteAsync(original);
-        var fingerprint = new byte[32]; if (mismatch == "fingerprint") fingerprint[0] = 1;
-        var op = new TransferOperation(original.Id, mismatch == "actor" ? "b" : "a", mismatch == "kind" ? "other" : "transfer",
-            mismatch == "keys" ? new[] { "a", "c" } : null, fingerprint);
+        var fingerprint = new byte[32];
+        if (mismatch == "fingerprint")
+        {
+            fingerprint[0] = 1;
+        }
+
+        var op = new TransferOperation(
+            original.Id,
+            mismatch == "actor" ? "b" : "a",
+            mismatch == "kind" ? "other" : "transfer",
+            mismatch == "keys" ? new[]
+            {
+                "a",
+                "c"
+            } : null,
+            fingerprint
+        );
         var result = await h.Registry.ExecuteAsync(op);
         Assert.That(result.Status, Is.EqualTo(RpcStatus.OperationConflict));
         Assert.That(result.Value, Is.Null);
@@ -256,13 +320,32 @@ public class PlayerOperationTests
     {
         using var h = new PlayerOperationHarness();
         Assert.Throws<ArgumentException>(() => new TransferOperation(Guid.Empty));
-        Assert.Throws<ArgumentException>(() => new TransferOperation(keys: new[] { "a", "" }));
-        var oversized = new TransferOperation(keys: Enumerable.Range(0, 17).Select(i => i.ToString()).ToArray(), actor: "0");
+        Assert.Throws<ArgumentException>(() => new TransferOperation(keys: new[]
+        {
+            "a",
+            ""
+        }));
+        var oversized = new TransferOperation(
+            keys: Enumerable.Range(0, 17).Select(i => i.ToString()).ToArray(),
+            actor: "0"
+        );
         Assert.That((await h.Registry.ExecuteAsync(oversized)).Status, Is.EqualTo(RpcStatus.InvalidOperation));
-        var op = new TransferOperation(keys: new[] { "b", "a", "a" });
-        op.Applying = () => Assert.That(h.Registry.ExecuteAsync(new TransferOperation()).Result.Status, Is.EqualTo(RpcStatus.InvalidOperation));
+        var op = new TransferOperation(keys: new[]
+        {
+            "b",
+            "a",
+            "a"
+        });
+        op.Applying = () =>
+            Assert.That(
+                h.Registry.ExecuteAsync(new TransferOperation()).Result.Status,
+                Is.EqualTo(RpcStatus.InvalidOperation)
+            );
         Assert.That((await h.Registry.ExecuteAsync(op)).Outcome, Is.EqualTo(PlayerOperationOutcome.Committed));
-        Assert.That((await h.Registry.ExecuteAsync(new TransferOperation())).Outcome, Is.EqualTo(PlayerOperationOutcome.Committed));
+        Assert.That(
+            (await h.Registry.ExecuteAsync(new TransferOperation())).Outcome,
+            Is.EqualTo(PlayerOperationOutcome.Committed)
+        );
     }
 
     [Test]
@@ -284,10 +367,19 @@ public class PlayerOperationTests
     {
         using var h = new PlayerOperationHarness();
         var a = (await h.Login("a")).Player!;
-        var missing = await h.Registry.ExecuteAsync(new TransferOperation(keys: new[] { "a", "missing" }));
+        var missing = await h.Registry.ExecuteAsync(new TransferOperation(keys: new[]
+        {
+            "a",
+            "missing"
+        }));
         Assert.That(missing.Status, Is.EqualTo(RpcStatus.PlayerNotFound));
         Assert.That(h.Registry.TryGet("a"), Is.SameAs(a));
-        var result = await h.Registry.ExecuteAsync(new TransferOperation(codec: new TransferCodec { FailEncode = true }));
+        var result = await h.Registry.ExecuteAsync(
+            new TransferOperation(codec: new TransferCodec
+            {
+                FailEncode = true
+            })
+        );
         Assert.That(result.Status, Is.EqualTo(RpcStatus.PersistenceFailure));
         Assert.That(a.ReleaseCalls, Is.EqualTo(1));
         Assert.That(h.Store.Loaded[1].ReleaseCalls, Is.EqualTo(1));

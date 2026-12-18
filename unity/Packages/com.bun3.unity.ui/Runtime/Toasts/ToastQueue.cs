@@ -51,8 +51,12 @@ namespace Bun3.Unity.UI.Toasts
         /// <param name="defaultDuration">Default display time in seconds.</param>
         /// <param name="capacity">Pending cap — requests over it are dropped.</param>
         /// <param name="duplicateComparer">If given, suppresses data equal to the showing/pending ones. Null disables suppression.</param>
-        public ToastQueue(ViewFactory factory, float defaultDuration = 2f, int capacity = 10,
-            IEqualityComparer<TData> duplicateComparer = null)
+        public ToastQueue(
+            ViewFactory factory,
+            float defaultDuration = 2f,
+            int capacity = 10,
+            IEqualityComparer<TData> duplicateComparer = null
+        )
         {
             _factory = factory ?? throw new ArgumentNullException(nameof(factory));
             _defaultDuration = defaultDuration;
@@ -78,15 +82,21 @@ namespace Bun3.Unity.UI.Toasts
             ThrowIfDisposed();
 
             if (duration < 0f)
+            {
                 duration = _defaultDuration;
+            }
 
             if (_duplicateComparer != null && IsDuplicate(data))
+            {
                 return false;
+            }
 
             if (_pending.Count >= _capacity)
             {
                 if (!force)
+                {
                     return false;
+                }
 
                 _pending.RemoveAt(_pending.Count - 1); // Cutting in — drop the latest pending entry.
             }
@@ -102,7 +112,9 @@ namespace Bun3.Unity.UI.Toasts
             }
 
             if (!_draining)
+            {
                 DrainAsync().Forget();
+            }
 
             return true;
         }
@@ -114,7 +126,9 @@ namespace Bun3.Unity.UI.Toasts
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             _disposed = true;
             _pending.Clear();
@@ -122,18 +136,24 @@ namespace Bun3.Unity.UI.Toasts
             _lifetime.Dispose();
 
             if (_view)
+            {
                 _view.gameObject.SafeDestroy();
+            }
         }
 
         private bool IsDuplicate(TData data)
         {
             if (_hasCurrent && _duplicateComparer.Equals(_currentData, data))
+            {
                 return true;
+            }
 
             for (int i = 0; i < _pending.Count; i++)
             {
                 if (_duplicateComparer.Equals(_pending[i].Data, data))
+                {
                     return true;
+                }
             }
 
             return false;
@@ -153,7 +173,9 @@ namespace Bun3.Unity.UI.Toasts
 
                     var view = await GetViewAsync(token);
                     if (view == null)
+                    {
                         break; // Factory failed/canceled — pending entries retry on the next Show.
+                    }
 
                     _currentData = entry.Data;
                     _hasCurrent = true;
@@ -178,7 +200,9 @@ namespace Bun3.Unity.UI.Toasts
                         _skip = null;
 
                         if (view)
+                        {
                             view.gameObject.SetActive(false);
+                        }
                     }
                 }
             }
@@ -191,7 +215,9 @@ namespace Bun3.Unity.UI.Toasts
         private async UniTask<ToastView<TData>> GetViewAsync(CancellationToken cancellationToken)
         {
             if (_view)
+            {
                 return _view;
+            }
 
             try
             {
@@ -203,7 +229,9 @@ namespace Bun3.Unity.UI.Toasts
             }
 
             if (_view)
+            {
                 _view.gameObject.SetActive(false);
+            }
 
             return _view;
         }
@@ -211,7 +239,9 @@ namespace Bun3.Unity.UI.Toasts
         private void ThrowIfDisposed()
         {
             if (_disposed)
+            {
                 throw new ObjectDisposedException(nameof(ToastQueue<TData>));
+            }
         }
     }
 }

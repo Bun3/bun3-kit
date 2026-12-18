@@ -15,19 +15,30 @@ namespace Bun3.Common.Collections
         private int _count;
         private readonly IComparer<TPriority> _comparer;
 
-        public PriorityQueue() : this(0, null) { }
+        public PriorityQueue()
+            : this(0, null)
+        {
+        }
 
-        public PriorityQueue(int initialCapacity) : this(initialCapacity, null) { }
+        public PriorityQueue(int initialCapacity)
+            : this(initialCapacity, null)
+        {
+        }
 
-        public PriorityQueue(IComparer<TPriority> comparer) : this(0, comparer) { }
+        public PriorityQueue(IComparer<TPriority> comparer)
+            : this(0, comparer)
+        {
+        }
 
         public PriorityQueue(int initialCapacity, IComparer<TPriority> comparer)
         {
             if (initialCapacity < 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(initialCapacity));
-            _nodes = initialCapacity > 0
-                ? new (TElement, TPriority)[initialCapacity]
-                : Array.Empty<(TElement, TPriority)>();
+            }
+
+            _nodes =
+                initialCapacity > 0 ? new (TElement, TPriority)[initialCapacity] : Array.Empty<(TElement, TPriority)>();
             _comparer = comparer ?? Comparer<TPriority>.Default;
         }
 
@@ -38,7 +49,10 @@ namespace Bun3.Common.Collections
         public void Enqueue(TElement element, TPriority priority)
         {
             if (_count == _nodes.Length)
+            {
                 Array.Resize(ref _nodes, _nodes.Length == 0 ? 4 : _nodes.Length * 2);
+            }
+
             var index = _count++;
             _nodes[index] = (element, priority);
             SiftUp(index);
@@ -47,7 +61,10 @@ namespace Bun3.Common.Collections
         public TElement Dequeue()
         {
             if (_count == 0)
+            {
                 throw new InvalidOperationException("The queue is empty.");
+            }
+
             var element = _nodes[0].Element;
             RemoveRoot();
             return element;
@@ -61,6 +78,7 @@ namespace Bun3.Common.Collections
                 priority = default;
                 return false;
             }
+
             (element, priority) = _nodes[0];
             RemoveRoot();
             return true;
@@ -69,7 +87,10 @@ namespace Bun3.Common.Collections
         public TElement Peek()
         {
             if (_count == 0)
+            {
                 throw new InvalidOperationException("The queue is empty.");
+            }
+
             return _nodes[0].Element;
         }
 
@@ -81,6 +102,7 @@ namespace Bun3.Common.Collections
                 priority = default;
                 return false;
             }
+
             (element, priority) = _nodes[0];
             return true;
         }
@@ -97,7 +119,9 @@ namespace Bun3.Common.Collections
             _nodes[0] = _nodes[lastIndex];
             _nodes[lastIndex] = default;
             if (_count > 0)
+            {
                 SiftDown(0);
+            }
         }
 
         private void SiftUp(int index)
@@ -108,10 +132,14 @@ namespace Bun3.Common.Collections
                 var parentIndex = (index - 1) >> 1;
                 var parent = _nodes[parentIndex];
                 if (_comparer.Compare(node.Priority, parent.Priority) >= 0)
+                {
                     break;
+                }
+
                 _nodes[index] = parent;
                 index = parentIndex;
             }
+
             _nodes[index] = node;
         }
 
@@ -122,16 +150,28 @@ namespace Bun3.Common.Collections
             {
                 var childIndex = (index << 1) + 1;
                 if (childIndex >= _count)
+                {
                     break;
+                }
+
                 var rightIndex = childIndex + 1;
-                if (rightIndex < _count &&
-                    _comparer.Compare(_nodes[rightIndex].Priority, _nodes[childIndex].Priority) < 0)
+                if (
+                    rightIndex < _count
+                    && _comparer.Compare(_nodes[rightIndex].Priority, _nodes[childIndex].Priority) < 0
+                )
+                {
                     childIndex = rightIndex;
+                }
+
                 if (_comparer.Compare(_nodes[childIndex].Priority, node.Priority) >= 0)
+                {
                     break;
+                }
+
                 _nodes[index] = _nodes[childIndex];
                 index = childIndex;
             }
+
             _nodes[index] = node;
         }
     }

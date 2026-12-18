@@ -26,24 +26,41 @@ namespace Bun3.Unity.Audio.Tests
                 _records = records;
             }
 
-            public VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch, SpatialMode spatial)
+            public VoiceOutputStartResult TryStart(
+                SoundDef definition,
+                AudioClip selectedClip,
+                float logicalPitch,
+                SpatialMode spatial
+            )
             {
                 _records.Add((definition, spatial, _source.transform.position));
                 return VoiceOutputStartResult.Unsupported;
             }
 
-            public VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch)
-                => VoiceOutputStartResult.Unsupported;
+            public VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch) =>
+                VoiceOutputStartResult.Unsupported;
 
             public bool IsComplete => true;
-            public void SetPitch(float logicalPitch) { }
-            public void Retire() { }
-            public void Dispose() { }
+
+            public void SetPitch(float logicalPitch)
+            {
+            }
+
+            public void Retire()
+            {
+            }
+
+            public void Dispose()
+            {
+            }
         }
 
         private readonly List<(SoundDef Def, SpatialMode Spatial, Vector3 Position)> _records = new(16);
         private AudioClip _clip;
-        private SoundDef _fx2d, _fx3d, _bgm, _empty;
+        private SoundDef _fx2d,
+            _fx3d,
+            _bgm,
+            _empty;
         private SoundCatalog _catalog;
 
         [SetUp]
@@ -56,13 +73,15 @@ namespace Bun3.Unity.Audio.Tests
             _bgm = Def(SpatialMode.None);
             _empty = ScriptableObject.CreateInstance<SoundDef>();
             _catalog = ScriptableObject.CreateInstance<SoundCatalog>();
-            _catalog.SetEntries(new[]
-            {
-                new SoundCatalogEntry("fx.2d", _fx2d),
-                new SoundCatalogEntry("fx.3d", _fx3d),
-                new SoundCatalogEntry("bgm", _bgm),
-                new SoundCatalogEntry("empty", _empty),
-            });
+            _catalog.SetEntries(
+                new[]
+                {
+                    new SoundCatalogEntry("fx.2d", _fx2d),
+                    new SoundCatalogEntry("fx.3d", _fx3d),
+                    new SoundCatalogEntry("bgm", _bgm),
+                    new SoundCatalogEntry("empty", _empty),
+                }
+            );
         }
 
         [TearDown]
@@ -80,16 +99,20 @@ namespace Bun3.Unity.Audio.Tests
         private SoundDef Def(SpatialMode spatial)
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { _clip };
+            def.Clips = new[]
+            {
+                _clip
+            };
             def.Spatial = spatial;
             return def;
         }
 
-        private SoundSystemConfig Config() => new()
-        {
-            SfxVoices = 4,
-            CreateVoiceOutput = source => new RecordingOutput(source, _records),
-        };
+        private SoundSystemConfig Config() =>
+            new()
+            {
+                SfxVoices = 4,
+                CreateVoiceOutput = source => new RecordingOutput(source, _records)
+            };
 
         [Test]
         public void StaticCallsBeforeInitialize_AreIgnoredWithOneEditorWarning()
@@ -143,7 +166,10 @@ namespace Bun3.Unity.Audio.Tests
 
             handle.Stop();
             Assert.That(SoundSystem.Current.Table.Slots[handle.SlotIndex].State, Is.EqualTo(VoiceState.FadingOut));
-            Assert.That(SoundSystem.Current.Table.Slots[positional.SlotIndex].State, Is.Not.EqualTo(VoiceState.FadingOut));
+            Assert.That(
+                SoundSystem.Current.Table.Slots[positional.SlotIndex].State,
+                Is.Not.EqualTo(VoiceState.FadingOut)
+            );
         }
 
         [Test]
@@ -215,8 +241,12 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void InitializeWithInvalidCatalog_ThrowsAndStaysUninitialized()
         {
-            typeof(SoundCatalog).GetField("entries", BindingFlags.NonPublic | BindingFlags.Instance)
-                .SetValue(_catalog, new[] { new SoundCatalogEntry("broken", null) });
+            typeof(SoundCatalog)
+                .GetField("entries", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(_catalog, new[]
+                {
+                    new SoundCatalogEntry("broken", null)
+                });
             Assert.That(() => SoundSystem.Initialize(_catalog, Config()), Throws.ArgumentException);
             Assert.That(SoundSystem.Current, Is.Null);
         }
@@ -229,11 +259,20 @@ namespace Bun3.Unity.Audio.Tests
             config.PrepareDefinition = def =>
             {
                 prepared.Add(def);
-                if (def == _fx3d) throw new ArgumentException("unpreparable");
+                if (def == _fx3d)
+                {
+                    throw new ArgumentException("unpreparable");
+                }
             };
             LogAssert.Expect(LogType.Exception, new Regex("ArgumentException"));
             SoundSystem.Initialize(_catalog, config);
-            Assert.That(prepared, Is.EqualTo(new[] { _fx2d, _fx3d, _bgm, _empty }));
+            Assert.That(prepared, Is.EqualTo(new[]
+            {
+                _fx2d,
+                _fx3d,
+                _bgm,
+                _empty
+            }));
             Assert.That(SoundSystem.Current, Is.Not.Null);
         }
 
@@ -275,7 +314,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void StaticKeyPlayback_DoesNotAllocate()
         {
-            SoundSystem.Initialize(_catalog, new SoundSystemConfig { SfxVoices = 8 });
+            SoundSystem.Initialize(_catalog, new SoundSystemConfig
+            {
+                SfxVoices = 8
+            });
             var position = new Vector3(1, 2, 0);
             TestDelegate play = () =>
             {
@@ -285,15 +327,22 @@ namespace Bun3.Unity.Audio.Tests
             // Warm the same delegate: Mono interns a lambda's string literals on its first run.
             play();
 
-            Assert.That(() => GC.KeepAlive(new byte[1024]), Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
+            Assert.That(
+                () => GC.KeepAlive(new byte[1024]),
+                Is.AllocatingGCMemory(),
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
             Assert.That(play, Is.Not.AllocatingGCMemory());
 
             var active = 0;
             foreach (var slot in SoundSystem.Current.Table.Slots)
             {
-                if (slot.State != VoiceState.Idle) active++;
+                if (slot.State != VoiceState.Idle)
+                {
+                    active++;
+                }
             }
+
             Assert.That(active, Is.EqualTo(4), "Measured calls must actually start voices.");
         }
 
@@ -314,14 +363,21 @@ namespace Bun3.Unity.Audio.Tests
             var other = AudioClip.Create("t2", 4410, 1, 44100, false);
             try
             {
-                _fx3d.Clips = new[] { other };
+                _fx3d.Clips = new[]
+                {
+                    other
+                };
                 SoundSystem.Current.Tick(0.016f);
                 Assert.That(counts[_fx3d], Is.EqualTo(2));
                 Assert.That(counts[_fx2d], Is.EqualTo(1));
                 SoundSystem.Current.Tick(0.016f);
                 Assert.That(counts[_fx3d], Is.EqualTo(2));
             }
-            finally { SoundSystem.Shutdown(); Object.DestroyImmediate(other); }
+            finally
+            {
+                SoundSystem.Shutdown();
+                Object.DestroyImmediate(other);
+            }
         }
 
         [Test]
@@ -350,19 +406,32 @@ namespace Bun3.Unity.Audio.Tests
             config.PrepareDefinition = def =>
             {
                 counts[def] = counts.TryGetValue(def, out var n) ? n + 1 : 1;
-                if (counts[def] > 1) def.RuntimeClips = new[] { _clip };
+                if (counts[def] > 1)
+                {
+                    def.RuntimeClips = new[]
+                    {
+                        _clip
+                    };
+                }
             };
             SoundSystem.Initialize(_catalog, config);
             var other = AudioClip.Create("t2", 4410, 1, 44100, false);
             try
             {
-                _fx3d.Clips = new[] { other };
+                _fx3d.Clips = new[]
+                {
+                    other
+                };
                 SoundSystem.Current.Tick(0.016f);
                 SoundSystem.Current.Tick(0.016f);
                 SoundSystem.Current.Tick(0.016f);
                 Assert.That(counts[_fx3d], Is.EqualTo(2));
             }
-            finally { SoundSystem.Shutdown(); Object.DestroyImmediate(other); }
+            finally
+            {
+                SoundSystem.Shutdown();
+                Object.DestroyImmediate(other);
+            }
         }
 
         [Test]
@@ -384,7 +453,10 @@ namespace Bun3.Unity.Audio.Tests
             config.PrepareDefinition = def =>
             {
                 counts[def] = counts.TryGetValue(def, out var n) ? n + 1 : 1;
-                if (counts[def] > 1) throw new InvalidOperationException("boom");
+                if (counts[def] > 1)
+                {
+                    throw new InvalidOperationException("boom");
+                }
             };
             SoundSystem.Initialize(_catalog, config);
             _fx2d.Spatial = SpatialMode.Positional;

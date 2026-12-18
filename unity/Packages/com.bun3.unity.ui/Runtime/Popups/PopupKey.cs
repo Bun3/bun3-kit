@@ -24,7 +24,10 @@ namespace Bun3.Unity.UI.Popups
         public readonly Type PopupType;
 
         /// <summary>Data-path constructor — key from a name only.</summary>
-        public PopupKey(string name) : this(name, null) { }
+        public PopupKey(string name)
+            : this(name, null)
+        {
+        }
 
         /// <summary>Key from name + type metadata. Usually use <see cref="Of{TPopup}"/> instead.</summary>
         public PopupKey(string name, Type popupType)
@@ -37,11 +40,12 @@ namespace Bun3.Unity.UI.Popups
         /// Uses the type as the key (default convention). Pass <paramref name="popupName"/> to
         /// identify a variant prefab of the same class as a separate popup.
         /// </summary>
-        public static PopupKey Of<TPopup>(string popupName = null) where TPopup : Popup
-            => new(popupName ?? TypeName<TPopup>.Value, typeof(TPopup));
+        public static PopupKey Of<TPopup>(string popupName = null)
+            where TPopup : Popup => new(popupName ?? TypeName<TPopup>.Value, typeof(TPopup));
 
         // One-time startup interning of type-key names.
-        private static class TypeName<TPopup> where TPopup : Popup
+        private static class TypeName<TPopup>
+            where TPopup : Popup
         {
             internal static readonly string Value = typeof(TPopup).Name;
         }

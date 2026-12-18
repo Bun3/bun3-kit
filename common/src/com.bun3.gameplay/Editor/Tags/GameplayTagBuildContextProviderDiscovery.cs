@@ -15,7 +15,10 @@ namespace Bun3.Gameplay.Editor.Tags
             var providerTypes = new List<Type>();
             foreach (var type in TypeCache.GetTypesDerivedFrom<IGameplayTagBuildContextProvider>())
             {
-                if (!ReferencesNUnit(type.Assembly)) providerTypes.Add(type);
+                if (!ReferencesNUnit(type.Assembly))
+                {
+                    providerTypes.Add(type);
+                }
             }
 
             return providerTypes;
@@ -23,15 +26,21 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static List<Type> SelectCandidates(IReadOnlyList<Type> providerTypes)
         {
-            if (providerTypes is null) throw new ArgumentNullException(nameof(providerTypes));
+            if (providerTypes is null)
+            {
+                throw new ArgumentNullException(nameof(providerTypes));
+            }
+
             var candidates = new List<Type>();
             for (var index = 0; index < providerTypes.Count; index++)
             {
-                var type = providerTypes[index]
-                    ?? throw new ArgumentNullException(nameof(providerTypes));
-                if (type.IsAbstract || type.ContainsGenericParameters
+                var type = providerTypes[index] ?? throw new ArgumentNullException(nameof(providerTypes));
+                if (
+                    type.IsAbstract
+                    || type.ContainsGenericParameters
                     || !typeof(IGameplayTagBuildContextProvider).IsAssignableFrom(type)
-                    || FindParameterlessConstructor(type) is null)
+                    || FindParameterlessConstructor(type) is null
+                )
                 {
                     continue;
                 }
@@ -44,14 +53,20 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static string FormatCandidateCount(IReadOnlyList<Type> candidates)
         {
-            if (candidates is null) throw new ArgumentNullException(nameof(candidates));
-            if (candidates.Count == 0) return "0.";
+            if (candidates is null)
+            {
+                throw new ArgumentNullException(nameof(candidates));
+            }
+
+            if (candidates.Count == 0)
+            {
+                return "0.";
+            }
 
             var names = new string[candidates.Count];
             for (var index = 0; index < candidates.Count; index++)
             {
-                var candidate = candidates[index]
-                    ?? throw new ArgumentNullException(nameof(candidates));
+                var candidate = candidates[index] ?? throw new ArgumentNullException(nameof(candidates));
                 names[index] = candidate.FullName ?? candidate.Name;
             }
 
@@ -77,6 +92,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                 binder: null,
                 Type.EmptyTypes,
-                modifiers: null);
+                modifiers: null
+            );
     }
 }

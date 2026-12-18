@@ -24,26 +24,56 @@ namespace Bun3.Unity.Telemetry.Sentry
     {
         /// <inheritdoc />
         public void AddBreadcrumb(string message, string category, IDictionary<string, string> data, bool info) =>
-            global::Sentry.Unity.SentrySdk.AddBreadcrumb(message, category, null, data, info ? BreadcrumbLevel.Info : BreadcrumbLevel.Debug);
+            global::Sentry.Unity.SentrySdk.AddBreadcrumb(
+                message,
+                category,
+                null,
+                data,
+                info ? BreadcrumbLevel.Info : BreadcrumbLevel.Debug
+            );
 
         /// <inheritdoc />
         public void SetTag(string key, string value) =>
-            global::Sentry.Unity.SentrySdk.ConfigureScope(static (scope, t) =>
-            {
-                if (t.value == null) scope.UnsetTag(t.key);
-                else scope.SetTag(t.key, t.value);
-            }, (key, value));
+            global::Sentry.Unity.SentrySdk.ConfigureScope(
+                static (scope, t) =>
+                {
+                    if (t.value == null)
+                    {
+                        scope.UnsetTag(t.key);
+                    }
+                    else
+                    {
+                        scope.SetTag(t.key, t.value);
+                    }
+                },
+                (key, value)
+            );
 
         /// <inheritdoc />
         public void SetUser(string id) =>
-            global::Sentry.Unity.SentrySdk.ConfigureScope(static (scope, v) => scope.User = new SentryUser { Id = v }, id);
+            global::Sentry.Unity.SentrySdk.ConfigureScope(
+                static (scope, v) => scope.User = new SentryUser
+                {
+                    Id = v
+                },
+                id
+            );
 
         /// <inheritdoc />
         public void SetContext(string key, IDictionary<string, object> values) =>
-            global::Sentry.Unity.SentrySdk.ConfigureScope(static (scope, t) =>
-            {
-                if (t.values == null) scope.Contexts.Remove(t.key);
-                else scope.Contexts[t.key] = new Dictionary<string, object>(t.values);
-            }, (key, values));
+            global::Sentry.Unity.SentrySdk.ConfigureScope(
+                static (scope, t) =>
+                {
+                    if (t.values == null)
+                    {
+                        scope.Contexts.Remove(t.key);
+                    }
+                    else
+                    {
+                        scope.Contexts[t.key] = new Dictionary<string, object>(t.values);
+                    }
+                },
+                (key, values)
+            );
     }
 }

@@ -10,9 +10,11 @@ namespace Bun3.Unity.Core.Serialization
     /// </summary>
     /// <typeparam name="T">Interface (or base class) the referenced object must implement.</typeparam>
     [Serializable]
-    public struct InterfaceRef<T> where T : class
+    public struct InterfaceRef<T>
+        where T : class
     {
-        [SerializeField] private Object target;
+        [SerializeField]
+        private Object target;
 
         /// <summary>Creates a reference to <paramref name="target"/>; a value not implementing <typeparamref name="T"/> yields a null <see cref="Value"/>.</summary>
         /// <param name="target">Object implementing <typeparamref name="T"/>.</param>
@@ -32,8 +34,16 @@ namespace Bun3.Unity.Core.Serialization
         /// <returns>The object to serialize, or null when nothing on it implements <typeparamref name="T"/>.</returns>
         public static Object Resolve(Object dropped)
         {
-            if (dropped == null) return null;
-            if (dropped is T) return dropped;
+            if (dropped == null)
+            {
+                return null;
+            }
+
+            if (dropped is T)
+            {
+                return dropped;
+            }
+
             var go = dropped is Component c ? c.gameObject : dropped as GameObject;
             return go != null && go.TryGetComponent(typeof(T), out var component) ? component : null;
         }

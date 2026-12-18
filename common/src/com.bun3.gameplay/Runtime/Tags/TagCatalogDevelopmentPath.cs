@@ -14,22 +14,56 @@ namespace Bun3.Gameplay.Tags
         /// <exception cref="ArgumentException">The catalog ID or cache root is invalid.</exception>
         public static string Get(string catalogId, string? localApplicationDataOverride = null)
         {
-            if (!IsValidId(catalogId)) throw new ArgumentException("Catalog ID must be lowercase alphanumeric segments joined by dots or hyphens.", nameof(catalogId));
+            if (!IsValidId(catalogId))
+            {
+                throw new ArgumentException(
+                    "Catalog ID must be lowercase alphanumeric segments joined by dots or hyphens.",
+                    nameof(catalogId)
+                );
+            }
+
             var root = localApplicationDataOverride
                 ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(root)) throw new ArgumentException("Cannot resolve the LocalApplicationData path.", nameof(localApplicationDataOverride));
-            return Path.Combine(Path.GetFullPath(root), "Bun3", "GameplayTags", catalogId, "dev", "GameplayTags.catalog");
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                throw new ArgumentException(
+                    "Cannot resolve the LocalApplicationData path.",
+                    nameof(localApplicationDataOverride)
+                );
+            }
+
+            return Path.Combine(
+                Path.GetFullPath(root),
+                "Bun3",
+                "GameplayTags",
+                catalogId,
+                "dev",
+                "GameplayTags.catalog"
+            );
         }
 
         private static bool IsValidId(string? value)
         {
-            if (string.IsNullOrEmpty(value)) return false;
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
             var separator = true;
             foreach (var character in value!)
             {
-                if ((character >= 'a' && character <= 'z') || (character >= '0' && character <= '9')) separator = false;
-                else if ((character == '.' || character == '-') && !separator) separator = true;
-                else return false;
+                if ((character >= 'a' && character <= 'z') || (character >= '0' && character <= '9'))
+                {
+                    separator = false;
+                }
+                else if ((character == '.' || character == '-') && !separator)
+                {
+                    separator = true;
+                }
+                else
+                {
+                    return false;
+                }
             }
 
             return !separator;

@@ -29,6 +29,7 @@ namespace Bun3.Unity.Window
             {
                 return false;
             }
+
             _pointerEventData ??= new PointerEventData(eventSystem);
             _pointerEventData.position = screenPosition;
             _results.Clear();
@@ -40,6 +41,7 @@ namespace Bun3.Unity.Window
                     return true;
                 }
             }
+
             return false;
         }
     }

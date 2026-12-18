@@ -29,7 +29,8 @@ public static class ServerServiceCollectionExtensions
     /// </remarks>
     public static IServiceCollection AddServer<TSession>(
         this IServiceCollection services,
-        Action<ServerOptions>? configure = null)
+        Action<ServerOptions>? configure = null
+    )
         where TSession : Session
     {
         services.AddServerTransport(configure);
@@ -37,20 +38,20 @@ public static class ServerServiceCollectionExtensions
         services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ServerOptions>>().Value;
-            TSession Factory(IConnection connection) =>
-                ActivatorUtilities.CreateInstance<TSession>(sp, connection);
+            TSession Factory(IConnection connection) => ActivatorUtilities.CreateInstance<TSession>(sp, connection);
             return new HostedServer<TSession>(
                 sp.GetRequiredService<TcpTransportListener>(),
                 Factory,
                 ResolveLogger(sp),
                 options.MaxQueuedPacketsPerSession,
-                options.SlowWorkWarning);
+                options.SlowWorkWarning
+            );
         });
 
-        services.AddHostedService(sp =>
-            new ServerLifetimeService<HostedServer<TSession>, TSession>(
-                sp.GetRequiredService<HostedServer<TSession>>(),
-                sp.GetRequiredService<IOptions<ServerOptions>>()));
+        services.AddHostedService(sp => new ServerLifetimeService<HostedServer<TSession>, TSession>(
+            sp.GetRequiredService<HostedServer<TSession>>(),
+            sp.GetRequiredService<IOptions<ServerOptions>>()
+        ));
 
         return services;
     }
@@ -71,11 +72,11 @@ public static class ServerServiceCollectionExtensions
         {
             throw new InvalidOperationException(
                 "A Bun3 server can be registered only once per host — AddServer/AddRpcServer/AddPlayerServer "
-                + "was already called. Multiple servers (session types/ports) are not supported yet.");
+                    + "was already called. Multiple servers (session types/ports) are not supported yet."
+            );
         }
 
-        var optionsBuilder = services.AddOptions<ServerOptions>()
-            .BindConfiguration(ServerOptions.SectionName);
+        var optionsBuilder = services.AddOptions<ServerOptions>().BindConfiguration(ServerOptions.SectionName);
         if (serverOptions != null)
         {
             optionsBuilder.Configure(serverOptions);
@@ -90,12 +91,13 @@ public static class ServerServiceCollectionExtensions
                     Port = options.Port,
                     BindAddress = string.IsNullOrEmpty(options.BindAddress)
                         ? null
-                        : System.Net.IPAddress.Parse(options.BindAddress),   // Invalid values fail at startup.
+                        : System.Net.IPAddress.Parse(options.BindAddress), // Invalid values fail at startup.
                     MaxConnections = options.MaxConnections,
                     MaxPacketSize = options.MaxPacketSize,
                     Backlog = options.Backlog,
                 },
-                ResolveLogger(sp));
+                ResolveLogger(sp)
+            );
         });
     }
 }

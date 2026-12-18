@@ -19,19 +19,33 @@ namespace Bun3.State.Tests
             var binding = new StateBinding(new Owner(journal));
             binding.ReplaceRoot(normal, journal);
             binding.DetachRoot(journal);
-            var target = new RestoreTarget { Failure = new InvalidOperationException("value restore") };
+            var target = new RestoreTarget
+            {
+                Failure = new InvalidOperationException("value restore")
+            };
             journal.RecordValue(target, 0, 17);
 
             var error = Assert.Catch(() => Complete(journal, rollback));
-            var errors = error is AggregateException aggregate ? aggregate.Flatten().InnerExceptions.ToArray() : new[] { error };
+            var errors = error is AggregateException aggregate
+                ? aggregate.Flatten().InnerExceptions.ToArray()
+                : new[]
+                {
+                    error
+                };
             Assert.That(errors, Does.Contain(first.Failure));
             Assert.That(errors, Does.Contain(second.Failure));
             if (rollback)
             {
                 Assert.That(errors, Does.Contain(target.Failure));
-                Assert.That(target.Restores, Is.EqualTo(new[] { 17 }));
+                Assert.That(target.Restores, Is.EqualTo(new[]
+                {
+                    17
+                }));
             }
-            else Assert.That(target.Restores, Is.Empty);
+            else
+            {
+                Assert.That(target.Restores, Is.Empty);
+            }
 
             var nextOwner = new Owner(new StateJournal());
             new StateBinding(nextOwner).AttachRoot(normal);
@@ -55,7 +69,14 @@ namespace Bun3.State.Tests
 
             journal.RecordValue(target, 0, 29);
             Assert.DoesNotThrow(() => journal.Rollback());
-            Assert.That(target.Restores, Is.EqualTo(rollback ? new[] { 17, 29 } : new[] { 29 }));
+            Assert.That(target.Restores, Is.EqualTo(rollback ? new[]
+            {
+                17,
+                29
+            } : new[]
+            {
+                29
+            }));
             Assert.That(broken.Fail, Is.True);
         }
 
@@ -68,7 +89,14 @@ namespace Bun3.State.Tests
             GC.WaitForPendingFinalizers();
             GC.Collect();
             foreach (var reference in references)
-                Assert.That(reference.IsAlive, Is.False, "Completed framework buffers must release every retained target, value, node and owner.");
+            {
+                Assert.That(
+                    reference.IsAlive,
+                    Is.False,
+                    "Completed framework buffers must release every retained target, value, node and owner."
+                );
+            }
+
             GC.KeepAlive(journal);
         }
 
@@ -96,8 +124,19 @@ namespace Bun3.State.Tests
             var value = new object();
             journal.RecordValue(target, 0, value);
             Assert.Catch(() => Complete(journal, rollback));
-            return (new[] { new WeakReference(broken), new WeakReference(owner), new WeakReference(root),
-                new WeakReference(root.Children), new WeakReference(child), new WeakReference(target), new WeakReference(value) }, journal);
+            return (
+                new[]
+                {
+                    new WeakReference(broken),
+                    new WeakReference(owner),
+                    new WeakReference(root),
+                    new WeakReference(root.Children),
+                    new WeakReference(child),
+                    new WeakReference(target),
+                    new WeakReference(value),
+                },
+                journal
+            );
         }
 
         private static FailingState DetachFailingNode(StateJournal journal, string message)
@@ -112,47 +151,95 @@ namespace Bun3.State.Tests
 
         private static void Complete(StateJournal journal, bool rollback)
         {
-            if (rollback) journal.Rollback();
-            else journal.Commit();
+            if (rollback)
+            {
+                journal.Rollback();
+            }
+            else
+            {
+                journal.Commit();
+            }
         }
 
         private sealed class FailingState : ITrackedState
         {
             private readonly StateNode _tracking;
+
             internal FailingState(string message)
             {
                 _tracking = new StateNode(this);
                 Failure = new InvalidOperationException(message);
             }
-            internal bool Fail { get; set; }
-            internal InvalidOperationException Failure { get; }
+
+            internal bool Fail
+            {
+                get;
+                set;
+            }
+
+            internal InvalidOperationException Failure
+            {
+                get;
+            }
+
             public StateNode Tracking => Fail ? throw Failure : _tracking;
-            public void VisitChildren(IStateChildVisitor visitor) { }
+
+            public void VisitChildren(IStateChildVisitor visitor)
+            {
+            }
         }
 
         private sealed class Owner : IStateOwner
         {
-            internal Owner(StateJournal journal) { Journal = journal; }
-            internal StateJournal Journal { get; }
-            internal int Changes { get; private set; }
+            internal Owner(StateJournal journal)
+            {
+                Journal = journal;
+            }
+
+            internal StateJournal Journal
+            {
+                get;
+            }
+
+            internal int Changes
+            {
+                get;
+                private set;
+            }
+
             public StateJournal BeforeChange() => Journal;
+
             public void OnChanged() => Changes++;
         }
 
         private sealed class RestoreTarget : IStateValueTarget<int>
         {
-            internal Exception? Failure { get; set; }
-            internal List<int> Restores { get; } = new List<int>();
+            internal Exception? Failure
+            {
+                get;
+                set;
+            }
+
+            internal List<int> Restores
+            {
+                get;
+            } = new List<int>();
+
             public void RestoreValue(int slot, int value)
             {
                 Restores.Add(value);
-                if (Failure != null) throw Failure;
+                if (Failure != null)
+                {
+                    throw Failure;
+                }
             }
         }
 
         private sealed class ReferenceTarget : IStateValueTarget<object>
         {
-            public void RestoreValue(int slot, object value) { }
+            public void RestoreValue(int slot, object value)
+            {
+            }
         }
     }
 }

@@ -7,11 +7,7 @@ namespace Bun3.Gameplay.Tags
         internal const int MaximumLength = 255;
         internal const int MaximumDepth = 16;
 
-        internal static string ValidateAndFold(
-            string value,
-            string jsonPath,
-            int lineNumber,
-            int linePosition)
+        internal static string ValidateAndFold(string value, string jsonPath, int lineNumber, int linePosition)
         {
             if (!TryFold(value, out var folded))
             {
@@ -19,7 +15,8 @@ namespace Bun3.Gameplay.Tags
                     "Tag name must be a dot-joined path of 1..255 ASCII alphanumeric segments, at most 16 levels deep.",
                     jsonPath,
                     lineNumber,
-                    linePosition);
+                    linePosition
+                );
             }
 
             return folded;

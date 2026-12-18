@@ -12,23 +12,39 @@ namespace Bun3.Unity.Colliders.Editor.Tests
         [TearDown]
         public void TearDown()
         {
-            foreach (var go in created) Object.DestroyImmediate(go);
+            foreach (var go in created)
+            {
+                Object.DestroyImmediate(go);
+            }
+
             created.Clear();
         }
 
-        T Add<T>() where T : Collider2D
+        T Add<T>()
+            where T : Collider2D
         {
             var go = new GameObject(typeof(T).Name);
             created.Add(go);
             return go.AddComponent<T>();
         }
 
-        static Vector2[] Square(float x) => new[] { new Vector2(x, 0), new Vector2(x + 1, 0), new Vector2(x + 1, 1), new Vector2(x, 1) };
+        static Vector2[] Square(float x) =>
+            new[]
+            {
+                new Vector2(x, 0),
+                new Vector2(x + 1, 0),
+                new Vector2(x + 1, 1),
+                new Vector2(x, 1)
+            };
 
         static HashSet<ColliderPoint> Points(params (int path, int index)[] points)
         {
             var set = new HashSet<ColliderPoint>();
-            foreach (var (path, index) in points) set.Add(new ColliderPoint(path, index));
+            foreach (var (path, index) in points)
+            {
+                set.Add(new ColliderPoint(path, index));
+            }
+
             return set;
         }
 
@@ -37,11 +53,31 @@ namespace Bun3.Unity.Colliders.Editor.Tests
         {
             var polygon = Add<PolygonCollider2D>();
             polygon.pathCount = 1;
-            polygon.SetPath(0, new[] { new Vector2(0, 0), new Vector2(.5f, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(.5f, 1), new Vector2(0, 1) });
+            polygon.SetPath(
+                0,
+                new[]
+                {
+                    new Vector2(0, 0),
+                    new Vector2(.5f, 0),
+                    new Vector2(1, 0),
+                    new Vector2(1, 1),
+                    new Vector2(.5f, 1),
+                    new Vector2(0, 1),
+                }
+            );
 
             Assert.That(ColliderPoints.Delete(polygon, Points((0, 1), (0, 4))), Is.True);
 
-            Assert.That(polygon.GetPath(0), Is.EqualTo(new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }));
+            Assert.That(
+                polygon.GetPath(0),
+                Is.EqualTo(new[]
+                {
+                    new Vector2(0, 0),
+                    new Vector2(1, 0),
+                    new Vector2(1, 1),
+                    new Vector2(0, 1)
+                })
+            );
         }
 
         [Test]
@@ -63,7 +99,12 @@ namespace Bun3.Unity.Colliders.Editor.Tests
         {
             var polygon = Add<PolygonCollider2D>();
             polygon.pathCount = 1;
-            polygon.SetPath(0, new[] { Vector2.zero, Vector2.right, Vector2.up });
+            polygon.SetPath(0, new[]
+            {
+                Vector2.zero,
+                Vector2.right,
+                Vector2.up
+            });
 
             Assert.That(ColliderPoints.Delete(polygon, Points((0, 2))), Is.False);
 
@@ -75,13 +116,23 @@ namespace Bun3.Unity.Colliders.Editor.Tests
         public void Delete_RemovesEdgePointsButKeepsAtLeastTwo()
         {
             var edge = Add<EdgeCollider2D>();
-            edge.points = new[] { Vector2.zero, Vector2.right, new Vector2(2, 0), new Vector2(3, 0) };
+            edge.points = new[]
+            {
+                Vector2.zero,
+                Vector2.right,
+                new Vector2(2, 0),
+                new Vector2(3, 0)
+            };
 
             Assert.That(ColliderPoints.Delete(edge, Points((0, 1), (0, 2), (0, 3))), Is.False);
             Assert.That(edge.points, Has.Length.EqualTo(4));
 
             Assert.That(ColliderPoints.Delete(edge, Points((0, 1), (0, 2))), Is.True);
-            Assert.That(edge.points, Is.EqualTo(new[] { Vector2.zero, new Vector2(3, 0) }));
+            Assert.That(edge.points, Is.EqualTo(new[]
+            {
+                Vector2.zero,
+                new Vector2(3, 0)
+            }));
         }
 
         [Test]
@@ -114,7 +165,10 @@ namespace Bun3.Unity.Colliders.Editor.Tests
 
             Assert.That(polygon.GetPath(0), Is.EqualTo(Square(0)));
             var path = polygon.GetPath(1);
-            Assert.That(Vector3.Distance(ColliderPoints.ToWorld(polygon, path[2]), before + new Vector3(2, 0, 0)), Is.LessThan(1e-4f));
+            Assert.That(
+                Vector3.Distance(ColliderPoints.ToWorld(polygon, path[2]), before + new Vector3(2, 0, 0)),
+                Is.LessThan(1e-4f)
+            );
             Assert.That(path[0], Is.EqualTo(Square(5)[0]));
             Assert.That(polygon.offset, Is.EqualTo(new Vector2(.5f, .5f)));
         }
@@ -123,12 +177,22 @@ namespace Bun3.Unity.Colliders.Editor.Tests
         public void Move_ShiftsSelectedEdgePointsAndRefusesAnEmptySelection()
         {
             var edge = Add<EdgeCollider2D>();
-            edge.points = new[] { Vector2.zero, Vector2.right, new Vector2(2, 0) };
+            edge.points = new[]
+            {
+                Vector2.zero,
+                Vector2.right,
+                new Vector2(2, 0)
+            };
 
             Assert.That(ColliderPoints.Move(edge, Points(), Vector2.up), Is.False);
             Assert.That(ColliderPoints.Move(edge, Points((0, 1), (0, 2)), Vector2.up), Is.True);
 
-            Assert.That(edge.points, Is.EqualTo(new[] { Vector2.zero, new Vector2(1, 1), new Vector2(2, 1) }));
+            Assert.That(edge.points, Is.EqualTo(new[]
+            {
+                Vector2.zero,
+                new Vector2(1, 1),
+                new Vector2(2, 1)
+            }));
         }
 
         [Test]

@@ -17,7 +17,11 @@ namespace Bun3.Unity.UI.Editor.Tests
             public double Top(int index)
             {
                 double top = 0;
-                for (int i = 0; i < index; i++) top += Heights[i] + Spacing;
+                for (int i = 0; i < index; i++)
+                {
+                    top += Heights[i] + Spacing;
+                }
+
                 return top;
             }
 
@@ -25,13 +29,21 @@ namespace Bun3.Unity.UI.Editor.Tests
 
             public int IndexAt(float offset)
             {
-                if (Heights.Count == 0) return -1;
+                if (Heights.Count == 0)
+                {
+                    return -1;
+                }
+
                 double top = 0;
                 for (int i = 0; i < Heights.Count; i++)
                 {
                     top += Heights[i] + Spacing;
-                    if (offset < top) return i;
+                    if (offset < top)
+                    {
+                        return i;
+                    }
                 }
+
                 return Heights.Count - 1;
             }
         }
@@ -39,7 +51,11 @@ namespace Bun3.Unity.UI.Editor.Tests
         static VirtualListLayout Build(float spacing, params float[] heights)
         {
             var layout = new VirtualListLayout(spacing);
-            foreach (var height in heights) layout.Append(height);
+            foreach (var height in heights)
+            {
+                layout.Append(height);
+            }
+
             return layout;
         }
 
@@ -94,7 +110,11 @@ namespace Bun3.Unity.UI.Editor.Tests
         public void RemoveFromStartAcrossCompaction()
         {
             var layout = new VirtualListLayout(1);
-            for (int i = 0; i < 100; i++) layout.Append(i + 1);
+            for (int i = 0; i < 100; i++)
+            {
+                layout.Append(i + 1);
+            }
+
             layout.RemoveFromStart(10);
             Assert.That(layout.Count, Is.EqualTo(90));
             Assert.That(layout.GetHeight(0), Is.EqualTo(11));
@@ -128,7 +148,10 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             var random = new Random(12345);
             var layout = new VirtualListLayout(3);
-            var naive = new NaiveLayout { Spacing = 3 };
+            var naive = new NaiveLayout
+            {
+                Spacing = 3
+            };
             for (int op = 0; op < 10000; op++)
             {
                 int kind = random.Next(20);
@@ -148,7 +171,11 @@ namespace Bun3.Unity.UI.Editor.Tests
                 }
                 else if (kind < 15)
                 {
-                    if (naive.Heights.Count == 0) continue;
+                    if (naive.Heights.Count == 0)
+                    {
+                        continue;
+                    }
+
                     int index = random.Next(naive.Heights.Count);
                     float height = 1 + (float)random.NextDouble() * 99;
                     layout.SetMeasured(index, height);
@@ -159,10 +186,18 @@ namespace Bun3.Unity.UI.Editor.Tests
                 {
                     Assert.That(layout.Count, Is.EqualTo(naive.Heights.Count));
                     Assert.That(layout.ContentHeight, Is.EqualTo(naive.ContentHeight).Within(0.01));
-                    if (naive.Heights.Count == 0) continue;
+                    if (naive.Heights.Count == 0)
+                    {
+                        continue;
+                    }
+
                     int index = random.Next(naive.Heights.Count + 1);
                     Assert.That(layout.GetTop(index), Is.EqualTo(naive.Top(index)).Within(0.01));
-                    if (index < naive.Heights.Count) Assert.That(layout.IsMeasured(index), Is.EqualTo(naive.Measured[index]));
+                    if (index < naive.Heights.Count)
+                    {
+                        Assert.That(layout.IsMeasured(index), Is.EqualTo(naive.Measured[index]));
+                    }
+
                     float offset = (float)(random.NextDouble() * (naive.ContentHeight + 50) - 10);
                     Assert.That(layout.IndexAt(offset), Is.EqualTo(naive.IndexAt(offset)));
                 }
@@ -173,7 +208,11 @@ namespace Bun3.Unity.UI.Editor.Tests
         public void TenThousandItemsStayFast()
         {
             var layout = new VirtualListLayout(2);
-            for (int i = 0; i < 10000; i++) layout.Append(40);
+            for (int i = 0; i < 10000; i++)
+            {
+                layout.Append(40);
+            }
+
             var watch = Stopwatch.StartNew();
             for (int i = 0; i < 10000; i++)
             {
@@ -182,8 +221,13 @@ namespace Bun3.Unity.UI.Editor.Tests
                 layout.SetMeasured(layout.Count - 1, 37);
                 layout.IndexAt(i * 13 % 400000);
             }
+
             watch.Stop();
-            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(50), "Generous bound that only catches O(n) regressions.");
+            Assert.That(
+                watch.ElapsedMilliseconds,
+                Is.LessThan(50),
+                "Generous bound that only catches O(n) regressions."
+            );
         }
     }
 }

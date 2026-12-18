@@ -19,29 +19,54 @@ namespace Bun3.Unity.Telemetry.GameAnalytics.Tests
 
             void Log(string name, params object[] args)
             {
-                var parts = new List<string> { name };
-                foreach (var a in args) parts.Add(a == null ? "-" : Convert.ToString(a, CultureInfo.InvariantCulture));
+                var parts = new List<string>
+                {
+                    name
+                };
+                foreach (var a in args)
+                {
+                    parts.Add(a == null ? "-" : Convert.ToString(a, CultureInfo.InvariantCulture));
+                }
+
                 Calls.Add(string.Join(" ", parts));
-                if (name == ThrowOn) throw new InvalidOperationException(name + " failed");
+                if (name == ThrowOn)
+                {
+                    throw new InvalidOperationException(name + " failed");
+                }
             }
 
             public void SetCustomId(string id) => Log("SetCustomId", id);
+
             public void SetBuild(string build) => Log("SetBuild", build);
+
             public void SetEnvironment(string environment) => Log("SetEnvironment", environment);
+
             public void SetKeys(string gameKey, string secretKey) => Log("SetKeys", gameKey, secretKey);
+
             public void DisableErrorReporting() => Log("DisableErrorReporting");
+
             public void Initialize() => Log("Initialize");
+
             public void SetEnabled(bool enabled) => Log("SetEnabled", enabled);
+
             public void Design(string id, float? value) => Log("Design", id, value);
-            public void Progression(GameAnalyticsEventKind status, string p1, string p2, string p3) => Log("Progression", status, p1, p2, p3);
+
+            public void Progression(GameAnalyticsEventKind status, string p1, string p2, string p3) =>
+                Log("Progression", status, p1, p2, p3);
         }
 
-        static TelemetryRecord Record(string name, string distinctId = "7656") => new()
-        {
-            Name = name,
-            Category = TelemetryCategory.Analytics,
-            Context = new TelemetryContext { DistinctId = distinctId, Build = "0.50.1", Environment = "playtest" },
-        };
+        static TelemetryRecord Record(string name, string distinctId = "7656") =>
+            new()
+            {
+                Name = name,
+                Category = TelemetryCategory.Analytics,
+                Context = new TelemetryContext
+                {
+                    DistinctId = distinctId,
+                    Build = "0.50.1",
+                    Environment = "playtest",
+                },
+            };
 
         static GameAnalyticsSink Sink(FakeApi api, GameAnalyticsMap map = null, Func<bool> consent = null) =>
             new("g", "s", map, api, consent ?? (() => true));
@@ -62,11 +87,21 @@ namespace Bun3.Unity.Telemetry.GameAnalytics.Tests
             var api = new FakeApi();
             var sink = Sink(api);
             sink.Write(Record("app_started"));
-            Assert.That(api.Calls, Is.EqualTo(new[]
-            {
-                "SetCustomId 7656", "SetBuild 0.50.1", "SetEnvironment playtest", "SetKeys g s",
-                "DisableErrorReporting", "Initialize", "Design app_started -",
-            }));
+            Assert.That(
+                api.Calls,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "SetCustomId 7656",
+                        "SetBuild 0.50.1",
+                        "SetEnvironment playtest",
+                        "SetKeys g s",
+                        "DisableErrorReporting",
+                        "Initialize",
+                        "Design app_started -",
+                    }
+                )
+            );
             sink.Write(Record("lobby_left"));
             Assert.That(api.Calls[^1], Is.EqualTo("Design lobby_left -"));
             Assert.That(api.Calls.Count, Is.EqualTo(8), "Initializes once");
@@ -92,6 +127,7 @@ namespace Bun3.Unity.Telemetry.GameAnalytics.Tests
                     output.Add(GameAnalyticsEvent.Progression(GameAnalyticsEventKind.ProgressionFail, "match"));
                     output.Add(GameAnalyticsEvent.Design("match_end:expert:left", 3.5));
                 }
+
                 return true;
             });
             sink.Write(Record("a"));
@@ -135,7 +171,10 @@ namespace Bun3.Unity.Telemetry.GameAnalytics.Tests
         [Test]
         public void SdkFailureStopsTheSinkOnce()
         {
-            var api = new FakeApi { ThrowOn = "Initialize" };
+            var api = new FakeApi
+            {
+                ThrowOn = "Initialize"
+            };
             var sink = Sink(api);
             LogAssert.Expect(LogType.Warning, Warning);
             Assert.DoesNotThrow(() => sink.Write(Record("app_started")));
@@ -152,17 +191,45 @@ namespace Bun3.Unity.Telemetry.GameAnalytics.Tests
             var api = new FakeApi();
             TelemetryHub Hub(GameAnalyticsSinkOptions options)
             {
-                var environment = new TelemetryEnvironmentOptions { Name = "playtest" };
-                if (options != null) environment.Sinks.Add(options);
+                var environment = new TelemetryEnvironmentOptions
+                {
+                    Name = "playtest"
+                };
+                if (options != null)
+                {
+                    environment.Sinks.Add(options);
+                }
+
                 return new TelemetryBuilder(environment).AddGameAnalytics(api: api).Build();
             }
 
             Assert.That(Hub(null).Sink<GameAnalyticsSink>(), Is.Null);
-            Assert.That(Hub(new GameAnalyticsSinkOptions { GameKey = "g" }).Sink<GameAnalyticsSink>(), Is.Null);
-            Assert.That(Hub(new GameAnalyticsSinkOptions { SecretKey = "s" }).Sink<GameAnalyticsSink>(), Is.Null);
-            Assert.That(Hub(new GameAnalyticsSinkOptions { GameKey = "g", SecretKey = "s", Tiers = TelemetryTier.None }).Sink<GameAnalyticsSink>(), Is.Null);
+            Assert.That(Hub(new GameAnalyticsSinkOptions
+            {
+                GameKey = "g"
+            }).Sink<GameAnalyticsSink>(), Is.Null);
+            Assert.That(Hub(new GameAnalyticsSinkOptions
+            {
+                SecretKey = "s"
+            }).Sink<GameAnalyticsSink>(), Is.Null);
+            Assert.That(
+                Hub(
+                        new GameAnalyticsSinkOptions
+                        {
+                            GameKey = "g",
+                            SecretKey = "s",
+                            Tiers = TelemetryTier.None,
+                        }
+                    )
+                    .Sink<GameAnalyticsSink>(),
+                Is.Null
+            );
 
-            var hub = Hub(new GameAnalyticsSinkOptions { GameKey = "g", SecretKey = "s" });
+            var hub = Hub(new GameAnalyticsSinkOptions
+            {
+                GameKey = "g",
+                SecretKey = "s"
+            });
             Assert.That(hub.Sink<GameAnalyticsSink>(), Is.Not.Null);
             hub.Track(TelemetryCategory.Ui, "ui_click");
             Assert.That(api.Calls, Is.Empty, "Analytics tier only by default");

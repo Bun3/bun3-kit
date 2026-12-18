@@ -46,10 +46,8 @@ public class BigNumBasicTests
     [Test]
     public void Long_min_value_is_rejected_instead_of_truncated()
     {
-        Assert.That(() => _ = (BigNum)long.MinValue,
-            Throws.TypeOf<ArgumentOutOfRangeException>());
-        Assert.That(() => _ = BigNum.FromParts(long.MinValue, 17),
-            Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(() => _ = (BigNum)long.MinValue, Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(() => _ = BigNum.FromParts(long.MinValue, 17), Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 
     [Test]
@@ -89,8 +87,7 @@ public class BigNumBasicTests
     [TestCase(19, 999_999_999_999_999_999L, 1)]
     [TestCase(20, 999_999_999_999_999_999L, 2)]
     [TestCase(100, 999_999_999_999_999_999L, 82)]
-    public void Opposite_sign_far_gap_propagates_borrow(
-        int exponent, long expectedMantissa, int expectedExponent)
+    public void Opposite_sign_far_gap_propagates_borrow(int exponent, long expectedMantissa, int expectedExponent)
     {
         var actual = BigNum.FromParts(1, exponent) + (BigNum)(-1);
         Assert.That(actual, Is.EqualTo(BigNum.FromParts(expectedMantissa, expectedExponent)));
@@ -100,11 +97,14 @@ public class BigNumBasicTests
     [TestCase(-1L, 1L, 100, 999_999_999_999_999_999L, 82)]
     [TestCase(1L, -1L, 20, -999_999_999_999_999_999L, 2)]
     public void Opposite_sign_far_gap_with_larger_right_propagates_borrow(
-        long smallerMantissa, long largerMantissa, int largerExponent,
-        long expectedMantissa, int expectedExponent)
+        long smallerMantissa,
+        long largerMantissa,
+        int largerExponent,
+        long expectedMantissa,
+        int expectedExponent
+    )
     {
-        var actual = (BigNum)smallerMantissa
-                     + BigNum.FromParts(largerMantissa, largerExponent);
+        var actual = (BigNum)smallerMantissa + BigNum.FromParts(largerMantissa, largerExponent);
         Assert.That(actual, Is.EqualTo(BigNum.FromParts(expectedMantissa, expectedExponent)));
     }
 
@@ -112,16 +112,14 @@ public class BigNumBasicTests
     public void Opposite_sign_far_gap_handles_canonical_nineteen_digit_mantissa_window()
     {
         var actual = BigNum.FromParts(9_223_372_036_854_775_807L, 20) + (BigNum)(-1);
-        Assert.That(actual,
-            Is.EqualTo(BigNum.FromParts(9_223_372_036_854_775_806L, 20)));
+        Assert.That(actual, Is.EqualTo(BigNum.FromParts(9_223_372_036_854_775_806L, 20)));
     }
 
     [Test]
     public void Opposite_sign_far_gap_handles_nineteen_digit_window_over_long_max()
     {
         var actual = BigNum.FromParts(999, 20) + (BigNum)(-1);
-        Assert.That(actual,
-            Is.EqualTo(BigNum.FromParts(998_999_999_999_999_999L, 5)));
+        Assert.That(actual, Is.EqualTo(BigNum.FromParts(998_999_999_999_999_999L, 5)));
     }
 
     [Test]
@@ -136,23 +134,20 @@ public class BigNumBasicTests
     public void Opposite_sign_far_gap_handles_max_exponent()
     {
         var actual = BigNum.FromParts(1, BigNum.MaxExponent) + (BigNum)(-1);
-        Assert.That(actual, Is.EqualTo(BigNum.FromParts(
-            999_999_999_999_999_999L, BigNum.MaxExponent - 18)));
+        Assert.That(actual, Is.EqualTo(BigNum.FromParts(999_999_999_999_999_999L, BigNum.MaxExponent - 18)));
     }
 
     [Test]
     public void Same_sign_far_gap_still_ignores_out_of_precision_operand()
     {
-        Assert.That(
-            BigNum.FromParts(1, 20) + (BigNum)1,
-            Is.EqualTo(BigNum.FromParts(1, 20)));
+        Assert.That(BigNum.FromParts(1, 20) + (BigNum)1, Is.EqualTo(BigNum.FromParts(1, 20)));
     }
 
     [Test]
     public void Subtraction_cancellation_is_exact_within_window()
     {
-        var a = BigNum.FromParts(1, 18);                 // 1e18
-        var b = (BigNum)999_999_999_999_999_999L;        // 1e18 - 1
+        var a = BigNum.FromParts(1, 18); // 1e18
+        var b = (BigNum)999_999_999_999_999_999L; // 1e18 - 1
         Assert.That(a - b, Is.EqualTo((BigNum)1));
     }
 
@@ -160,7 +155,7 @@ public class BigNumBasicTests
     public void Comparison_orders_by_value()
     {
         Assert.That((BigNum)5 < 6, Is.True);
-        Assert.That(BigNum.FromParts(1, 30) > BigNum.FromParts(999, 27), Is.True);   // 1e30 > 9.99e29
+        Assert.That(BigNum.FromParts(1, 30) > BigNum.FromParts(999, 27), Is.True); // 1e30 > 9.99e29
         Assert.That((BigNum)(-5) < 3, Is.True);
         Assert.That(BigNum.FromParts(-1, 30) < BigNum.FromParts(-999, 27), Is.True); // -1e30 < -9.99e29
         Assert.That((BigNum)7 <= 7 && (BigNum)7 >= 7, Is.True);
@@ -177,14 +172,11 @@ public class BigNumBasicTests
     public void Addition_is_exact_up_to_long_range()
     {
         // Must not truncate before an actual overflow.
-        Assert.That((BigNum)9_000_000_000_000_000_000L + 1,
-            Is.EqualTo((BigNum)9_000_000_000_000_000_001L));
-        Assert.That((BigNum)5_000_000_000_000_000_000L + 1,
-            Is.EqualTo((BigNum)5_000_000_000_000_000_001L));
+        Assert.That((BigNum)9_000_000_000_000_000_000L + 1, Is.EqualTo((BigNum)9_000_000_000_000_000_001L));
+        Assert.That((BigNum)5_000_000_000_000_000_000L + 1, Is.EqualTo((BigNum)5_000_000_000_000_000_001L));
 
         // Builds the exact intermediate, then reduces once.
-        Assert.That((BigNum)long.MaxValue + long.MaxValue,
-            Is.EqualTo(BigNum.FromParts(1_844_674_407_370_955_161L, 1)));
+        Assert.That((BigNum)long.MaxValue + long.MaxValue, Is.EqualTo(BigNum.FromParts(1_844_674_407_370_955_161L, 1)));
     }
 
     [Test]
@@ -204,8 +196,7 @@ public class BigNumBasicTests
     [Test]
     public void Addition_preserves_exact_near_cancellation()
     {
-        var actual = BigNum.FromParts(-922_337_203_685_477_581L, -2)
-                     + BigNum.FromParts(3, -3);
+        var actual = BigNum.FromParts(-922_337_203_685_477_581L, -2) + BigNum.FromParts(3, -3);
         Assert.That(actual, Is.EqualTo(BigNum.FromParts(-long.MaxValue, -3)));
     }
 
@@ -242,14 +233,22 @@ public class BigNumBasicTests
         }
     }
 
-    [TestCase(9_223_372_036_854_775_807L, 0, 9_223_372_036_854_775_807L, 0,
-        TestName = "Addition_oracle_same_sign_carry")]
-    [TestCase(-9_223_372_036_854_775_807L, 0, -9_223_372_036_854_775_807L, 0,
-        TestName = "Addition_oracle_negative_same_sign_carry")]
-    [TestCase(-922_337_203_685_477_581L, -2, 3L, -3,
-        TestName = "Addition_oracle_opposite_sign_near_cancellation")]
-    [TestCase(922_337_203_685_477_581L, -2, -3L, -3,
-        TestName = "Addition_oracle_positive_near_cancellation")]
+    [TestCase(
+        9_223_372_036_854_775_807L,
+        0,
+        9_223_372_036_854_775_807L,
+        0,
+        TestName = "Addition_oracle_same_sign_carry"
+    )]
+    [TestCase(
+        -9_223_372_036_854_775_807L,
+        0,
+        -9_223_372_036_854_775_807L,
+        0,
+        TestName = "Addition_oracle_negative_same_sign_carry"
+    )]
+    [TestCase(-922_337_203_685_477_581L, -2, 3L, -3, TestName = "Addition_oracle_opposite_sign_near_cancellation")]
+    [TestCase(922_337_203_685_477_581L, -2, -3L, -3, TestName = "Addition_oracle_positive_near_cancellation")]
     [TestCase(1L, 18, 1L, 0, TestName = "Addition_oracle_exponent_gap_18")]
     [TestCase(1L, 19, 1L, 0, TestName = "Addition_oracle_exponent_gap_19")]
     [TestCase(1L, 18, -1L, 0, TestName = "Addition_oracle_opposite_sign_gap_18")]
@@ -258,12 +257,14 @@ public class BigNumBasicTests
     [TestCase(1L, 100, -1L, 0, TestName = "Addition_oracle_opposite_sign_gap_100")]
     [TestCase(-1L, 20, 1L, 0, TestName = "Addition_oracle_negative_opposite_sign_gap_20")]
     public void Addition_matches_independent_big_integer_oracle(
-        long leftMantissa, int leftExponent, long rightMantissa, int rightExponent)
+        long leftMantissa,
+        int leftExponent,
+        long rightMantissa,
+        int rightExponent
+    )
     {
-        var expected = AddWithBigIntegerOracle(
-            leftMantissa, leftExponent, rightMantissa, rightExponent);
-        var actual = BigNum.FromParts(leftMantissa, leftExponent)
-                     + BigNum.FromParts(rightMantissa, rightExponent);
+        var expected = AddWithBigIntegerOracle(leftMantissa, leftExponent, rightMantissa, rightExponent);
+        var actual = BigNum.FromParts(leftMantissa, leftExponent) + BigNum.FromParts(rightMantissa, rightExponent);
 
         Assert.That(actual.Mantissa, Is.EqualTo(expected.Mantissa));
         Assert.That(actual.Exponent, Is.EqualTo(expected.Exponent));
@@ -285,21 +286,17 @@ public class BigNumBasicTests
     [Test]
     public void Float_conversion_truncates_to_seven_significant_digits()
     {
-        Assert.That((BigNum)12_345_678f,
-            Is.EqualTo(BigNum.FromParts(1_234_567, 1)));
-        Assert.That((BigNum)(-12_345_678f),
-            Is.EqualTo(BigNum.FromParts(-1_234_567, 1)));
+        Assert.That((BigNum)12_345_678f, Is.EqualTo(BigNum.FromParts(1_234_567, 1)));
+        Assert.That((BigNum)(-12_345_678f), Is.EqualTo(BigNum.FromParts(-1_234_567, 1)));
     }
 
     [Test]
     public void Double_conversion_preserves_sixteen_significant_digits()
     {
         const double exactSixteenDigitInteger = 1_234_567_890_123_456d;
-        Assert.That((BigNum)exactSixteenDigitInteger,
-            Is.EqualTo(BigNum.FromParts(1_234_567_890_123_456L, 0)));
+        Assert.That((BigNum)exactSixteenDigitInteger, Is.EqualTo(BigNum.FromParts(1_234_567_890_123_456L, 0)));
 
-        Assert.That((BigNum)(double)12_345_678f,
-            Is.EqualTo((BigNum)12_345_678L));
+        Assert.That((BigNum)(double)12_345_678f, Is.EqualTo((BigNum)12_345_678L));
     }
 
     [Test]
@@ -320,13 +317,15 @@ public class BigNumBasicTests
     }
 
     private static (long Mantissa, int Exponent) AddWithBigIntegerOracle(
-        long leftMantissa, int leftExponent, long rightMantissa, int rightExponent)
+        long leftMantissa,
+        int leftExponent,
+        long rightMantissa,
+        int rightExponent
+    )
     {
         var exponent = Math.Min(leftExponent, rightExponent);
-        var left = new BigInteger(leftMantissa)
-                   * BigInteger.Pow(10, leftExponent - exponent);
-        var right = new BigInteger(rightMantissa)
-                    * BigInteger.Pow(10, rightExponent - exponent);
+        var left = new BigInteger(leftMantissa) * BigInteger.Pow(10, leftExponent - exponent);
+        var right = new BigInteger(rightMantissa) * BigInteger.Pow(10, rightExponent - exponent);
         var sum = left + right;
         if (sum.IsZero)
         {

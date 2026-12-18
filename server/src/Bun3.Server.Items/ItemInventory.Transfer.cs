@@ -31,7 +31,8 @@ namespace Bun3.Server.Items
             if (InTransaction || target.InTransaction)
             {
                 throw new InvalidOperationException(
-                    "Transfer between inventories is not supported inside a transaction — it cannot be rolled back.");
+                    "Transfer between inventories is not supported inside a transaction — it cannot be rolled back."
+                );
             }
 
             if (!_catalog.Contains(item))
@@ -77,7 +78,7 @@ namespace Bun3.Server.Items
                     {
                         if (target._instances.ContainsKey(_removeScratch[i].InstanceId))
                         {
-                            error = InventoryError.DuplicateInstance;   // Guard against crossed id-issuer configuration.
+                            error = InventoryError.DuplicateInstance; // Guard against crossed id-issuer configuration.
                             break;
                         }
                     }
@@ -134,7 +135,8 @@ namespace Bun3.Server.Items
             if (InTransaction || target.InTransaction)
             {
                 throw new InvalidOperationException(
-                    "Transfer between inventories is not supported inside a transaction — it cannot be rolled back.");
+                    "Transfer between inventories is not supported inside a transaction — it cannot be rolled back."
+                );
             }
 
             if (!_instances.TryGetValue(instanceId, out var instance))
@@ -194,7 +196,10 @@ namespace Bun3.Server.Items
 
             if (!ReferenceEquals(target._catalog, _catalog))
             {
-                throw new ArgumentException("Transfer is only allowed between inventories of the same catalog.", nameof(target));
+                throw new ArgumentException(
+                    "Transfer is only allowed between inventories of the same catalog.",
+                    nameof(target)
+                );
             }
 
             return InventoryError.None;
@@ -208,8 +213,7 @@ namespace Bun3.Server.Items
                 return InventoryError.None;
             }
 
-            if (!TryAddQuantity(target.GetQuantity(item), amount, out var total)
-                || total.CompareTo(maxCount) > 0)
+            if (!TryAddQuantity(target.GetQuantity(item), amount, out var total) || total.CompareTo(maxCount) > 0)
             {
                 return InventoryError.ExceedsMaxCount;
             }

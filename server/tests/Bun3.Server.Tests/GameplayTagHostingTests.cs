@@ -20,11 +20,15 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreateDevelopment("server-game");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.LocalDevelopment;
-            options.CatalogId = "server-game";
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.LocalDevelopment;
+                options.CatalogId = "server-game";
+            },
+            () => starts++
+        );
 
         await host.StartAsync();
 
@@ -41,11 +45,15 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreateEmpty();
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.LocalDevelopment;
-            options.CatalogId = "server-game";
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.LocalDevelopment;
+                options.CatalogId = "server-game";
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<FileNotFoundException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -57,11 +65,15 @@ public sealed class GameplayTagHostingTests
         using var fixture = CatalogFixture.CreateDevelopment("server-game");
         File.WriteAllBytes(fixture.CatalogPath, "B3DK"u8.ToArray());
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.LocalDevelopment;
-            options.CatalogId = "server-game";
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.LocalDevelopment;
+                options.CatalogId = "server-game";
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<TagCatalogFormatException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -72,11 +84,15 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreateDevelopment("another-game", "server-game");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.LocalDevelopment;
-            options.CatalogId = "server-game";
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.LocalDevelopment;
+                options.CatalogId = "server-game";
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<TagCatalogCompatibilityException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -144,10 +160,8 @@ public sealed class GameplayTagHostingTests
         using var directInput = File.OpenRead(fixture.CatalogPath);
         var direct = TagCatalogBinary.Load(
             directInput,
-            TagCatalogExpectations.ForPublished(
-                "server-game",
-                "2026.8.14",
-                Convert.FromHexString(fixture.Fingerprint)));
+            TagCatalogExpectations.ForPublished("server-game", "2026.8.14", Convert.FromHexString(fixture.Fingerprint))
+        );
         using var host = BuildHost(fixture.LocalApplicationData, options =>
         {
             options.Mode = GameplayTagCatalogMode.Packaged;
@@ -170,14 +184,18 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreatePublished("server-game", "2026.8.14");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.Packaged;
-            options.CatalogId = "server-game";
-            options.CatalogVersion = "2026.8.15";
-            options.ExpectedFingerprint = fixture.Fingerprint;
-            options.PackagedPath = fixture.CatalogPath;
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.Packaged;
+                options.CatalogId = "server-game";
+                options.CatalogVersion = "2026.8.15";
+                options.ExpectedFingerprint = fixture.Fingerprint;
+                options.PackagedPath = fixture.CatalogPath;
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<TagCatalogCompatibilityException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -188,14 +206,18 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreatePublished("server-game", "2026.8.14");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.Packaged;
-            options.CatalogId = "server-game";
-            options.CatalogVersion = "2026.8.14";
-            options.ExpectedFingerprint = new string('0', 64);
-            options.PackagedPath = fixture.CatalogPath;
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.Packaged;
+                options.CatalogId = "server-game";
+                options.CatalogVersion = "2026.8.14";
+                options.ExpectedFingerprint = new string('0', 64);
+                options.PackagedPath = fixture.CatalogPath;
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<TagCatalogCompatibilityException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -206,14 +228,18 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreateDevelopment("server-game");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.Packaged;
-            options.CatalogId = "server-game";
-            options.CatalogVersion = "0.0.0-dev";
-            options.ExpectedFingerprint = fixture.Fingerprint;
-            options.PackagedPath = fixture.CatalogPath;
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.Packaged;
+                options.CatalogId = "server-game";
+                options.CatalogVersion = "0.0.0-dev";
+                options.ExpectedFingerprint = fixture.Fingerprint;
+                options.PackagedPath = fixture.CatalogPath;
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<OptionsValidationException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -226,18 +252,23 @@ public sealed class GameplayTagHostingTests
     public void Packaged_mode_requires_exact_identity_configuration(
         string catalogId,
         string catalogVersion,
-        string fingerprint)
+        string fingerprint
+    )
     {
         using var fixture = CatalogFixture.CreatePublished("server-game", "2026.8.14");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.Packaged;
-            options.CatalogId = catalogId;
-            options.CatalogVersion = catalogVersion;
-            options.ExpectedFingerprint = fingerprint;
-            options.PackagedPath = fixture.CatalogPath;
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.Packaged;
+                options.CatalogId = catalogId;
+                options.CatalogVersion = catalogVersion;
+                options.ExpectedFingerprint = fingerprint;
+                options.PackagedPath = fixture.CatalogPath;
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<OptionsValidationException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -248,14 +279,18 @@ public sealed class GameplayTagHostingTests
     {
         using var fixture = CatalogFixture.CreatePublished("server-game", "2026.8.14");
         var starts = 0;
-        using var host = BuildHost(fixture.LocalApplicationData, options =>
-        {
-            options.Mode = GameplayTagCatalogMode.Packaged;
-            options.CatalogId = "server-game";
-            options.CatalogVersion = "2026.8.14";
-            options.ExpectedFingerprint = null!;
-            options.PackagedPath = fixture.CatalogPath;
-        }, () => starts++);
+        using var host = BuildHost(
+            fixture.LocalApplicationData,
+            options =>
+            {
+                options.Mode = GameplayTagCatalogMode.Packaged;
+                options.CatalogId = "server-game";
+                options.CatalogVersion = "2026.8.14";
+                options.ExpectedFingerprint = null!;
+                options.PackagedPath = fixture.CatalogPath;
+            },
+            () => starts++
+        );
 
         Assert.ThrowsAsync<OptionsValidationException>(async () => await host.StartAsync());
         Assert.That(starts, Is.Zero);
@@ -265,15 +300,20 @@ public sealed class GameplayTagHostingTests
     public async Task Configuration_section_binds_packaged_options()
     {
         using var fixture = CatalogFixture.CreatePublished("server-game", "2026.8.14");
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
-            ["Bun3:GameplayTags:Mode"] = "Packaged",
-            ["Bun3:GameplayTags:CatalogId"] = "server-game",
-            ["Bun3:GameplayTags:CatalogVersion"] = "2026.8.14",
-            ["Bun3:GameplayTags:ExpectedFingerprint"] = fixture.Fingerprint,
-            ["Bun3:GameplayTags:PackagedPath"] = fixture.CatalogPath,
+            DisableDefaults = true
         });
+        builder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Bun3:GameplayTags:Mode"] = "Packaged",
+                ["Bun3:GameplayTags:CatalogId"] = "server-game",
+                ["Bun3:GameplayTags:CatalogVersion"] = "2026.8.14",
+                ["Bun3:GameplayTags:ExpectedFingerprint"] = fixture.Fingerprint,
+                ["Bun3:GameplayTags:PackagedPath"] = fixture.CatalogPath,
+            }
+        );
         builder.Services.AddGameplayTagCatalog();
         using var host = builder.Build();
 
@@ -286,9 +326,13 @@ public sealed class GameplayTagHostingTests
     private static IHost BuildHost(
         string localApplicationData,
         Action<GameplayTagCatalogOptions> configure,
-        Action? onGameplayStart = null)
+        Action? onGameplayStart = null
+    )
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true
+        });
         builder.Services.AddGameplayTagCatalog(options =>
         {
             options.LocalApplicationDataOverride = localApplicationData;
@@ -322,7 +366,8 @@ public sealed class GameplayTagHostingTests
                     var actualDescendant = actual.GetRequiredByIndex(checked((ushort)descendantIndex));
                     Assert.That(
                         actual.IsAncestorOrSelf(actualTag, actualDescendant),
-                        Is.EqualTo(expected.IsAncestorOrSelf(expectedTag, expectedDescendant)));
+                        Is.EqualTo(expected.IsAncestorOrSelf(expectedTag, expectedDescendant))
+                    );
                 }
             }
         });
@@ -352,9 +397,20 @@ public sealed class GameplayTagHostingTests
             Fingerprint = fingerprint;
         }
 
-        internal string LocalApplicationData { get; }
-        internal string CatalogPath { get; }
-        internal string Fingerprint { get; }
+        internal string LocalApplicationData
+        {
+            get;
+        }
+
+        internal string CatalogPath
+        {
+            get;
+        }
+
+        internal string Fingerprint
+        {
+            get;
+        }
 
         internal static CatalogFixture CreateEmpty()
         {
@@ -372,7 +428,8 @@ public sealed class GameplayTagHostingTests
             string catalogId,
             string catalogVersion,
             string pathCatalogId,
-            bool development)
+            bool development
+        )
         {
             var root = CreateRoot();
             var catalog = Compile(catalogId, catalogVersion);
@@ -399,10 +456,18 @@ public sealed class GameplayTagHostingTests
                     new TagSourceTag("ability.movement.jump", "jump"),
                     new TagSourceTag("state.dead.ghost", "ghost"),
                 },
-                new[] { new TagSourceRedirect("state.killed", "state.dead") });
+                new[]
+                {
+                    new TagSourceRedirect("state.killed", "state.dead")
+                }
+            );
             var compilation = TagCatalogCompiler.Compile(
-                new[] { source },
-                new TagCatalogIdentity(catalogId, catalogVersion));
+                new[]
+                {
+                    source
+                },
+                new TagCatalogIdentity(catalogId, catalogVersion)
+            );
             return compilation.Catalog!;
         }
 

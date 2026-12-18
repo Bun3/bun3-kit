@@ -19,7 +19,9 @@ public sealed class TagPerformanceContractTests
         var catalog = TagCatalogTestData.Load(TagCatalogTestData.BuildFlatCatalog(65));
         var container = catalog.CreateContainer(64);
         for (ushort i = 1; i <= 64; i++)
+        {
             container.Add(catalog.GetRequiredByIndex(i));
+        }
 
         for (ushort i = 1; i <= 65; i++)
         {
@@ -36,7 +38,9 @@ public sealed class TagPerformanceContractTests
         var catalog = TagCatalogTestData.Load(TagCatalogTestData.BuildChainCatalog(64, 16, true));
         var counts = catalog.CreateCountContainer(64);
         for (var i = 0; i < 64; i++)
+        {
             counts.Add(catalog.GetRequired(TagCatalogTestData.ChainLeaf(i, 16)));
+        }
 
         for (ushort i = 1; i <= catalog.Count; i++)
         {
@@ -48,29 +52,49 @@ public sealed class TagPerformanceContractTests
     [Test]
     public void Catalog_size_kind_depth_and_query_matrix_is_bounded_and_correct()
     {
-        foreach (var catalogSize in new[] { 5_000, 50_000 })
-        foreach (var exactKinds in new[] { 8, 32, 64 })
-        foreach (var depth in new[] { 1, 4, 8, 16 })
+        foreach (var catalogSize in new[]
         {
-            var catalog = TagCatalogTestData.Load(
-                TagCatalogTestData.BuildPerformanceCatalog(catalogSize, exactKinds, depth));
-            var tags = catalog.CreateContainer(exactKinds);
-            var counts = catalog.CreateCountContainer(exactKinds);
-            var exact = new GameplayTag[exactKinds];
-            var parents = new GameplayTag[exactKinds];
-            var misses = new GameplayTag[exactKinds];
-            for (var i = 0; i < exactKinds; i++)
+            5_000,
+            50_000
+        })
+        {
+            foreach (var exactKinds in new[]
             {
-                exact[i] = catalog.GetRequired(TagCatalogTestData.ChainLeaf(i, depth));
-                parents[i] = catalog.GetRequired("B" + i);
-                misses[i] = catalog.GetRequired("F" + i);
-                tags.Add(exact[i]);
-                counts.Add(exact[i]);
-            }
+                8,
+                32,
+                64
+            })
+            {
+                foreach (var depth in new[]
+                {
+                    1,
+                    4,
+                    8,
+                    16
+                })
+                {
+                    var catalog = TagCatalogTestData.Load(
+                        TagCatalogTestData.BuildPerformanceCatalog(catalogSize, exactKinds, depth)
+                    );
+                    var tags = catalog.CreateContainer(exactKinds);
+                    var counts = catalog.CreateCountContainer(exactKinds);
+                    var exact = new GameplayTag[exactKinds];
+                    var parents = new GameplayTag[exactKinds];
+                    var misses = new GameplayTag[exactKinds];
+                    for (var i = 0; i < exactKinds; i++)
+                    {
+                        exact[i] = catalog.GetRequired(TagCatalogTestData.ChainLeaf(i, depth));
+                        parents[i] = catalog.GetRequired("B" + i);
+                        misses[i] = catalog.GetRequired("F" + i);
+                        tags.Add(exact[i]);
+                        counts.Add(exact[i]);
+                    }
 
-            AssertQueryCase(tags, counts, exact, expectedPerIteration: 2);
-            AssertQueryCase(tags, counts, parents, expectedPerIteration: 2);
-            AssertQueryCase(tags, counts, misses, expectedPerIteration: 0);
+                    AssertQueryCase(tags, counts, exact, expectedPerIteration: 2);
+                    AssertQueryCase(tags, counts, parents, expectedPerIteration: 2);
+                    AssertQueryCase(tags, counts, misses, expectedPerIteration: 0);
+                }
+            }
         }
     }
 
@@ -78,7 +102,9 @@ public sealed class TagPerformanceContractTests
     {
         var values = new ushort[length];
         for (var i = 0; i < length; i++)
+        {
             values[i] = checked((ushort)(i * 2 + 1));
+        }
 
         for (var target = 0; target <= values[length - 1] + 1; target++)
         {
@@ -91,7 +117,8 @@ public sealed class TagPerformanceContractTests
         TagContainer tags,
         TagCountContainer counts,
         GameplayTag[] queries,
-        int expectedPerIteration)
+        int expectedPerIteration
+    )
     {
         for (var i = 0; i < queries.Length; i++)
         {
@@ -105,19 +132,20 @@ public sealed class TagPerformanceContractTests
         Assert.That(checksum, Is.EqualTo(100_000 * expectedPerIteration));
     }
 
-    private static int RunQueryBatch(
-        TagContainer tags,
-        TagCountContainer counts,
-        GameplayTag[] queries,
-        int iterations)
+    private static int RunQueryBatch(TagContainer tags, TagCountContainer counts, GameplayTag[] queries, int iterations)
     {
         var checksum = 0;
         for (var i = 0; i < iterations; i++)
         {
             var query = queries[i % queries.Length];
-            if (tags.Has(query)) checksum++;
+            if (tags.Has(query))
+            {
+                checksum++;
+            }
+
             checksum += counts.Count(query);
         }
+
         return checksum;
     }
 }

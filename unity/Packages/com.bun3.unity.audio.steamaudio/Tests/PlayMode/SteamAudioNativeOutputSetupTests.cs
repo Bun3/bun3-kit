@@ -10,8 +10,10 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
     {
         private const int Voices = 3;
         private PlanarAcousticOutputs _acoustic;
-        private AudioClip _clip3d, _clip2d;
-        private SoundDef _fx3d, _fx2d;
+        private AudioClip _clip3d,
+            _clip2d;
+        private SoundDef _fx3d,
+            _fx2d;
         private SoundCatalog _catalog;
 
         [SetUp]
@@ -24,7 +26,11 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             _fx3d = Def(_clip3d, SpatialMode.Positional);
             _fx2d = Def(_clip2d, SpatialMode.None);
             _catalog = ScriptableObject.CreateInstance<SoundCatalog>();
-            _catalog.SetEntries(new[] { new SoundCatalogEntry("fx.3d", _fx3d), new SoundCatalogEntry("fx.2d", _fx2d) });
+            _catalog.SetEntries(new[]
+            {
+                new SoundCatalogEntry("fx.3d", _fx3d),
+                new SoundCatalogEntry("fx.2d", _fx2d)
+            });
         }
 
         [TearDown]
@@ -41,38 +47,63 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
         private static SoundDef Def(AudioClip clip, SpatialMode spatial)
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { clip };
+            def.Clips = new[]
+            {
+                clip
+            };
             def.Spatial = spatial;
             return def;
         }
 
         private SoundSystemConfig Config() =>
-            SteamAudioSoundSetup.ApplyNativeOutput(new SoundSystemConfig { SfxVoices = Voices }, _acoustic);
+            SteamAudioSoundSetup.ApplyNativeOutput(new SoundSystemConfig
+            {
+                SfxVoices = Voices
+            }, _acoustic);
 
         private static AudioSource FindPlaying(AudioClip clip)
         {
             for (int i = 0; i < Voices; i++)
             {
                 var source = SoundSystem.Current.SourceForTest(i);
-                if (source.clip == clip && source.isPlaying) return source;
+                if (source.clip == clip && source.isPlaying)
+                {
+                    return source;
+                }
             }
+
             return null;
         }
 
         [Test]
         public void ApplyNativeOutput_WiresConfig()
         {
-            var config = new SoundSystemConfig { OnDisposed = () => { } };
+            var config = new SoundSystemConfig
+            {
+                OnDisposed = () =>
+                {
+                }
+            };
             Assert.That(SteamAudioSoundSetup.ApplyNativeOutput(config, _acoustic), Is.SameAs(config));
             Assert.That(config.OcclusionChecksPerFrame, Is.EqualTo(0));
             Assert.That(config.CreateVoiceOutput, Is.Not.Null);
             Assert.That(config.PrepareDefinition, Is.Null, "Native output no longer decodes clips.");
-            Assert.That(config.OnDisposed.GetInvocationList(), Has.Length.EqualTo(2), "The existing disposal hook is kept.");
+            Assert.That(
+                config.OnDisposed.GetInvocationList(),
+                Has.Length.EqualTo(2),
+                "The existing disposal hook is kept."
+            );
 
             Assert.Throws<InvalidOperationException>(() => SteamAudioSoundSetup.ApplyNativeOutput(config, _acoustic));
-            Assert.That(config.OnDisposed.GetInvocationList(), Has.Length.EqualTo(2), "A rejected call changes nothing.");
+            Assert.That(
+                config.OnDisposed.GetInvocationList(),
+                Has.Length.EqualTo(2),
+                "A rejected call changes nothing."
+            );
             Assert.Throws<ArgumentNullException>(() => SteamAudioSoundSetup.ApplyNativeOutput(null, _acoustic));
-            Assert.Throws<ArgumentNullException>(() => SteamAudioSoundSetup.ApplyNativeOutput(new SoundSystemConfig(), null));
+            Assert.Throws<ArgumentNullException>(() =>
+                SteamAudioSoundSetup.ApplyNativeOutput(new SoundSystemConfig(), null)
+            );
         }
 
         [Test]

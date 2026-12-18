@@ -43,23 +43,44 @@ namespace Bun3.Unity.Core.PlayerLoop
             {
                 TryRemoveSystem(InsertedSystems[i].type);
             }
+
             InsertedSystems.Clear();
         }
 
         /// <summary>Inserts a callback that runs every frame just before <paramref name="insertBefore"/>.</summary>
-        public static void InsertSystemBefore(Type newSystemMarker, PlayerLoopSystem.UpdateFunction newSystemUpdate, Type insertBefore)
+        public static void InsertSystemBefore(
+            Type newSystemMarker,
+            PlayerLoopSystem.UpdateFunction newSystemUpdate,
+            Type insertBefore
+        )
         {
             InsertSystem(
-                new PlayerLoopSystem { type = newSystemMarker, updateDelegate = newSystemUpdate },
-                insertBefore, InsertType.Before);
+                new PlayerLoopSystem
+                {
+                    type = newSystemMarker,
+                    updateDelegate = newSystemUpdate
+                },
+                insertBefore,
+                InsertType.Before
+            );
         }
 
         /// <summary>Inserts a callback that runs every frame just after <paramref name="insertAfter"/>.</summary>
-        public static void InsertSystemAfter(Type newSystemMarker, PlayerLoopSystem.UpdateFunction newSystemUpdate, Type insertAfter)
+        public static void InsertSystemAfter(
+            Type newSystemMarker,
+            PlayerLoopSystem.UpdateFunction newSystemUpdate,
+            Type insertAfter
+        )
         {
             InsertSystem(
-                new PlayerLoopSystem { type = newSystemMarker, updateDelegate = newSystemUpdate },
-                insertAfter, InsertType.After);
+                new PlayerLoopSystem
+                {
+                    type = newSystemMarker,
+                    updateDelegate = newSystemUpdate
+                },
+                insertAfter,
+                InsertType.After
+            );
         }
 
         /// <summary>True when a system with this marker type is currently registered by this helper.</summary>
@@ -72,6 +93,7 @@ namespace Bun3.Unity.Core.PlayerLoop
                     return true;
                 }
             }
+
             return false;
         }
 
@@ -79,12 +101,20 @@ namespace Bun3.Unity.Core.PlayerLoop
         {
             if (toInsert.type == null)
             {
-                throw new ArgumentException("The inserted player loop system must have a marker type!", nameof(toInsert));
+                throw new ArgumentException(
+                    "The inserted player loop system must have a marker type!",
+                    nameof(toInsert)
+                );
             }
+
             if (toInsert.updateDelegate == null)
             {
-                throw new ArgumentException("The inserted player loop system must have an update delegate!", nameof(toInsert));
+                throw new ArgumentException(
+                    "The inserted player loop system must have an update delegate!",
+                    nameof(toInsert)
+                );
             }
+
             if (insertTarget == null)
             {
                 throw new ArgumentNullException(nameof(insertTarget));
@@ -95,7 +125,8 @@ namespace Bun3.Unity.Core.PlayerLoop
             if (!couldInsert)
             {
                 throw new ArgumentException(
-                    $"When trying to insert the type {toInsert.type.Name} into the player loop {insertType.ToString().ToLowerInvariant()} {insertTarget.Name}, {insertTarget.Name} could not be found in the current player loop!");
+                    $"When trying to insert the type {toInsert.type.Name} into the player loop {insertType.ToString().ToLowerInvariant()} {insertTarget.Name}, {insertTarget.Name} could not be found in the current player loop!"
+                );
             }
 
             InsertedSystems.Add(toInsert);
@@ -127,6 +158,7 @@ namespace Bun3.Unity.Core.PlayerLoop
                     }
                 }
             }
+
             return couldRemove;
         }
 
@@ -154,6 +186,7 @@ namespace Bun3.Unity.Core.PlayerLoop
                     return true;
                 }
             }
+
             return false;
         }
 
@@ -162,7 +195,8 @@ namespace Bun3.Unity.Core.PlayerLoop
             PlayerLoopSystem toInsert,
             Type insertTarget,
             InsertType insertType,
-            out bool couldInsert)
+            out bool couldInsert
+        )
         {
             var currentSubSystems = currentLoopRecursive.subSystemList;
             if (currentSubSystems == null)
@@ -218,9 +252,9 @@ namespace Bun3.Unity.Core.PlayerLoop
                         return;
                     }
                 }
+
                 couldInsert = false;
             }
         }
-
     }
 }

@@ -11,10 +11,28 @@ namespace Bun3.State.Tests
             Binding.AttachRoot(state);
         }
 
-        public StateBinding Binding { get; }
-        public int PrepareCalls { get; private set; }
-        public int ChangedCalls { get; private set; }
-        public int JournalCreations { get; private set; }
+        public StateBinding Binding
+        {
+            get;
+        }
+
+        public int PrepareCalls
+        {
+            get;
+            private set;
+        }
+
+        public int ChangedCalls
+        {
+            get;
+            private set;
+        }
+
+        public int JournalCreations
+        {
+            get;
+            private set;
+        }
 
         public void Begin()
         {
@@ -38,7 +56,11 @@ namespace Bun3.State.Tests
         public StateJournal? BeforeChange()
         {
             PrepareCalls++;
-            if (!_active) return null;
+            if (!_active)
+            {
+                return null;
+            }
+
             if (_journal == null)
             {
                 _journal = new StateJournal();

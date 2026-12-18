@@ -46,7 +46,12 @@ namespace Bun3.Server.Items
 
                 var current = ToInt64Exact(quantity);
                 var granted = Regen.SettlePeriodic(
-                    current, maxRegen, _catalog.GetRegenPeriodTicks(item), nowTicksUtc, ref basis);
+                    current,
+                    maxRegen,
+                    _catalog.GetRegenPeriodTicks(item),
+                    nowTicksUtc,
+                    ref basis
+                );
                 if (granted > 0)
                 {
                     // The basis only advances after a successful grant — on failure the next
@@ -58,7 +63,7 @@ namespace Bun3.Server.Items
                 else
                 {
                     EnsureEnlisted();
-                    _regenBasis[item] = basis;   // Also records initialization and full-state resets.
+                    _regenBasis[item] = basis; // Also records initialization and full-state resets.
                 }
             }
 
@@ -69,7 +74,7 @@ namespace Bun3.Server.Items
 
             if (CommitOps(_applyOps, out _, null, deferNotifications: true) != InventoryError.None)
             {
-                return 0;   // Unreachable guard — basis not advanced, so nothing is lost.
+                return 0; // Unreachable guard — basis not advanced, so nothing is lost.
             }
 
             for (var i = 0; i < _regenScratchItems.Count; i++)
@@ -103,7 +108,8 @@ namespace Bun3.Server.Items
             if (InTransaction)
             {
                 throw new System.InvalidOperationException(
-                    "LoadRegenBasis is not available inside a transaction — load before the transaction begins.");
+                    "LoadRegenBasis is not available inside a transaction — load before the transaction begins."
+                );
             }
 
             if (!_catalog.Contains(item))

@@ -11,8 +11,11 @@ namespace Bun3.BadWords.Editor
     {
         internal const string DefaultSourceName = "Default";
 
-        [SerializeField] string sourceName = DefaultSourceName;
-        [SerializeField] string text = "";
+        [SerializeField]
+        string sourceName = DefaultSourceName;
+
+        [SerializeField]
+        string text = "";
         Vector2 scroll;
         List<Source> sources;
 
@@ -29,8 +32,12 @@ namespace Bun3.BadWords.Editor
             for (int i = 0; i < sources.Count; i++)
             {
                 names[i] = sources[i].Name;
-                if (names[i] == sourceName) index = i;
+                if (names[i] == sourceName)
+                {
+                    index = i;
+                }
             }
+
             Source source = sources[EditorGUILayout.Popup("Filter", index, names)];
             sourceName = source.Name;
             if (source.Error != null)
@@ -45,18 +52,33 @@ namespace Bun3.BadWords.Editor
             foreach (string raw in text.Split('\n'))
             {
                 string line = raw.TrimEnd('\r');
-                if (line.Trim().Length == 0) continue;
+                if (line.Trim().Length == 0)
+                {
+                    continue;
+                }
+
                 string match = source.Filter.Explain(line);
-                if (match == null) EditorGUILayout.LabelField(line, "pass");
-                else EditorGUILayout.LabelField(line, "BLOCKED  " + match, EditorStyles.boldLabel);
+                if (match == null)
+                {
+                    EditorGUILayout.LabelField(line, "pass");
+                }
+                else
+                {
+                    EditorGUILayout.LabelField(line, "BLOCKED  " + match, EditorStyles.boldLabel);
+                }
             }
+
             EditorGUILayout.EndScrollView();
         }
 
         internal static List<Source> FindSources()
         {
             var found = new List<Source>();
-            foreach (FieldInfo field in TypeCache.GetFieldsWithAttribute<BadWordTesterSourceAttribute>()) found.Add(Load(field));
+            foreach (FieldInfo field in TypeCache.GetFieldsWithAttribute<BadWordTesterSourceAttribute>())
+            {
+                found.Add(Load(field));
+            }
+
             found.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
             found.Insert(0, new Source(DefaultSourceName, BadWordFilter.Default, null));
             return found;
@@ -66,7 +88,10 @@ namespace Bun3.BadWords.Editor
         {
             string name = field.DeclaringType.FullName + "." + field.Name;
             if (!field.IsStatic || field.FieldType != typeof(BadWordFilter))
+            {
                 return new Source(name, null, "[BadWordTesterSource] needs a static BadWordFilter field.");
+            }
+
             try
             {
                 var filter = (BadWordFilter)field.GetValue(null);
@@ -74,7 +99,11 @@ namespace Bun3.BadWords.Editor
             }
             catch (Exception e)
             {
-                while (e.InnerException != null) e = e.InnerException;
+                while (e.InnerException != null)
+                {
+                    e = e.InnerException;
+                }
+
                 return new Source(name, null, e.Message);
             }
         }

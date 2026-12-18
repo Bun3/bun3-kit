@@ -39,6 +39,7 @@ public class PlayerTickingTests
                 FailNextSave = false;
                 throw new InvalidOperationException("save-fail");
             }
+
             return default;
         }
 
@@ -55,7 +56,10 @@ public class PlayerTickingTests
 
     private sealed class TickSession : PlayerSession<TickPlayer>
     {
-        public TickSession(IConnection connection) : base(connection) { }
+        public TickSession(IConnection connection)
+            : base(connection)
+        {
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
@@ -65,8 +69,7 @@ public class PlayerTickingTests
         public TcpTransportListener Listener = null!;
         public TickLoop Loop = null!;
 
-        public static async Task<Harness> StartAsync(
-            TimeSpan? tickInterval = null, TimeSpan? saveInterval = null)
+        public static async Task<Harness> StartAsync(TimeSpan? tickInterval = null, TimeSpan? saveInterval = null)
         {
             var h = new Harness();
             var playersOptions = new PlayersOptions
@@ -75,35 +78,61 @@ public class PlayerTickingTests
                 SaveInterval = saveInterval ?? TimeSpan.FromMilliseconds(150),
             };
             h.Registry = new PlayerRegistry<TickPlayer>(
-                _ => new ValueTask<TickPlayer>(new TickPlayer()), playersOptions);
+                _ => new ValueTask<TickPlayer>(new TickPlayer()),
+                playersOptions
+            );
 
             var config = new PlayersConfig<TickSession>();
-            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(async (s, req) =>
-            {
-                var result = await s.SignInAsync($"guest:{req.DeviceId}");
-                return new LoginResponse { Gold = result.Player.Gold, IsReconnect = result.IsReconnect };
-            });
-            config.OnRequest<AddGoldRequest, AddGoldResponse>(async (s, req) =>
-            {
-                var player = s.Player!;
-                player.Enter("handler");
-                player.Gold += req.Amount;
-                player.MarkDirty();
-                await Task.Delay(1);
-                player.Exit();
-                return new AddGoldResponse { Gold = player.Gold };
-            });
+            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(
+                async (s, req) =>
+                {
+                    var result = await s.SignInAsync($"guest:{req.DeviceId}");
+                    return new LoginResponse
+                    {
+                        Gold = result.Player.Gold,
+                        IsReconnect = result.IsReconnect
+                    };
+                }
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                async (s, req) =>
+                {
+                    var player = s.Player!;
+                    player.Enter("handler");
+                    player.Gold += req.Amount;
+                    player.MarkDirty();
+                    await Task.Delay(1);
+                    player.Exit();
+                    return new AddGoldResponse
+                    {
+                        Gold = player.Gold
+                    };
+                }
+            );
             // The Request oneof also includes get_gold, so boot validation (RpcSchema.Validate)
             // rejects unregistered handlers — a stub is required.
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((s, req) =>
-                new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse { Gold = s.Player!.Gold }));
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (s, req) => new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse
+                {
+                    Gold = s.Player!.Gold
+                })
+            );
 
-            h.Listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+            h.Listener = new TcpTransportListener(new TcpTransportOptions
+            {
+                Port = 0
+            });
             h.Server = new RpcServer<TickSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
-                h.Listener, h.Registry.Wrap(config, conn => new TickSession(conn)), config.Rpc);
+                h.Listener,
+                h.Registry.Wrap(config, conn => new TickSession(conn)),
+                config.Rpc
+            );
             await h.Server.StartAsync();
 
-            h.Loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
+            h.Loop = new TickLoop(new TickingOptions
+            {
+                TickInterval = TimeSpan.FromMilliseconds(20)
+            });
             new PlayerTicker<TickPlayer>(h.Registry, playersOptions).Register(h.Loop);
             h.Loop.Start();
             return h;
@@ -111,13 +140,23 @@ public class PlayerTickingTests
 
         public ValueTask<RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>> ConnectAsync() =>
             RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(
-                new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = Listener.BoundPort!.Value }));
+                new TcpConnector(new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = Listener.BoundPort!.Value
+                })
+            );
 
         public async Task<RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>> LoginAsync(string device)
         {
             var client = await ConnectAsync();
-            var reply = await client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = device })
-                .AsTask().WaitAsync(Timeout);
+            var reply = await client
+                .RequestAsync<LoginResponse>(new LoginRequest
+                {
+                    DeviceId = device
+                })
+                .AsTask()
+                .WaitAsync(Timeout);
             Assert.That(reply.IsOk, Is.True);
             return client;
         }
@@ -145,6 +184,7 @@ public class PlayerTickingTests
             Assert.That(delta, Is.GreaterThan(TimeSpan.Zero));
             Assert.That(delta, Is.LessThan(TimeSpan.FromSeconds(1)));
         }
+
         Assert.That(player.Violations, Is.Empty);
         client.Close();
     }
@@ -158,8 +198,13 @@ public class PlayerTickingTests
 
         for (var i = 0; i < 50; i++)
         {
-            var reply = await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 1 })
-                .AsTask().WaitAsync(Timeout);
+            var reply = await client
+                .RequestAsync<AddGoldResponse>(new AddGoldRequest
+                {
+                    Amount = 1
+                })
+                .AsTask()
+                .WaitAsync(Timeout);
             Assert.That(reply.IsOk, Is.True);
         }
 
@@ -177,13 +222,16 @@ public class PlayerTickingTests
         await Task.Delay(150);
 
         client1.Close();
-        await Task.Delay(200);                       // wait for detach propagation
+        await Task.Delay(200); // wait for detach propagation
         var countDuringGraceStart = player.TickDeltas.Count;
-        await Task.Delay(500);                       // during grace — offline window
-        Assert.That(player.TickDeltas.Count, Is.LessThanOrEqualTo(countDuringGraceStart + 1),
-            "ticks must pause during grace (1-tick tolerance at the propagation boundary)");
+        await Task.Delay(500); // during grace — offline window
+        Assert.That(
+            player.TickDeltas.Count,
+            Is.LessThanOrEqualTo(countDuringGraceStart + 1),
+            "ticks must pause during grace (1-tick tolerance at the propagation boundary)"
+        );
 
-        var client2 = await h.LoginAsync("t3");      // rebind
+        var client2 = await h.LoginAsync("t3"); // rebind
         await Task.Delay(300);
         Assert.That(player.TickDeltas.Count, Is.GreaterThan(countDuringGraceStart + 1), "ticks resume after relogin");
         // delta reset — the 500ms offline window was not added into delta
@@ -191,6 +239,7 @@ public class PlayerTickingTests
         {
             Assert.That(delta, Is.LessThan(TimeSpan.FromMilliseconds(450)));
         }
+
         client2.Close();
     }
 
@@ -201,7 +250,10 @@ public class PlayerTickingTests
         var client = await h.LoginAsync("t4");
         var player = h.Registry.TryGet("guest:t4")!;
 
-        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 5 }).AsTask().WaitAsync(Timeout);
+        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+        {
+            Amount = 5
+        }).AsTask().WaitAsync(Timeout);
         await Task.Delay(600);
         Assert.That(player.SaveCalls, Is.GreaterThanOrEqualTo(1), "periodic save when dirty");
         Assert.That(player.IsDirty, Is.False, "dirty cleared on successful save");
@@ -220,7 +272,10 @@ public class PlayerTickingTests
         var player = h.Registry.TryGet("guest:t5")!;
 
         player.FailNextSave = true;
-        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 5 }).AsTask().WaitAsync(Timeout);
+        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+        {
+            Amount = 5
+        }).AsTask().WaitAsync(Timeout);
         await Task.Delay(800);
 
         Assert.That(player.SaveCalls, Is.EqualTo(1), "discarded memory must never be retried");
@@ -239,7 +294,10 @@ public class PlayerTickingTests
         var client = await h.LoginAsync("t6");
         var player = h.Registry.TryGet("guest:t6")!;
 
-        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 5 }).AsTask().WaitAsync(Timeout);
+        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+        {
+            Amount = 5
+        }).AsTask().WaitAsync(Timeout);
         Assert.That(player.SaveCalls, Is.Zero);
 
         client.Close();
@@ -261,7 +319,7 @@ public class PlayerTickingTests
         var player = h.Registry.TryGet("guest:t7")!;
         await Task.Delay(150);
 
-        var client2 = await h.LoginAsync("t7");      // NewWins — client1 kicked
+        var client2 = await h.LoginAsync("t7"); // NewWins — client1 kicked
         await Task.Delay(400);
 
         Assert.That(player.Violations, Is.Empty, "no concurrent execution even during ownership transfer race");

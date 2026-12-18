@@ -60,7 +60,11 @@ namespace Bun3.Unity.Diagnostics
         public static bool IsRunning => s_Tcs != null && !s_Tcs.Task.IsCompleted;
 
         /// <summary>Result of the most recent completed dump; null before the first one.</summary>
-        public static FrameDumpResult LastResult { get; private set; }
+        public static FrameDumpResult LastResult
+        {
+            get;
+            private set;
+        }
 
         [MenuItem("Tools/Bun3/Frame Debugger Dump")]
         static void DumpMenu() => DumpAsync();
@@ -73,13 +77,18 @@ namespace Bun3.Unity.Diagnostics
         public static Task<FrameDumpResult> DumpAsync()
         {
             if (IsRunning)
+            {
                 return s_Tcs.Task;
+            }
+
             s_Tcs = new TaskCompletionSource<FrameDumpResult>();
 
             try
             {
                 if (EditorApplication.isPlaying && !EditorApplication.isPaused)
+                {
                     EditorApplication.isPaused = true;
+                }
 
                 var missing = FrameDebuggerReflection.Bind();
                 if (!FrameDebuggerReflection.IsBound)
@@ -94,7 +103,11 @@ namespace Bun3.Unity.Diagnostics
                 {
                     if (!FrameDebuggerReflection.TryEnable())
                     {
-                        Complete(Fail("No Frame Debugger capture and auto-enable is unavailable. Enable the Frame Debugger window and retry."));
+                        Complete(
+                            Fail(
+                                "No Frame Debugger capture and auto-enable is unavailable. Enable the Frame Debugger window and retry."
+                            )
+                        );
                         return s_Tcs.Task;
                     }
 
@@ -113,6 +126,7 @@ namespace Bun3.Unity.Diagnostics
                 EditorApplication.update -= Tick;
                 Complete(Fail($"Dump start failed: {e.GetBaseException().Message}"));
             }
+
             return s_Tcs.Task;
         }
 
@@ -152,8 +166,15 @@ namespace Bun3.Unity.Diagnostics
 
                 if (FrameDebuggerReflection.TryGetEventData(s_Index, out var fields))
                 {
-                    s_Events.Add(FrameEvent.FromFields(
-                        s_Index, s_EventTypes[s_Index], fields, s_BreakCauses, ResolveGameObjectPath(fields)));
+                    s_Events.Add(
+                        FrameEvent.FromFields(
+                            s_Index,
+                            s_EventTypes[s_Index],
+                            fields,
+                            s_BreakCauses,
+                            ResolveGameObjectPath(fields)
+                        )
+                    );
                     Advance();
                 }
                 else if (++s_Attempts > MaxAttemptsPerStep)
@@ -166,7 +187,11 @@ namespace Bun3.Unity.Diagnostics
                         return;
                     }
 
-                    s_Events.Add(new FrameEvent { index = s_Index, eventType = s_EventTypes[s_Index] });
+                    s_Events.Add(new FrameEvent
+                    {
+                        index = s_Index,
+                        eventType = s_EventTypes[s_Index]
+                    });
                     Advance();
                 }
                 else
@@ -175,8 +200,13 @@ namespace Bun3.Unity.Diagnostics
                 }
 
                 if (IsRunning && s_Index % 5 == 0)
+                {
                     EditorUtility.DisplayProgressBar(
-                        "Frame Debugger dump", $"{s_Index}/{s_Count}", (float)s_Index / s_Count);
+                        "Frame Debugger dump",
+                        $"{s_Index}/{s_Count}",
+                        (float)s_Index / s_Count
+                    );
+                }
             }
             catch (Exception e)
             {
@@ -189,9 +219,13 @@ namespace Bun3.Unity.Diagnostics
             s_Index++;
             s_Attempts = 0;
             if (s_Index >= s_Count)
+            {
                 Finish(null);
+            }
             else
+            {
                 FrameDebuggerReflection.SetLimit(s_Index + 1);
+            }
         }
 
         static void Finish(string error)
@@ -201,7 +235,9 @@ namespace Bun3.Unity.Diagnostics
             try
             {
                 if (s_Count > 0)
+                {
                     FrameDebuggerReflection.SetLimit(s_Count);
+                }
             }
             catch
             {
@@ -223,7 +259,11 @@ namespace Bun3.Unity.Diagnostics
                 var mdPath = Path.Combine(dir, $"FrameDebuggerDump_{stamp}.md");
                 var jsonPath = Path.Combine(dir, $"FrameDebuggerDump_{stamp}.json");
                 var timestamp = now.ToString("yyyy-MM-dd HH:mm:ss");
-                File.WriteAllText(mdPath, FrameDumpReportWriter.ToMarkdown(timestamp, s_Events, analysis), Encoding.UTF8);
+                File.WriteAllText(
+                    mdPath,
+                    FrameDumpReportWriter.ToMarkdown(timestamp, s_Events, analysis),
+                    Encoding.UTF8
+                );
                 File.WriteAllText(jsonPath, FrameDumpReportWriter.ToJson(timestamp, s_Events, analysis), Encoding.UTF8);
 
                 var top = analysis.callsByBreakCause.Count > 0 ? analysis.callsByBreakCause[0] : null;
@@ -238,9 +278,10 @@ namespace Bun3.Unity.Diagnostics
                     topBreakCause = top == null ? "" : $"{top.key} ({top.count})",
                 };
                 Debug.Log(
-                    $"Frame Debugger dump: {result.capturedCount}/{result.eventCount} events\n" +
-                    $"Top batch breaker: {result.topBreakCause}\n" +
-                    $"Report: {mdPath}");
+                    $"Frame Debugger dump: {result.capturedCount}/{result.eventCount} events\n"
+                        + $"Top batch breaker: {result.topBreakCause}\n"
+                        + $"Report: {mdPath}"
+                );
                 Complete(result);
             }
             catch (Exception ex)
@@ -249,7 +290,11 @@ namespace Bun3.Unity.Diagnostics
             }
         }
 
-        static FrameDumpResult Fail(string error) => new FrameDumpResult { success = false, error = error };
+        static FrameDumpResult Fail(string error) => new FrameDumpResult
+        {
+            success = false,
+            error = error
+        };
 
         static void Complete(FrameDumpResult result)
         {
@@ -261,17 +306,14 @@ namespace Bun3.Unity.Diagnostics
         static string ResolveGameObjectPath(IReadOnlyDictionary<string, string> fields)
         {
 #if UNITY_6000_5_OR_NEWER
-            if (!fields.TryGetValue("ComponentEntityId", out var raw)
-                || !ulong.TryParse(raw, out var id))
+            if (!fields.TryGetValue("ComponentEntityId", out var raw) || !ulong.TryParse(raw, out var id))
             {
                 return "";
             }
 
             var obj = EditorUtility.EntityIdToObject(EntityId.FromULong(id));
 #else
-            if (!fields.TryGetValue("ComponentInstanceID", out var raw)
-                || !int.TryParse(raw, out var id)
-                || id == 0)
+            if (!fields.TryGetValue("ComponentInstanceID", out var raw) || !int.TryParse(raw, out var id) || id == 0)
             {
                 return "";
             }
@@ -279,7 +321,10 @@ namespace Bun3.Unity.Diagnostics
             var obj = EditorUtility.InstanceIDToObject(id);
 #endif
             if (obj is Component c)
+            {
                 return HierarchyPath(c.gameObject);
+            }
+
             return obj ? obj.name : "";
         }
 
@@ -287,7 +332,10 @@ namespace Bun3.Unity.Diagnostics
         {
             var sb = new StringBuilder(go.name);
             for (var t = go.transform.parent; t != null; t = t.parent)
+            {
                 sb.Insert(0, t.name + "/");
+            }
+
             return sb.ToString();
         }
     }

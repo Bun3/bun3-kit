@@ -19,8 +19,12 @@ namespace Bun3.Server.Achievements
     public readonly struct AchievementChange
     {
         internal AchievementChange(
-            AchievementId achievement, AchievementChangeKind kind,
-            int completedCount, int claimedCount, AchievementStatus availability)
+            AchievementId achievement,
+            AchievementChangeKind kind,
+            int completedCount,
+            int claimedCount,
+            AchievementStatus availability
+        )
         {
             Achievement = achievement;
             Kind = kind;
@@ -30,18 +34,33 @@ namespace Bun3.Server.Achievements
         }
 
         /// <summary>Target achievement.</summary>
-        public AchievementId Achievement { get; }
+        public AchievementId Achievement
+        {
+            get;
+        }
 
         /// <summary>What changed.</summary>
-        public AchievementChangeKind Kind { get; }
+        public AchievementChangeKind Kind
+        {
+            get;
+        }
 
         /// <summary>Completion count immediately after the change.</summary>
-        public int CompletedCount { get; }
+        public int CompletedCount
+        {
+            get;
+        }
 
         /// <summary>Claim count immediately after the change.</summary>
-        public int ClaimedCount { get; }
+        public int ClaimedCount
+        {
+            get;
+        }
 
         /// <summary>Availability immediately after the change.</summary>
-        public AchievementStatus Availability { get; }
+        public AchievementStatus Availability
+        {
+            get;
+        }
     }
 }

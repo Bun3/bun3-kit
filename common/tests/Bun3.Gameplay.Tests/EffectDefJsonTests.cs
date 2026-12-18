@@ -87,8 +87,14 @@ public sealed class EffectDefJsonTests
         Assert.That(condition.Right, Is.EqualTo(Operand.Attribute(EffectTestKit.MaxHp, BigNum.FromParts(3, -1))));
         Assert.That(chill.OngoingConditions, Is.Empty);
 
-        Assert.That(chill.GrantedTags, Is.EqualTo(new[] { "state.chilled" }));
-        Assert.That(chill.AssetTags, Is.EqualTo(new[] { "effect.frost" }));
+        Assert.That(chill.GrantedTags, Is.EqualTo(new[]
+        {
+            "state.chilled"
+        }));
+        Assert.That(chill.AssetTags, Is.EqualTo(new[]
+        {
+            "effect.frost"
+        }));
         Assert.That(chill.ImmunityTags, Is.Empty);
 
         Assert.That(chill.Chains, Has.Count.EqualTo(1));
@@ -188,13 +194,20 @@ public sealed class EffectDefJsonTests
         var chill = EffectTestKit.MinimalDuration("chill", ticks: 10);
         chill.Stack = new StackPolicyDef
         {
-            MaxStack = 3, OnReapply = StackReapply.AddStack,
-            OnOverflow = StackOverflow.ApplyEffect, OverflowEffectName = "frozen", ClearStacksOnOverflow = true,
+            MaxStack = 3,
+            OnReapply = StackReapply.AddStack,
+            OnOverflow = StackOverflow.ApplyEffect,
+            OverflowEffectName = "frozen",
+            ClearStacksOnOverflow = true,
         };
         chill.Modifiers.Add(new ModifierDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-5) },
+            AttributeId = EffectTestKit.Attack,
+            Op = AttributeModifierOp.Add,
+            Magnitude = new MagnitudeDef
+            {
+                Base = Operand.Constant(-5)
+            },
         });
         chill.Chains.Add(EffectTestKit.Edge(ChainTrigger.OnStackOverflow, "frozen"));
         kit.AddEffect(chill);
@@ -207,8 +220,12 @@ public sealed class EffectDefJsonTests
         poison.PeriodTicks = 2;
         poison.Modifiers.Add(new ModifierDef
         {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-10) },
+            AttributeId = EffectTestKit.Hp,
+            Op = AttributeModifierOp.Add,
+            Magnitude = new MagnitudeDef
+            {
+                Base = Operand.Constant(-10)
+            },
         });
         kit.AddEffect(poison);
     }
@@ -275,7 +292,12 @@ public sealed class EffectDefJsonTests
         var def = Load(json)[0];
         Assert.That(def.MaxLevel, Is.EqualTo(3));
         var magnitude = def.Modifiers[0].Magnitude;
-        Assert.That(magnitude.PerLevelValues, Is.EqualTo(new List<BigNum> { 10, 25, 70 }));
+        Assert.That(magnitude.PerLevelValues, Is.EqualTo(new List<BigNum>
+        {
+            10,
+            25,
+            70
+        }));
         Assert.That(magnitude.Tail, Is.EqualTo(LevelTail.Clamp));
         Assert.That(magnitude.ExtrapolateIncrement, Is.EqualTo(BigNum.Zero));
     }
@@ -350,8 +372,12 @@ public sealed class EffectDefJsonTests
         codeDef.MaxLevel = 5;
         codeDef.Modifiers.Add(new ModifierDef
         {
-            AttributeId = EffectTestKit.Attack, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Formula = "x*x" },
+            AttributeId = EffectTestKit.Attack,
+            Op = AttributeModifierOp.Add,
+            Magnitude = new MagnitudeDef
+            {
+                Formula = "x*x"
+            },
         });
 
         var codeKit = EffectTestKit.Create();
@@ -362,7 +388,11 @@ public sealed class EffectDefJsonTests
         codePipeline.Tick();
 
         var jsonKit = EffectTestKit.Create();
-        foreach (var def in Load(json)) jsonKit.AddEffect(def);
+        foreach (var def in Load(json))
+        {
+            jsonKit.AddEffect(def);
+        }
+
         var jsonPipeline = jsonKit.BuildPipeline();
         jsonKit.Defender.Attributes.SetBase(EffectTestKit.Attack, 0);
         jsonPipeline.EnqueueApply(jsonKit.EffectId("surge"), jsonKit.Attacker.Id, jsonKit.Defender.Id, level: 4);
@@ -395,15 +425,27 @@ public sealed class EffectDefJsonTests
         """;
         var def = Load(json)[0];
 
-        Assert.That(def.RemoveOnApplyTags, Is.EqualTo(new[] { "effect.frost" }));
+        Assert.That(def.RemoveOnApplyTags, Is.EqualTo(new[]
+        {
+            "effect.frost"
+        }));
         Assert.That(def.ChanceToApply, Is.Not.Null);
         Assert.That(def.ChanceToApply!.Base, Is.EqualTo(Operand.Constant(BigNum.FromParts(75, -2))));
-        Assert.That(def.DurationPerLevel, Is.EqualTo(new List<BigNum> { 10, 20, 30 }));
+        Assert.That(def.DurationPerLevel, Is.EqualTo(new List<BigNum>
+        {
+            10,
+            20,
+            30
+        }));
         Assert.That(def.DurationScale!.Base, Is.EqualTo(Operand.Constant(BigNum.FromParts(2, 0))));
         Assert.That(def.DrCategory, Is.EqualTo("effect.frost"));
         Assert.That(def.DrWindowTicks, Is.EqualTo(100));
         Assert.That(def.DrStageMultipliers,
-            Is.EqualTo(new List<BigNum> { BigNum.FromParts(5, -1), BigNum.Zero }));
+            Is.EqualTo(new List<BigNum>
+            {
+                BigNum.FromParts(5, -1),
+                BigNum.Zero
+            }));
         Assert.That(def.Stack.LevelFromStack, Is.True);
         Assert.That(def.Stack.ExtendCapMultiplier, Is.EqualTo(BigNum.FromParts(15, -1)));
     }
@@ -446,14 +488,22 @@ public sealed class EffectDefJsonTests
         var codeDef = EffectTestKit.MinimalDuration("cc", ticks: 10);
         codeDef.DrCategory = "effect.frost";
         codeDef.DrWindowTicks = 100;
-        codeDef.DrStageMultipliers = new List<BigNum> { BigNum.FromParts(5, -1), BigNum.Zero };
+        codeDef.DrStageMultipliers = new List<BigNum>
+        {
+            BigNum.FromParts(5, -1),
+            BigNum.Zero
+        };
 
         var codeKit = EffectTestKit.Create();
         codeKit.AddEffect(codeDef);
         var codeSecondDuration = RunDrTwiceAndGetSecondDuration(codeKit);
 
         var jsonKit = EffectTestKit.Create();
-        foreach (var def in Load(DrJson)) jsonKit.AddEffect(def);
+        foreach (var def in Load(DrJson))
+        {
+            jsonKit.AddEffect(def);
+        }
+
         var jsonSecondDuration = RunDrTwiceAndGetSecondDuration(jsonKit);
 
         Assert.That(jsonSecondDuration, Is.EqualTo(codeSecondDuration));
@@ -465,7 +515,10 @@ public sealed class EffectDefJsonTests
         var pipeline = kit.BuildPipeline();
         pipeline.EnqueueApply(kit.EffectId("cc"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
-        for (var i = 0; i < 50 && kit.Defender.ActiveEffectCount > 0; i++) pipeline.Tick();
+        for (var i = 0; i < 50 && kit.Defender.ActiveEffectCount > 0; i++)
+        {
+            pipeline.Tick();
+        }
 
         pipeline.EnqueueApply(kit.EffectId("cc"), kit.Attacker.Id, kit.Defender.Id);
         pipeline.Tick();
@@ -517,7 +570,10 @@ public sealed class EffectDefJsonTests
         Assert.That(defs[0].RaiseEvents.Count, Is.EqualTo(1));
         Assert.That(defs[0].RaiseEvents[0].Tag, Is.EqualTo("event.damage.taken"));
         Assert.That(defs[0].RaiseEvents[0].AttributeId, Is.EqualTo(EffectTestKit.Hp));
-        Assert.That(defs[1].GrantedAbilities, Is.EqualTo(new[] { "fireball" }));
+        Assert.That(defs[1].GrantedAbilities, Is.EqualTo(new[]
+        {
+            "fireball"
+        }));
         Assert.That(defs[1].Chains[0].Trigger, Is.EqualTo(ChainTrigger.OnEvent));
         Assert.That(defs[1].Chains[0].EventTag, Is.EqualTo("event.damage.taken"));
         Assert.That(defs[1].Chains[0].Listen, Is.EqualTo(ChainListen.AsTarget));
@@ -587,7 +643,11 @@ public sealed class EffectDefJsonTests
         """;
 
         var builder = new EffectCatalogBuilder();
-        foreach (var def in Load(json)) builder.Add(def);
+        foreach (var def in Load(json))
+        {
+            builder.Add(def);
+        }
+
         var catalog = EffectTestKit.BuildCatalog(builder);
 
         Assert.That(catalog.Count, Is.EqualTo(2));

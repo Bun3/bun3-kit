@@ -4,10 +4,16 @@ namespace Bun3.Server.Auth
     public readonly struct ProviderIdentity
     {
         /// <summary>Provider name (lowercase convention) — "guest", "steam", etc.</summary>
-        public string Provider { get; }
+        public string Provider
+        {
+            get;
+        }
 
         /// <summary>Provider-unique id — SteamID64, device-id, etc.</summary>
-        public string Subject { get; }
+        public string Subject
+        {
+            get;
+        }
 
         /// <summary>Creates the identity.</summary>
         public ProviderIdentity(string provider, string subject)

@@ -13,10 +13,16 @@ namespace Bun3.Gameplay.Tags
         }
 
         /// <summary>Gets the explicitly stored tag.</summary>
-        public GameplayTag Tag { get; }
+        public GameplayTag Tag
+        {
+            get;
+        }
 
         /// <summary>Gets the count stored directly on the tag.</summary>
-        public int Count { get; }
+        public int Count
+        {
+            get;
+        }
 
         /// <summary>Checks whether both the tag and the count are equal.</summary>
         public bool Equals(TagCountEntry other) => Tag == other.Tag && Count == other.Count;

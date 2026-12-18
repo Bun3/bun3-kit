@@ -24,27 +24,51 @@ namespace Bun3.Gameplay
 
         // With commit, a passing activation pays its costs and applies its cooldown immediately, so a
         // second request processed in the same tick sees both.
-        private AbilityActivationResult EvaluateActivation(TargetId unitId, int abilityId, TargetId? target, bool commit)
+        private AbilityActivationResult EvaluateActivation(
+            TargetId unitId,
+            int abilityId,
+            TargetId? target,
+            bool commit
+        )
         {
-            if (!TryGetUnit(unitId, out var unit) || unit is null) return AbilityActivationResult.UnknownUnit;
-            if (!_abilities.Contains(abilityId)) return AbilityActivationResult.UnknownAbility;
+            if (!TryGetUnit(unitId, out var unit) || unit is null)
+            {
+                return AbilityActivationResult.UnknownUnit;
+            }
+
+            if (!_abilities.Contains(abilityId))
+            {
+                return AbilityActivationResult.UnknownAbility;
+            }
 
             var level = unit.Abilities.GetLevel(abilityId);
-            if (level == 0) return AbilityActivationResult.NotGranted;
+            if (level == 0)
+            {
+                return AbilityActivationResult.NotGranted;
+            }
 
             var ability = _abilities.GetAbility(abilityId);
-            if (IsOnCooldown(unit, ability)) return AbilityActivationResult.OnCooldown;
+            if (IsOnCooldown(unit, ability))
+            {
+                return AbilityActivationResult.OnCooldown;
+            }
 
             var required = ability.RequiredTags;
             for (var i = 0; i < required.Length; i++)
             {
-                if (!unit.Tags.Has(required[i])) return AbilityActivationResult.MissingTag;
+                if (!unit.Tags.Has(required[i]))
+                {
+                    return AbilityActivationResult.MissingTag;
+                }
             }
 
             var blocked = ability.BlockedTags;
             for (var i = 0; i < blocked.Length; i++)
             {
-                if (unit.Tags.Has(blocked[i])) return AbilityActivationResult.BlockedByTag;
+                if (unit.Tags.Has(blocked[i]))
+                {
+                    return AbilityActivationResult.BlockedByTag;
+                }
             }
 
             if (!Pipeline.CheckConditions(ability.ActivationConditions, unit.Effects, unit.Effects, hasSource: true))
@@ -55,23 +79,38 @@ namespace Bun3.Gameplay
             if (ability.TargetMode == AbilityTargetMode.Required)
             {
                 var targetResult = EvaluateTarget(ability, unit, target);
-                if (targetResult != AbilityActivationResult.Success) return targetResult;
+                if (targetResult != AbilityActivationResult.Success)
+                {
+                    return targetResult;
+                }
             }
 
             var costs = ability.Costs;
             Span<BigNum> amounts = stackalloc BigNum[costs.Length];
             for (var i = 0; i < costs.Length; i++)
             {
-                if (!unit.Attributes.Has(costs[i].AttributeId)) return AbilityActivationResult.CostInsufficient;
+                if (!unit.Attributes.Has(costs[i].AttributeId))
+                {
+                    return AbilityActivationResult.CostInsufficient;
+                }
+
                 amounts[i] = Pipeline.ComputeMagnitude(
-                    costs[i].Magnitude, unit.Effects, unit.Effects, hasSource: true, level);
+                    costs[i].Magnitude,
+                    unit.Effects,
+                    unit.Effects,
+                    hasSource: true,
+                    level
+                );
                 if (unit.Attributes.GetBase(costs[i].AttributeId) < amounts[i])
                 {
                     return AbilityActivationResult.CostInsufficient;
                 }
             }
 
-            if (!commit) return AbilityActivationResult.Success;
+            if (!commit)
+            {
+                return AbilityActivationResult.Success;
+            }
 
             for (var i = 0; i < costs.Length; i++)
             {
@@ -90,21 +129,34 @@ namespace Bun3.Gameplay
         private AbilityActivationResult EvaluateTarget(CompiledAbility ability, Unit caster, TargetId? target)
         {
             if (!target.HasValue || !TryGetUnit(target.Value, out var targetUnit) || targetUnit is null)
+            {
                 return AbilityActivationResult.InvalidTarget;
+            }
 
             var required = ability.TargetRequiredTags;
             for (var i = 0; i < required.Length; i++)
             {
-                if (!targetUnit.Tags.Has(required[i])) return AbilityActivationResult.TargetMissingTag;
+                if (!targetUnit.Tags.Has(required[i]))
+                {
+                    return AbilityActivationResult.TargetMissingTag;
+                }
             }
 
             var blocked = ability.TargetBlockedTags;
             for (var i = 0; i < blocked.Length; i++)
             {
-                if (targetUnit.Tags.Has(blocked[i])) return AbilityActivationResult.TargetBlockedByTag;
+                if (targetUnit.Tags.Has(blocked[i]))
+                {
+                    return AbilityActivationResult.TargetBlockedByTag;
+                }
             }
 
-            return Pipeline.CheckConditions(ability.TargetConditions, targetUnit.Effects, caster.Effects, hasSource: true)
+            return Pipeline.CheckConditions(
+                ability.TargetConditions,
+                targetUnit.Effects,
+                caster.Effects,
+                hasSource: true
+            )
                 ? AbilityActivationResult.Success
                 : AbilityActivationResult.TargetConditionFailed;
         }
@@ -122,10 +174,16 @@ namespace Bun3.Gameplay
         {
             remainingTicks = 0;
             durationTicks = 0;
-            if (!TryGetUnit(unitId, out var unit) || unit is null || !_abilities.Contains(abilityId)) return false;
+            if (!TryGetUnit(unitId, out var unit) || unit is null || !_abilities.Contains(abilityId))
+            {
+                return false;
+            }
 
             var cooldownEffectId = _abilities.GetAbility(abilityId).CooldownEffectId;
-            if (cooldownEffectId < 0) return false;
+            if (cooldownEffectId < 0)
+            {
+                return false;
+            }
 
             var cooldownTags = _effects.GetEffect(cooldownEffectId).GrantedTags;
             var tagCatalog = unit.Tags.Catalog;
@@ -135,8 +193,16 @@ namespace Bun3.Gameplay
             for (var i = 0; i < active.Count; i++)
             {
                 var instance = active[i];
-                if (!instance.Enabled) continue;
-                if (!GrantsAny(_effects.GetEffect(instance.EffectId).GrantedTags, cooldownTags, tagCatalog)) continue;
+                if (!instance.Enabled)
+                {
+                    continue;
+                }
+
+                if (!GrantsAny(_effects.GetEffect(instance.EffectId).GrantedTags, cooldownTags, tagCatalog))
+                {
+                    continue;
+                }
+
                 if (instance.RemainingTicks < 0)
                 {
                     remainingTicks = -1;
@@ -144,7 +210,11 @@ namespace Bun3.Gameplay
                     return true;
                 }
 
-                if (instance.RemainingTicks <= remainingTicks) continue;
+                if (instance.RemainingTicks <= remainingTicks)
+                {
+                    continue;
+                }
+
                 remainingTicks = instance.RemainingTicks;
                 durationTicks = instance.DurationTicks;
                 found = true;
@@ -155,11 +225,18 @@ namespace Bun3.Gameplay
 
         private bool IsOnCooldown(Unit unit, CompiledAbility ability)
         {
-            if (ability.CooldownEffectId < 0) return false;
+            if (ability.CooldownEffectId < 0)
+            {
+                return false;
+            }
+
             var tags = _effects.GetEffect(ability.CooldownEffectId).GrantedTags;
             for (var i = 0; i < tags.Length; i++)
             {
-                if (unit.Tags.Has(tags[i])) return true;
+                if (unit.Tags.Has(tags[i]))
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -171,7 +248,10 @@ namespace Bun3.Gameplay
             {
                 for (var g = 0; g < granted.Length; g++)
                 {
-                    if (tagCatalog.IsAncestorOrSelf(cooldownTags[c], granted[g])) return true;
+                    if (tagCatalog.IsAncestorOrSelf(cooldownTags[c], granted[g]))
+                    {
+                        return true;
+                    }
                 }
             }
 
@@ -187,7 +267,14 @@ namespace Bun3.Gameplay
                 var effectLevel = entry.LevelRule == ChainLevelRule.Inherit ? level : entry.FixedLevel;
                 var origin = entry.Origin == AbilityEffectOrigin.Target ? target : unitId;
                 Pipeline.ApplyToSelection(
-                    entry.Selector, entry.SelectorParams, entry.EffectId, unitId, origin, effectLevel, default);
+                    entry.Selector,
+                    entry.SelectorParams,
+                    entry.EffectId,
+                    unitId,
+                    origin,
+                    effectLevel,
+                    default
+                );
             }
         }
     }

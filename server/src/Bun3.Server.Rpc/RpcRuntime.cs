@@ -12,8 +12,16 @@ namespace Bun3.Server.Rpc
     /// <summary>Non-generic surface that RpcSession delegates packet processing to.</summary>
     internal interface IRpcRuntime
     {
-        TimeSpan? IdleKickTimeout { get; }
-        ILogger Logger { get; }
+        TimeSpan? IdleKickTimeout
+        {
+            get;
+        }
+
+        ILogger Logger
+        {
+            get;
+        }
+
         ValueTask ProcessPacketAsync(RpcSession session, ReadOnlyMemory<byte> packet);
         ValueTask SendUpdateAsync(Session session, IMessage update);
         byte[] EncodeUpdate(IMessage update);
@@ -33,9 +41,10 @@ namespace Bun3.Server.Rpc
             RpcSchema<TRequest, TResponse, TUpdate> schema,
             RpcConfig<TSession> config,
             RpcServerOptions options,
-            ILogger logger)
+            ILogger logger
+        )
         {
-            schema.Validate(config);   // startup fail-fast — throws with the full list of violations
+            schema.Validate(config); // startup fail-fast — throws with the full list of violations
             _schema = schema;
             // Snapshot copy — config is a caller-owned object that stays alive after startup;
             // holding the original Dictionary would let later config.OnRequest(...) calls mutate
@@ -45,9 +54,15 @@ namespace Bun3.Server.Rpc
             Logger = logger;
         }
 
-        public TimeSpan? IdleKickTimeout { get; }
+        public TimeSpan? IdleKickTimeout
+        {
+            get;
+        }
 
-        public ILogger Logger { get; }
+        public ILogger Logger
+        {
+            get;
+        }
 
         public async ValueTask ProcessPacketAsync(RpcSession session, ReadOnlyMemory<byte> packet)
         {
@@ -73,8 +88,7 @@ namespace Bun3.Server.Rpc
             }
         }
 
-        public ValueTask SendUpdateAsync(Session session, IMessage update) =>
-            session.SendAsync(EncodeUpdate(update));
+        public ValueTask SendUpdateAsync(Session session, IMessage update) => session.SendAsync(EncodeUpdate(update));
 
         public byte[] EncodeUpdate(IMessage update)
         {
@@ -90,7 +104,7 @@ namespace Bun3.Server.Rpc
             Control control;
             try
             {
-                control = Control.Parser.ParseFrom(new ReadOnlySequence<byte>(body));   // zero-copy parse
+                control = Control.Parser.ParseFrom(new ReadOnlySequence<byte>(body)); // zero-copy parse
             }
             catch (InvalidProtocolBufferException ex)
             {
@@ -106,7 +120,13 @@ namespace Bun3.Server.Rpc
                 return;
             }
 
-            var pong = new Control { Pong = new Pong { ClientTimeUnixMs = control.Ping.ClientTimeUnixMs } };
+            var pong = new Control
+            {
+                Pong = new Pong
+                {
+                    ClientTimeUnixMs = control.Ping.ClientTimeUnixMs
+                }
+            };
             await SendAsync(session, Channels.Control, pong).ConfigureAwait(false);
         }
 
@@ -115,7 +135,7 @@ namespace Bun3.Server.Rpc
             TRequest envelope;
             try
             {
-                envelope = _schema.RequestParser.ParseFrom(new ReadOnlySequence<byte>(body));   // zero-copy parse
+                envelope = _schema.RequestParser.ParseFrom(new ReadOnlySequence<byte>(body)); // zero-copy parse
             }
             catch (InvalidProtocolBufferException ex)
             {
@@ -145,7 +165,7 @@ namespace Bun3.Server.Rpc
             IMessage? responsePayload = null;
             if (!_registrations.TryGetValue(requestCase.PayloadType, out var registration))
             {
-                status = RpcStatus.UnregisteredHandler;   // impossible after startup validation — defensive
+                status = RpcStatus.UnregisteredHandler; // impossible after startup validation — defensive
             }
             else
             {
@@ -159,16 +179,22 @@ namespace Bun3.Server.Rpc
                 {
                     if (session.RaiseHandlerError(ex) == ErrorDecision.CloseSession)
                     {
-                        Logger.LogError(ex,
+                        Logger.LogError(
+                            ex,
                             "Session {SessionId}: handler exception on {Case}; closing per OnHandlerError.",
-                            session.Id, requestCase.Name);
+                            session.Id,
+                            requestCase.Name
+                        );
                         session.Kick();
                         return;
                     }
 
-                    Logger.LogError(ex,
+                    Logger.LogError(
+                        ex,
                         "Session {SessionId}: handler exception on {Case}; replying status 2.",
-                        session.Id, requestCase.Name);
+                        session.Id,
+                        requestCase.Name
+                    );
                     status = RpcStatus.HandlerException;
                 }
             }

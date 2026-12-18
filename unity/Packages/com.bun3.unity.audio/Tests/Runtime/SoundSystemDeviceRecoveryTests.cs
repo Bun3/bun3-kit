@@ -18,18 +18,31 @@ namespace Bun3.Unity.Audio.Tests
         private sealed class StartedOutput : ISoundVoiceOutput
         {
             internal int Retires;
+
             public bool IsComplete => false;
-            public VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch)
-                => VoiceOutputStartResult.Started;
-            public void SetPitch(float logicalPitch) { }
+
+            public VoiceOutputStartResult TryStart(SoundDef definition, AudioClip selectedClip, float logicalPitch) =>
+                VoiceOutputStartResult.Started;
+
+            public void SetPitch(float logicalPitch)
+            {
+            }
+
             public void Retire() => Retires++;
-            public void Dispose() { }
+
+            public void Dispose()
+            {
+            }
         }
 
         [TearDown]
         public void Cleanup()
         {
-            foreach (var created in _created) Object.DestroyImmediate(created);
+            foreach (var created in _created)
+            {
+                Object.DestroyImmediate(created);
+            }
+
             _created.Clear();
         }
 
@@ -43,7 +56,10 @@ namespace Bun3.Unity.Audio.Tests
         private SoundDef Sfx(bool loop)
         {
             var def = ScriptableObject.CreateInstance<SoundDef>();
-            def.Clips = new[] { Clip(1f) };
+            def.Clips = new[]
+            {
+                Clip(1f)
+            };
             def.Loop = loop;
             _created.Add(def);
             return def;
@@ -61,7 +77,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void LostLoopVoice_IsCompletedAndSlotReusable()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             var def = Sfx(loop: true);
             var handle = sys.Play(def);
             var completions = 0;
@@ -78,7 +97,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void PlayingVoice_IsUntouched()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             var handle = sys.Play(Sfx(loop: true));
 
             sys.RecoverLostPlayback();
@@ -90,7 +112,11 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void LostExternalOutputVoice_IsCompleted()
         {
-            var config = new SoundSystemConfig { SfxVoices = 1, OcclusionChecksPerFrame = 0 };
+            var config = new SoundSystemConfig
+            {
+                SfxVoices = 1,
+                OcclusionChecksPerFrame = 0
+            };
             StartedOutput output = null;
             config.CreateVoiceOutput = _ => output = new StartedOutput();
             using var sys = new SoundSystem(config);
@@ -108,7 +134,10 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void ListenerPausedVoices_AreNotCompletedOnRecovery()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             var handle = sys.Play(Sfx(loop: true));
             sys.SourceForTest(0).Stop();
             AudioListener.pause = true;
@@ -127,7 +156,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator ThrowingCompletionCallback_IsLoggedAndDoesNotPropagateFromDeviceChange()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             var def = Sfx(loop: true);
             var handle = sys.Play(def);
             sys.SetCompletionCallback(handle, _ => throw new System.InvalidOperationException("boom"));
@@ -145,7 +177,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator VoiceLostWhileListenerPaused_CompletesOnFirstUnpausedTick()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             var lost = sys.Play(Sfx(loop: true));
             var kept = sys.Play(Sfx(loop: true));
             var completions = 0;
@@ -178,7 +213,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator LostMusicLoop_ResumesNearCachedPosition()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(0f, 10f), 0f);
             var ch = sys.ActiveMusic;
             var loop = sys.MusicLoopSources[ch];
@@ -198,7 +236,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator LostIntro_ReschedulesLoopFromRemainingIntro()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(2f, 2f), 0f);
             var ch = sys.ActiveMusic;
             var intro = sys.MusicIntroSources[ch];
@@ -220,7 +261,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PausedMusic_StaysPausedAndRecoversOnResume()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(0f, 10f), 0f);
             var ch = sys.ActiveMusic;
             var loop = sys.MusicLoopSources[ch];
@@ -243,7 +287,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayingMusic_IsUntouched()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(0f, 10f), 0f);
             var ch = sys.ActiveMusic;
             yield return new WaitForSecondsRealtime(0.3f);
@@ -259,7 +306,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator CrossfadeDuringLoss_SilencesOutgoingAndResumesIncoming()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(0f, 10f), 0f);
             var outgoing = sys.ActiveMusic;
             yield return new WaitForSecondsRealtime(0.3f);
@@ -281,12 +331,18 @@ namespace Bun3.Unity.Audio.Tests
         [Test]
         public void MusicPlayheadCache_DoesNotAllocate()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(2f, 2f), 0f);
             sys.Tick(0.016f);
 
-            Assert.That(() => System.GC.KeepAlive(new byte[1024]), Is.AllocatingGCMemory(),
-                "GC allocation recorder must detect a known allocation before measuring this path.");
+            Assert.That(
+                () => System.GC.KeepAlive(new byte[1024]),
+                Is.AllocatingGCMemory(),
+                "GC allocation recorder must detect a known allocation before measuring this path."
+            );
             Assert.That(() => sys.Tick(0.016f), Is.Not.AllocatingGCMemory());
         }
 
@@ -296,7 +352,8 @@ namespace Bun3.Unity.Audio.Tests
 #if UNITY_EDITOR
             // Reset discards the data of AudioClip.Create clips; imported clips survive it.
             var loopClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(
-                "Packages/com.bun3.unity.audio/Tests/Runtime/DeviceRecoveryLoop.wav");
+                "Packages/com.bun3.unity.audio/Tests/Runtime/DeviceRecoveryLoop.wav"
+            );
 #else
             AudioClip loopClip = null;
             Assert.Ignore("Needs an imported clip asset; Editor only.");
@@ -305,7 +362,10 @@ namespace Bun3.Unity.Audio.Tests
             var music = ScriptableObject.CreateInstance<MusicDef>();
             music.Loop = loopClip;
             _created.Add(music);
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(music, 0f);
             var ch = sys.ActiveMusic;
             sys.Play(Sfx(loop: true));
@@ -316,21 +376,33 @@ namespace Bun3.Unity.Audio.Tests
             yield return null;
 
             Assert.That(sys.MusicLoopSources[ch].isPlaying, Is.True);
-            Assert.That(sys.MusicLoopSources[ch].timeSamples, Is.GreaterThanOrEqualTo((int)(0.2f * loopClip.frequency)));
+            Assert.That(
+                sys.MusicLoopSources[ch].timeSamples,
+                Is.GreaterThanOrEqualTo((int)(0.2f * loopClip.frequency))
+            );
             Assert.That(sys.Table.Slots[0].State, Is.EqualTo(VoiceState.Idle));
         }
 
         [UnityTest]
         public IEnumerator RealAudioReset_SilencesMusicWhoseScriptClipLostItsData()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 1 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 1
+            });
             sys.PlayMusic(Music(0f, 10f), 0f);
             var ch = sys.ActiveMusic;
             var completions = 0;
             sys.SetCompletionCallback(sys.Play(Sfx(loop: true)), _ => completions++);
             yield return new WaitForSecondsRealtime(0.3f);
             var errors = 0;
-            Application.LogCallback onLog = (_, _, type) => { if (type is LogType.Exception or LogType.Error) errors++; };
+            Application.LogCallback onLog = (_, _, type) =>
+            {
+                if (type is LogType.Exception or LogType.Error)
+                {
+                    errors++;
+                }
+            };
             Application.logMessageReceived += onLog;
             try
             {
@@ -340,6 +412,7 @@ namespace Bun3.Unity.Audio.Tests
             {
                 Application.logMessageReceived -= onLog;
             }
+
             yield return null;
 
             Assert.That(errors, Is.Zero);

@@ -24,7 +24,8 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Creates one with a time-seeded Random.</summary>
-        public SystemRandomSource() : this(new Random())
+        public SystemRandomSource()
+            : this(new Random())
         {
         }
 

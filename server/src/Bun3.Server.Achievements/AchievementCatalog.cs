@@ -12,7 +12,8 @@ namespace Bun3.Server.Achievements
     /// paths. Validation failure throws = startup failure.
     /// </summary>
     /// <typeparam name="TDef">Game achievement definition type — hooks and lookups receive this type without casting.</typeparam>
-    public sealed class AchievementCatalog<TDef> where TDef : AchievementDefinition
+    public sealed class AchievementCatalog<TDef>
+        where TDef : AchievementDefinition
     {
         /// <summary>Cap on the number of definitions the catalog accepts — a safety net that
         /// rejects accidentally huge inputs (runaway generators, etc.) at startup.</summary>
@@ -37,10 +38,16 @@ namespace Bun3.Server.Achievements
         /// <exception cref="AchievementCatalogException">When the definition list violates an invariant.</exception>
         public AchievementCatalog(IReadOnlyList<TDef> definitions, Action<TDef>? validator = null)
         {
-            if (definitions == null) throw new ArgumentNullException(nameof(definitions));
+            if (definitions == null)
+            {
+                throw new ArgumentNullException(nameof(definitions));
+            }
+
             if (definitions.Count > MaxDefinitions)
             {
-                throw new AchievementCatalogException($"Achievement definition count exceeds the cap ({definitions.Count} > {MaxDefinitions}).");
+                throw new AchievementCatalogException(
+                    $"Achievement definition count exceeds the cap ({definitions.Count} > {MaxDefinitions})."
+                );
             }
 
             _definitions = new TDef[definitions.Count];
@@ -55,18 +62,26 @@ namespace Bun3.Server.Achievements
                 {
                     throw new AchievementCatalogException($"Achievement definition [{i}] is null.");
                 }
+
                 if (string.IsNullOrEmpty(def.Id))
                 {
                     throw new AchievementCatalogException($"Achievement definition [{i}] has an empty Id.");
                 }
+
                 if (def.Target <= 0)
                 {
-                    throw new AchievementCatalogException($"Achievement '{def.Id}' has a non-positive Target ({def.Target}).");
+                    throw new AchievementCatalogException(
+                        $"Achievement '{def.Id}' has a non-positive Target ({def.Target})."
+                    );
                 }
+
                 if ((uint)def.InitialAvailability > (uint)AchievementStatus.Active)
                 {
-                    throw new AchievementCatalogException($"Achievement '{def.Id}' InitialAvailability must be Locked/Ready/Active ({def.InitialAvailability}).");
+                    throw new AchievementCatalogException(
+                        $"Achievement '{def.Id}' InitialAvailability must be Locked/Ready/Active ({def.InitialAvailability})."
+                    );
                 }
+
                 if (_indexById.ContainsKey(def.Id))
                 {
                     throw new AchievementCatalogException($"Duplicate achievement Id '{def.Id}'.");
@@ -81,6 +96,7 @@ namespace Bun3.Server.Achievements
                     {
                         throw new AchievementCatalogException($"Achievement '{def.Id}' tag [{t}] is empty.");
                     }
+
                     if (!_tagIndexByName.TryGetValue(tag, out var tagIndex))
                     {
                         tagIndex = indicesByTag.Count;
@@ -93,6 +109,7 @@ namespace Bun3.Server.Achievements
                     {
                         throw new AchievementCatalogException($"Achievement '{def.Id}' has duplicate tag '{tag}'.");
                     }
+
                     members.Add(i);
                 }
 
@@ -109,6 +126,7 @@ namespace Bun3.Server.Achievements
                 {
                     ids[m] = new AchievementId(members[m]);
                 }
+
                 _indicesByTag[t] = ids;
             }
         }

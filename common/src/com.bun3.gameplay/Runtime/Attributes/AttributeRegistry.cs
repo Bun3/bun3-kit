@@ -8,8 +8,11 @@ namespace Bun3.Gameplay.Attributes
     public readonly struct CompiledAttribute
     {
         internal CompiledAttribute(
-            Operand? min, Operand? max,
-            MaxIncreasePolicy onMaxIncrease, MaxDecreasePolicy onMaxDecrease)
+            Operand? min,
+            Operand? max,
+            MaxIncreasePolicy onMaxIncrease,
+            MaxDecreasePolicy onMaxDecrease
+        )
         {
             Min = min;
             Max = max;
@@ -18,16 +21,28 @@ namespace Bun3.Gameplay.Attributes
         }
 
         /// <summary>Lower bound, or null if none.</summary>
-        public Operand? Min { get; }
+        public Operand? Min
+        {
+            get;
+        }
 
         /// <summary>Upper bound, or null if none.</summary>
-        public Operand? Max { get; }
+        public Operand? Max
+        {
+            get;
+        }
 
         /// <summary>Base follow policy when the max bound increases.</summary>
-        public MaxIncreasePolicy OnMaxIncrease { get; }
+        public MaxIncreasePolicy OnMaxIncrease
+        {
+            get;
+        }
 
         /// <summary>Base handling policy when the max bound decreases.</summary>
-        public MaxDecreasePolicy OnMaxDecrease { get; }
+        public MaxDecreasePolicy OnMaxDecrease
+        {
+            get;
+        }
     }
 
     /// <summary>Immutable registry of compiled attribute shapes, built once at startup.</summary>
@@ -46,7 +61,8 @@ namespace Bun3.Gameplay.Attributes
             Dictionary<string, ushort> nameToId,
             ushort[] evaluationOrder,
             Dictionary<ushort, ushort[]> clampDependents,
-            uint signature)
+            uint signature
+        )
         {
             _attributes = attributes;
             _names = names;
@@ -61,7 +77,10 @@ namespace Bun3.Gameplay.Attributes
         /// evaluation order (names are not part of it). A compiled catalog artifact is only valid against the same shape, because
         /// its magnitudes and clamps were resolved against it.
         /// </summary>
-        public uint Signature { get; }
+        public uint Signature
+        {
+            get;
+        }
 
         /// <summary>Number of registered attributes.</summary>
         public int Count => _attributes.Count;

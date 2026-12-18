@@ -5,10 +5,10 @@ namespace Bun3.Server.Tests.Helpers;
 
 public sealed class RecordingHandler : IConnectionHandler
 {
-    public readonly TaskCompletionSource<IConnection> Connected =
-        new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public readonly TaskCompletionSource<Exception?> Closed =
-        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public readonly TaskCompletionSource<IConnection> Connected = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
+    public readonly TaskCompletionSource<Exception?> Closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public readonly ConcurrentQueue<byte[]> Packets = new();
     public readonly SemaphoreSlim PacketSignal = new(0);
     public readonly ConcurrentQueue<long> ConnectionIds = new();

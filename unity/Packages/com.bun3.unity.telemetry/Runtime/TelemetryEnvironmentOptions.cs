@@ -12,14 +12,26 @@ namespace Bun3.Unity.Telemetry
         public string Name;
 
         /// <summary>One options entry per sink.</summary>
-        [SerializeReference, SubclassSelector] public List<TelemetrySinkOptions> Sinks = new();
+        [SerializeReference, SubclassSelector]
+        public List<TelemetrySinkOptions> Sinks = new();
 
         /// <summary>The first options entry of this type, or null.</summary>
-        public T Get<T>() where T : TelemetrySinkOptions
+        public T Get<T>()
+            where T : TelemetrySinkOptions
         {
-            if (Sinks == null) return null;
+            if (Sinks == null)
+            {
+                return null;
+            }
+
             for (var i = 0; i < Sinks.Count; i++)
-                if (Sinks[i] is T t) return t;
+            {
+                if (Sinks[i] is T t)
+                {
+                    return t;
+                }
+            }
+
             return null;
         }
     }
@@ -34,5 +46,7 @@ namespace Bun3.Unity.Telemetry
 
     /// <summary>Options of <see cref="ConsoleSink"/>.</summary>
     [Serializable]
-    public sealed class ConsoleSinkOptions : TelemetrySinkOptions { }
+    public sealed class ConsoleSinkOptions : TelemetrySinkOptions
+    {
+    }
 }

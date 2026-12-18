@@ -16,8 +16,7 @@ namespace Bun3.Unity.UI.Editor.Tests
             Popup focused = null;
             Stack.Focused += popup => focused = popup;
 
-            var result = Stack.PushAsync("p1", duplicate: PopupDuplicatePolicy.Focus)
-                .GetAwaiter().GetResult();
+            var result = Stack.PushAsync("p1", duplicate: PopupDuplicatePolicy.Focus).GetAwaiter().GetResult();
 
             Assert.AreSame(Created[0], result, "Must return the existing instance, not create a new one.");
             Assert.AreEqual(2, Created.Count);
@@ -30,8 +29,7 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             Stack.PushWithArg("p1", arg: 10);
 
-            Stack.PushWithArgAsync("p1", arg: 20, duplicate: PopupDuplicatePolicy.Focus)
-                .GetAwaiter().GetResult();
+            Stack.PushWithArgAsync("p1", arg: 20, duplicate: PopupDuplicatePolicy.Focus).GetAwaiter().GetResult();
 
             Assert.AreEqual(1, Created.Count);
             Assert.AreEqual(20, Created[0].ReceivedArg, "The arg must be re-delivered to the existing instance.");
@@ -97,10 +95,10 @@ namespace Bun3.Unity.UI.Editor.Tests
             Stack.Close(Created[0]);
 
             // Nothing is showing, so the first Enqueue opens immediately; the rest verify ordering.
-            queue.Enqueue("p2", priority: 0);          // Shows immediately.
-            queue.Enqueue("p3", priority: 0);          // Normal.
-            queue.Enqueue("p4", priority: 2);          // Like a promotion.
-            queue.Enqueue("p5", priority: 1);          // Like a special item.
+            queue.Enqueue("p2", priority: 0); // Shows immediately.
+            queue.Enqueue("p3", priority: 0); // Normal.
+            queue.Enqueue("p4", priority: 2); // Like a promotion.
+            queue.Enqueue("p5", priority: 1); // Like a special item.
 
             Stack.Close(Created[1]);
             Assert.AreEqual("p4", Stack.Top.Key.Name, "Higher-priority entries must show first.");
@@ -128,10 +126,12 @@ namespace Bun3.Unity.UI.Editor.Tests
             LogAssert.Expect(LogType.Exception, new Regex("queue load fail"));
 
             var stack = new PopupStack(
-                (key, ct) => key.Name == "p1"
-                    ? throw new System.InvalidOperationException("queue load fail")
-                    : CreatePopup(key, ct),
-                ReleasePopup);
+                (key, ct) =>
+                    key.Name == "p1"
+                        ? throw new System.InvalidOperationException("queue load fail")
+                        : CreatePopup(key, ct),
+                ReleasePopup
+            );
             var queue = new PopupQueue(stack);
 
             queue.Enqueue("p1"); // Key whose load throws — must log and continue.

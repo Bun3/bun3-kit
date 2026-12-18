@@ -17,10 +17,14 @@ public class RpcServerTests
 
     private sealed class TestSession : RpcSession
     {
-        public readonly TaskCompletionSource<Exception?> Closed =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Closed = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
-        public TestSession(IConnection connection) : base(connection) { }
+        public TestSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         protected override ValueTask OnSessionClosedAsync(Exception? error)
         {
@@ -33,22 +37,45 @@ public class RpcServerTests
     {
         var config = new RpcConfig<TestSession>();
         config.OnRequest<GetServerTimeRequest, GetServerTimeResponse>(
-            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse { UnixMs = 123 }));
-        config.OnRequest<BuyItemRequest, BuyItemResponse>((s, req) =>
-        {
-            if (req.ItemId == 666) throw new InvalidOperationException("boom");
-            if (req.ItemId == 1) return new ValueTask<Reply<BuyItemResponse>>(Reply.Fail(-1001));
-            return new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse { RemainingGold = 1000 + req.ItemId });
-        });
+            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse
+            {
+                UnixMs = 123
+            })
+        );
+        config.OnRequest<BuyItemRequest, BuyItemResponse>(
+            (s, req) =>
+            {
+                if (req.ItemId == 666)
+                {
+                    throw new InvalidOperationException("boom");
+                }
+
+                if (req.ItemId == 1)
+                {
+                    return new ValueTask<Reply<BuyItemResponse>>(Reply.Fail(-1001));
+                }
+
+                return new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse
+                {
+                    RemainingGold = 1000 + req.ItemId
+                });
+            }
+        );
         return config;
     }
 
-    private static async Task<(RpcServer<TestSession, Request, Response, Update> server, FakeTransport transport)>
-        StartAsync(RpcServerOptions? options = null, RpcConfig<TestSession>? config = null)
+    private static async Task<(
+        RpcServer<TestSession, Request, Response, Update> server,
+        FakeTransport transport
+    )> StartAsync(RpcServerOptions? options = null, RpcConfig<TestSession>? config = null)
     {
         var transport = new FakeTransport();
         var server = new RpcServer<TestSession, Request, Response, Update>(
-            transport, conn => new TestSession(conn), config ?? DefaultConfig(), options);
+            transport,
+            conn => new TestSession(conn),
+            config ?? DefaultConfig(),
+            options
+        );
         await server.StartAsync();
         return (server, transport);
     }
@@ -67,11 +94,13 @@ public class RpcServerTests
         var (server, transport) = await StartAsync();
         var conn = transport.Connect(1);
 
-        conn.ReceivePacket(Wrap(Channels.Request, new Request
-        {
-            RequestId = 7,
-            GetServerTime = new GetServerTimeRequest(),
-        }));
+        conn.ReceivePacket(
+            Wrap(Channels.Request, new Request
+            {
+                RequestId = 7,
+                GetServerTime = new GetServerTimeRequest()
+            })
+        );
 
         var (channel, response) = await NextSentAsync(conn, Response.Parser);
         Assert.That(channel, Is.EqualTo(Channels.Response));
@@ -87,7 +116,19 @@ public class RpcServerTests
         var (server, transport) = await StartAsync();
         var conn = transport.Connect(1);
 
-        conn.ReceivePacket(Wrap(Channels.Request, new Request { RequestId = 8, BuyItem = new BuyItemRequest { ItemId = 1 } }));
+        conn.ReceivePacket(
+            Wrap(
+                Channels.Request,
+                new Request
+                {
+                    RequestId = 8,
+                    BuyItem = new BuyItemRequest
+                    {
+                        ItemId = 1
+                    },
+                }
+            )
+        );
 
         var (_, response) = await NextSentAsync(conn, Response.Parser);
         Assert.That(response.Status, Is.EqualTo(-1001));
@@ -101,13 +142,31 @@ public class RpcServerTests
         var (server, transport) = await StartAsync();
         var conn = transport.Connect(1);
 
-        conn.ReceivePacket(Wrap(Channels.Request, new Request { RequestId = 9, BuyItem = new BuyItemRequest { ItemId = 666 } }));
+        conn.ReceivePacket(
+            Wrap(
+                Channels.Request,
+                new Request
+                {
+                    RequestId = 9,
+                    BuyItem = new BuyItemRequest
+                    {
+                        ItemId = 666
+                    },
+                }
+            )
+        );
         var (_, errorResponse) = await NextSentAsync(conn, Response.Parser);
         Assert.That(errorResponse.Status, Is.EqualTo(2));
         Assert.That(conn.IsOpen, Is.True);
 
         // session stays alive; subsequent requests are handled normally
-        conn.ReceivePacket(Wrap(Channels.Request, new Request { RequestId = 10, GetServerTime = new GetServerTimeRequest() }));
+        conn.ReceivePacket(
+            Wrap(Channels.Request, new Request
+            {
+                RequestId = 10,
+                GetServerTime = new GetServerTimeRequest()
+            })
+        );
         var (_, next) = await NextSentAsync(conn, Response.Parser);
         Assert.That(next.Status, Is.EqualTo(0));
         await server.StopAsync();
@@ -120,7 +179,13 @@ public class RpcServerTests
         var conn = transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        conn.ReceivePacket(new byte[] { 0x7F, 1, 2, 3 });
+        conn.ReceivePacket(new byte[]
+        {
+            0x7F,
+            1,
+            2,
+            3
+        });
 
         await session.Closed.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -134,7 +199,15 @@ public class RpcServerTests
         var conn = transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        conn.ReceivePacket(new byte[] { Channels.Request, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF });
+        conn.ReceivePacket(new byte[]
+        {
+            Channels.Request,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF
+        });
 
         await session.Closed.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -148,7 +221,10 @@ public class RpcServerTests
         var conn = transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        conn.ReceivePacket(Wrap(Channels.Response, new Response { RequestId = 1 }));
+        conn.ReceivePacket(Wrap(Channels.Response, new Response
+        {
+            RequestId = 1
+        }));
 
         await session.Closed.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
@@ -161,7 +237,13 @@ public class RpcServerTests
         var (server, transport) = await StartAsync();
         var conn = transport.Connect(1);
 
-        conn.ReceivePacket(Wrap(Channels.Control, new Control { Ping = new Ping { ClientTimeUnixMs = 555 } }));
+        conn.ReceivePacket(Wrap(Channels.Control, new Control
+        {
+            Ping = new Ping
+            {
+                ClientTimeUnixMs = 555
+            }
+        }));
 
         var (channel, control) = await NextSentAsync(conn, Control.Parser);
         Assert.That(channel, Is.EqualTo(Channels.Control));
@@ -178,7 +260,10 @@ public class RpcServerTests
         var conn = transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        await session.SendUpdateAsync(new BroadcastedUpdate { Text = "hi" });
+        await session.SendUpdateAsync(new BroadcastedUpdate
+        {
+            Text = "hi"
+        });
 
         var (channel, update) = await NextSentAsync(conn, Update.Parser);
         Assert.That(channel, Is.EqualTo(Channels.Update));
@@ -193,26 +278,33 @@ public class RpcServerTests
         transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        Assert.ThrowsAsync<ArgumentException>(async () =>
-            await session.SendUpdateAsync(new BuyItemRequest()));
+        Assert.ThrowsAsync<ArgumentException>(async () => await session.SendUpdateAsync(new BuyItemRequest()));
         await server.StopAsync();
     }
 
     [Test]
     public void Incomplete_config_fails_server_construction()
     {
-        var config = new RpcConfig<TestSession>();  // no handlers
+        var config = new RpcConfig<TestSession>(); // no handlers
         Assert.Throws<RpcValidationException>(() =>
             new RpcServer<TestSession, Request, Response, Update>(
-                new FakeTransport(), conn => new TestSession(conn), config));
+                new FakeTransport(),
+                conn => new TestSession(conn),
+                config
+            )
+        );
     }
 
     private sealed class StrictSession : RpcSession
     {
-        public readonly TaskCompletionSource<Exception?> Closed =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Closed = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
-        public StrictSession(IConnection connection) : base(connection) { }
+        public StrictSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         protected override ErrorDecision OnHandlerError(Exception ex) => ErrorDecision.CloseSession;
 
@@ -229,44 +321,65 @@ public class RpcServerTests
         var transport = new FakeTransport();
         var config = new RpcConfig<StrictSession>();
         config.OnRequest<GetServerTimeRequest, GetServerTimeResponse>(
-            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse()));
-        config.OnRequest<BuyItemRequest, BuyItemResponse>(
-            (s, req) => throw new InvalidOperationException("boom"));
+            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse())
+        );
+        config.OnRequest<BuyItemRequest, BuyItemResponse>((s, req) => throw new InvalidOperationException("boom"));
         var server = new RpcServer<StrictSession, Request, Response, Update>(
-            transport, conn => new StrictSession(conn), config);
+            transport,
+            conn => new StrictSession(conn),
+            config
+        );
         await server.StartAsync();
         var conn = transport.Connect(1);
         var session = server.Sessions.Single();
 
-        conn.ReceivePacket(Wrap(Channels.Request, new Request { RequestId = 1, BuyItem = new BuyItemRequest { ItemId = 666 } }));
+        conn.ReceivePacket(
+            Wrap(
+                Channels.Request,
+                new Request
+                {
+                    RequestId = 1,
+                    BuyItem = new BuyItemRequest
+                    {
+                        ItemId = 666
+                    },
+                }
+            )
+        );
 
         await session.Closed.Task.WaitAsync(Timeout);
         Assert.That(conn.IsOpen, Is.False);
-        Assert.That(conn.SentPackets.IsEmpty, Is.True);   // closed without a response
+        Assert.That(conn.SentPackets.IsEmpty, Is.True); // closed without a response
         await server.StopAsync();
     }
 
     [Test]
     public async Task Idle_session_is_kicked_after_timeout()
     {
-        var (server, transport) = await StartAsync(new RpcServerOptions
-        {
-            IdleKickTimeout = TimeSpan.FromMilliseconds(200),
-        });
+        var (server, transport) = await StartAsync(
+            new RpcServerOptions
+            {
+                IdleKickTimeout = TimeSpan.FromMilliseconds(200)
+            }
+        );
         var conn = transport.Connect(1);
         var session = (TestSession)server.Sessions.Single();
 
-        await session.Closed.Task.WaitAsync(Timeout);   // left without packets -> kicked
+        await session.Closed.Task.WaitAsync(Timeout); // left without packets -> kicked
         Assert.That(conn.IsOpen, Is.False);
         await server.StopAsync();
     }
 
     private sealed class OpenThrowsSession : RpcSession
     {
-        public readonly TaskCompletionSource<Exception?> Closed =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Closed = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
-        public OpenThrowsSession(IConnection connection) : base(connection) { }
+        public OpenThrowsSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         protected override ValueTask OnSessionOpenedAsync() => throw new InvalidOperationException("load failed");
 
@@ -283,16 +396,21 @@ public class RpcServerTests
         var transport = new FakeTransport();
         var config = new RpcConfig<OpenThrowsSession>();
         config.OnRequest<GetServerTimeRequest, GetServerTimeResponse>(
-            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse()));
+            (s, req) => new ValueTask<Reply<GetServerTimeResponse>>(new GetServerTimeResponse())
+        );
         config.OnRequest<BuyItemRequest, BuyItemResponse>(
-            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse()));
+            (s, req) => new ValueTask<Reply<BuyItemResponse>>(new BuyItemResponse())
+        );
         // Capture the session via the factory closure: OnSessionOpenedAsync throws synchronously,
         // so on FakeTransport's synchronous callback chain the kick/removal completes before
         // Connect() returns, and server.Sessions.Single() may see an empty collection
         // (same pattern as SessionActorTests.Kick_during_OnConnected_still_disconnects_cleanly).
         OpenThrowsSession? session = null;
         var server = new RpcServer<OpenThrowsSession, Request, Response, Update>(
-            transport, conn => session = new OpenThrowsSession(conn), config);
+            transport,
+            conn => session = new OpenThrowsSession(conn),
+            config
+        );
         await server.StartAsync();
 
         var conn = transport.Connect(1);

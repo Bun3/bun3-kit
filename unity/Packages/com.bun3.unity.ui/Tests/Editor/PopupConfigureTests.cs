@@ -62,15 +62,19 @@ namespace Bun3.Unity.UI.Editor.Tests
             foreach (var popup in _created)
             {
                 if (popup)
+                {
                     Object.DestroyImmediate(popup.gameObject);
+                }
             }
         }
 
         [Test]
         public void Configure_RunsAfterLoad_BeforeOpen()
         {
-            var popup = _stack.PushAsync<AlertPopup>(p => p.SetTitle("confirm").SetDesc("body"))
-                .GetAwaiter().GetResult();
+            var popup = _stack
+                .PushAsync<AlertPopup>(p => p.SetTitle("confirm").SetDesc("body"))
+                .GetAwaiter()
+                .GetResult();
 
             Assert.AreEqual("confirm", popup.Title);
             Assert.AreEqual("body", popup.Desc);
@@ -82,8 +86,9 @@ namespace Bun3.Unity.UI.Editor.Tests
         public void ConfigureWithResult_AlertFlow()
         {
             // Show().SetDesc(...).WaitResultAsync() style alert flow.
-            var task = _stack.PushForResultAsync<AlertPopup, bool>(
-                p => p.SetTitle("choose reward").SetDesc("are you sure?"));
+            var task = _stack.PushForResultAsync<AlertPopup, bool>(p =>
+                p.SetTitle("choose reward").SetDesc("are you sure?")
+            );
 
             _created[0].ClickOk();
 
@@ -105,12 +110,18 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             _stack.Push<AlertPopup>(p => p.SetTitle("first-config"));
 
-            var focused = _stack.PushAsync<AlertPopup>(p => p.SetTitle("re-config"),
-                duplicate: PopupDuplicatePolicy.Focus).GetAwaiter().GetResult();
+            var focused = _stack
+                .PushAsync<AlertPopup>(p => p.SetTitle("re-config"), duplicate: PopupDuplicatePolicy.Focus)
+                .GetAwaiter()
+                .GetResult();
 
             Assert.AreEqual(1, _created.Count, "Must reuse, not create anew.");
             Assert.AreSame(_created[0], focused);
-            Assert.AreEqual("re-config", focused.Title, "Focus must re-apply the configure chain to the existing instance.");
+            Assert.AreEqual(
+                "re-config",
+                focused.Title,
+                "Focus must re-apply the configure chain to the existing instance."
+            );
             Assert.AreEqual(2, focused.ConfigureCount);
         }
 
@@ -119,8 +130,7 @@ namespace Bun3.Unity.UI.Editor.Tests
         {
             _stack.Push<AlertPopup>(p => p.SetTitle("first"));
 
-            _stack.Push<AlertPopup>(p => p.SetTitle("queued"),
-                duplicate: PopupDuplicatePolicy.Queue);
+            _stack.Push<AlertPopup>(p => p.SetTitle("queued"), duplicate: PopupDuplicatePolicy.Queue);
 
             Assert.AreEqual(1, _stack.Count);
 

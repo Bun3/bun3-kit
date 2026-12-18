@@ -15,20 +15,29 @@ namespace Bun3.Chat
             public readonly long[] Times;
             public int Next;
             public int Count;
+
             public Ring(int size) => Times = new long[size];
         }
 
-        readonly int burst;
-        readonly long windowMs;
-        readonly Dictionary<ulong, Ring> rings = new Dictionary<ulong, Ring>();
+        readonly int _burst;
+        readonly long _windowMs;
+        readonly Dictionary<ulong, Ring> _rings = new Dictionary<ulong, Ring>();
 
         /// <summary>Creates a limiter. Both arguments must be positive.</summary>
         public ChatRateLimiter(int burst, long windowMs)
         {
-            if (burst < 1) throw new ArgumentOutOfRangeException(nameof(burst));
-            if (windowMs < 1) throw new ArgumentOutOfRangeException(nameof(windowMs));
-            this.burst = burst;
-            this.windowMs = windowMs;
+            if (burst < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(burst));
+            }
+
+            if (windowMs < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(windowMs));
+            }
+
+            _burst = burst;
+            _windowMs = windowMs;
         }
 
         /// <summary>
@@ -38,26 +47,35 @@ namespace Bun3.Chat
         /// </summary>
         public bool TryAcquire(ulong senderId, long nowMs)
         {
-            if (!rings.TryGetValue(senderId, out var ring))
+            if (!_rings.TryGetValue(senderId, out var ring))
             {
-                ring = new Ring(burst);
-                rings.Add(senderId, ring);
+                ring = new Ring(_burst);
+                _rings.Add(senderId, ring);
             }
-            if (ring.Count == burst)
+
+            if (ring.Count == _burst)
             {
                 long elapsed = nowMs - ring.Times[ring.Next];
-                if (elapsed >= 0 && elapsed < windowMs) return false;
+                if (elapsed >= 0 && elapsed < _windowMs)
+                {
+                    return false;
+                }
             }
+
             ring.Times[ring.Next] = nowMs;
-            ring.Next = (ring.Next + 1) % burst;
-            if (ring.Count < burst) ring.Count++;
+            ring.Next = (ring.Next + 1) % _burst;
+            if (ring.Count < _burst)
+            {
+                ring.Count++;
+            }
+
             return true;
         }
 
         /// <summary>Drops the sender's history, for example on disconnect.</summary>
-        public void Forget(ulong senderId) => rings.Remove(senderId);
+        public void Forget(ulong senderId) => _rings.Remove(senderId);
 
         /// <summary>Drops every sender's history.</summary>
-        public void Clear() => rings.Clear();
+        public void Clear() => _rings.Clear();
     }
 }

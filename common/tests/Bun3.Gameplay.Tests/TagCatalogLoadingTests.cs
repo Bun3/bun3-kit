@@ -86,7 +86,10 @@ public sealed class TagCatalogLoadingTests
     [Test]
     public void Load_rejects_invalid_utf8_as_a_located_catalog_error()
     {
-        using var stream = new MemoryStream(new byte[] { 0xFF });
+        using var stream = new MemoryStream(new byte[]
+        {
+            0xFF
+        });
 
         var error = Assert.Throws<TagCatalogException>(() => TagCatalogJson.Load(stream));
 
@@ -100,8 +103,9 @@ public sealed class TagCatalogLoadingTests
         var catalog = TagCatalogTestData.Load();
         Assert.That(catalog.TryGet("State.Missing", out var missing), Is.False);
         Assert.That(missing, Is.EqualTo(GameplayTag.None));
-        var required = Assert.Throws<System.Collections.Generic.KeyNotFoundException>(
-            () => catalog.GetRequired("State.Missing"));
+        var required = Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() =>
+            catalog.GetRequired("State.Missing")
+        );
         Assert.That(required!.Message, Does.Contain("State.Missing"));
         Assert.Throws<ArgumentException>(() => catalog.TryGet("State_Bad", out _));
         Assert.Throws<ArgumentException>(() => catalog.GetRequired("State_Bad"));
@@ -114,10 +118,14 @@ public sealed class TagCatalogLoadingTests
         var failures = 0;
         System.Threading.Tasks.Parallel.For(0, 10_000, i =>
         {
-            if (!catalog.TryGet((i & 1) == 0 ? "STATE.DEAD" : "ability.movement.jump", out var tag)
+            if (
+                !catalog.TryGet((i & 1) == 0 ? "STATE.DEAD" : "ability.movement.jump", out var tag)
                 || !tag.IsValid
-                || catalog.GetDisplayName(tag).Length == 0)
+                || catalog.GetDisplayName(tag).Length == 0
+            )
+            {
                 System.Threading.Interlocked.Increment(ref failures);
+            }
         });
         Assert.That(failures, Is.Zero);
     }
@@ -129,14 +137,29 @@ public sealed class TagCatalogLoadingTests
         internal NonSeekableReadStream(Stream inner) => _inner = inner;
 
         public override bool CanRead => _inner.CanRead;
+
         public override bool CanSeek => false;
+
         public override bool CanWrite => false;
+
         public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() { }
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
         public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
         public override void SetLength(long value) => throw new NotSupportedException();
+
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

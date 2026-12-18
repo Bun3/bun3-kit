@@ -16,7 +16,7 @@ namespace Bun3.Gameplay.Attributes
         {
             public BigNum Base;
             public BigNum Current;
-            public int Aggregate;   // index into _aggregates once a modifier has attached, -1 before
+            public int Aggregate; // index into _aggregates once a modifier has attached, -1 before
             public ushort AttributeId;
             public bool Dirty;
         }
@@ -45,7 +45,12 @@ namespace Bun3.Gameplay.Attributes
         internal readonly struct ModifierSnapshotRow
         {
             internal ModifierSnapshotRow(
-                ushort attributeId, int rowIndex, AttributeModifierOp op, BigNum magnitude, bool scaleWithStack)
+                ushort attributeId,
+                int rowIndex,
+                AttributeModifierOp op,
+                BigNum magnitude,
+                bool scaleWithStack
+            )
             {
                 AttributeId = attributeId;
                 RowIndex = rowIndex;
@@ -54,18 +59,37 @@ namespace Bun3.Gameplay.Attributes
                 ScaleWithStack = scaleWithStack;
             }
 
-            internal ushort AttributeId { get; }
-            internal int RowIndex { get; }
-            internal AttributeModifierOp Op { get; }
-            internal BigNum Magnitude { get; }
-            internal bool ScaleWithStack { get; }
+            internal ushort AttributeId
+            {
+                get;
+            }
+
+            internal int RowIndex
+            {
+                get;
+            }
+
+            internal AttributeModifierOp Op
+            {
+                get;
+            }
+
+            internal BigNum Magnitude
+            {
+                get;
+            }
+
+            internal bool ScaleWithStack
+            {
+                get;
+            }
         }
 
         private readonly AttributeLayout _layout;
-        private readonly Slot[] _slots;                    // canonical: ascending AttributeId
+        private readonly Slot[] _slots; // canonical: ascending AttributeId
         private Aggregate[] _aggregates = Array.Empty<Aggregate>();
         private int _aggregateCount;
-        private ModifierEntry[] _modifiers = Array.Empty<ModifierEntry>();   // sorted by (Slot, Source.Id, RowIndex)
+        private ModifierEntry[] _modifiers = Array.Empty<ModifierEntry>(); // sorted by (Slot, Source.Id, RowIndex)
         private int _modifierCount;
         private AttributeChangeLog? _changeLog;
         private TargetId _targetId;
@@ -97,7 +121,10 @@ namespace Bun3.Gameplay.Attributes
         private int SlotIndex(ushort attributeId)
         {
             if (!Has(attributeId))
+            {
                 throw new ArgumentOutOfRangeException(nameof(attributeId), attributeId, "Attribute is not declared.");
+            }
+
             return _layout.SlotByAttributeId[attributeId];
         }
 
@@ -127,14 +154,28 @@ namespace Bun3.Gameplay.Attributes
         }
 
         /// <summary>Snapshot save only — collects the modifier rows attached by this source, in canonical order.</summary>
-        internal void CollectModifiers(IAttributeModifierSource source, System.Collections.Generic.List<ModifierSnapshotRow> output)
+        internal void CollectModifiers(
+            IAttributeModifierSource source,
+            System.Collections.Generic.List<ModifierSnapshotRow> output
+        )
         {
             for (var i = 0; i < _modifierCount; i++)
             {
                 var entry = _modifiers[i];
-                if (!ReferenceEquals(entry.Source, source)) continue;
-                output.Add(new ModifierSnapshotRow(
-                    _slots[entry.Slot].AttributeId, entry.RowIndex, entry.Op, entry.Magnitude, entry.ScaleWithStack));
+                if (!ReferenceEquals(entry.Source, source))
+                {
+                    continue;
+                }
+
+                output.Add(
+                    new ModifierSnapshotRow(
+                        _slots[entry.Slot].AttributeId,
+                        entry.RowIndex,
+                        entry.Op,
+                        entry.Magnitude,
+                        entry.ScaleWithStack
+                    )
+                );
             }
         }
 
@@ -158,7 +199,11 @@ namespace Bun3.Gameplay.Attributes
 
         private BigNum ResolveBound(Operand bound)
         {
-            if (bound.Kind == OperandKind.Constant) return bound.Value;
+            if (bound.Kind == OperandKind.Constant)
+            {
+                return bound.Value;
+            }
+
             // attribute-referencing bounds are validated by the layout — the slot exists
             return _slots[_layout.SlotByAttributeId[bound.AttributeId]].Current * bound.Value;
         }
@@ -169,13 +214,19 @@ namespace Bun3.Gameplay.Attributes
             if (attribute.Min.HasValue)
             {
                 var min = ResolveBound(attribute.Min.Value);
-                if (value < min) value = min;
+                if (value < min)
+                {
+                    value = min;
+                }
             }
 
             if (attribute.Max.HasValue)
             {
                 var max = ResolveBound(attribute.Max.Value);
-                if (value > max) value = max;
+                if (value > max)
+                {
+                    value = max;
+                }
             }
 
             return value;
@@ -201,7 +252,11 @@ namespace Bun3.Gameplay.Attributes
 
             var clamped = ClampToBounds(slotIndex, value);
             var old = slot.Current;
-            if (clamped.Equals(old)) return;
+            if (clamped.Equals(old))
+            {
+                return;
+            }
+
             var attributeId = slot.AttributeId;
             slot.Current = clamped;
             EmitChange(attributeId, old, clamped);
@@ -216,41 +271,53 @@ namespace Bun3.Gameplay.Attributes
             var dependents = _layout.Registry.GetClampDependents(changedAttributeId);
             for (var i = 0; i < dependents.Length; i++)
             {
-                if (!Has(dependents[i])) continue;
+                if (!Has(dependents[i]))
+                {
+                    continue;
+                }
+
                 var index = _layout.SlotByAttributeId[dependents[i]];
                 var attribute = _layout.Registry.GetCompiledAttribute(dependents[i]);
                 var maxOperand = attribute.Max.GetValueOrDefault();
-                var referencesAsMax = attribute.Max.HasValue
+                var referencesAsMax =
+                    attribute.Max.HasValue
                     && maxOperand.Kind == OperandKind.Attribute
                     && maxOperand.AttributeId == changedAttributeId;
 
-                if (referencesAsMax && newValue > oldValue
-                    && attribute.OnMaxIncrease == MaxIncreasePolicy.Follow)
+                if (referencesAsMax && newValue > oldValue && attribute.OnMaxIncrease == MaxIncreasePolicy.Follow)
                 {
-                    var delta = (newValue - oldValue) * maxOperand.Value;   // coefficient applied
+                    var delta = (newValue - oldValue) * maxOperand.Value; // coefficient applied
                     _slots[index].Base = ClampToBounds(index, _slots[index].Base + delta);
                 }
 
-                if (referencesAsMax && newValue < oldValue
-                    && attribute.OnMaxDecrease == MaxDecreasePolicy.Follow)
+                if (referencesAsMax && newValue < oldValue && attribute.OnMaxDecrease == MaxDecreasePolicy.Follow)
                 {
-                    _slots[index].Base = ClampToBounds(index, _slots[index].Base);    // truncate Base to the lowered bound
+                    _slots[index].Base = ClampToBounds(index, _slots[index].Base); // truncate Base to the lowered bound
                 }
 
-                ReapplyFormula(index);   // the Stay policies keep Base and only re-clamp Current
+                ReapplyFormula(index); // the Stay policies keep Base and only re-clamp Current
             }
         }
 
         /// <summary>Attaches a modifier. Insertion-sorted ascending by (slot, source.Id, rowIndex) to keep canonical order.</summary>
         internal void AttachModifier(
-            IAttributeModifierSource source, int rowIndex, ushort attributeId,
-            AttributeModifierOp op, BigNum magnitude, bool scaleWithStack)
+            IAttributeModifierSource source,
+            int rowIndex,
+            ushort attributeId,
+            AttributeModifierOp op,
+            BigNum magnitude,
+            bool scaleWithStack
+        )
         {
             var index = SlotIndex(attributeId);
             ref var slot = ref _slots[index];
             if (slot.Aggregate < 0)
             {
-                if (_aggregateCount == _aggregates.Length) Array.Resize(ref _aggregates, Math.Max(4, _aggregates.Length * 2));
+                if (_aggregateCount == _aggregates.Length)
+                {
+                    Array.Resize(ref _aggregates, Math.Max(4, _aggregates.Length * 2));
+                }
+
                 slot.Aggregate = _aggregateCount++;
             }
 
@@ -258,19 +325,39 @@ namespace Bun3.Gameplay.Attributes
             while (position > 0)
             {
                 var previous = _modifiers[position - 1];
-                if (previous.Slot < index) break;
-                if (previous.Slot == index
-                    && (previous.Source.Id < source.Id
-                        || (previous.Source.Id == source.Id && previous.RowIndex <= rowIndex))) break;
+                if (previous.Slot < index)
+                {
+                    break;
+                }
+
+                if (
+                    previous.Slot == index
+                    && (
+                        previous.Source.Id < source.Id
+                        || (previous.Source.Id == source.Id && previous.RowIndex <= rowIndex)
+                    )
+                )
+                {
+                    break;
+                }
+
                 position--;
             }
 
-            if (_modifierCount == _modifiers.Length) Array.Resize(ref _modifiers, Math.Max(4, _modifiers.Length * 2));
+            if (_modifierCount == _modifiers.Length)
+            {
+                Array.Resize(ref _modifiers, Math.Max(4, _modifiers.Length * 2));
+            }
+
             Array.Copy(_modifiers, position, _modifiers, position + 1, _modifierCount - position);
             _modifiers[position] = new ModifierEntry
             {
-                Source = source, RowIndex = rowIndex, Slot = (ushort)index, Op = op,
-                Magnitude = magnitude, ScaleWithStack = scaleWithStack,
+                Source = source,
+                RowIndex = rowIndex,
+                Slot = (ushort)index,
+                Op = op,
+                Magnitude = magnitude,
+                ScaleWithStack = scaleWithStack,
             };
             _modifierCount++;
             slot.Dirty = true;
@@ -308,13 +395,20 @@ namespace Bun3.Gameplay.Attributes
         /// <summary>Rebuilds all dirty slots in canonical order, following the clamp topology (registry EvaluationOrder).</summary>
         internal void RebuildDirty()
         {
-            if (!_anyDirty) return;
+            if (!_anyDirty)
+            {
+                return;
+            }
+
             _anyDirty = false;
 
             var order = _layout.EvaluationSlots;
             for (var i = 0; i < order.Length; i++)
             {
-                if (_slots[order[i]].Dirty) RebuildSlot(order[i]);
+                if (_slots[order[i]].Dirty)
+                {
+                    RebuildSlot(order[i]);
+                }
             }
         }
 
@@ -331,7 +425,11 @@ namespace Bun3.Gameplay.Attributes
                 for (var i = FirstModifierOf(index); i < _modifierCount && _modifiers[i].Slot == index; i++)
                 {
                     var entry = _modifiers[i];
-                    if (!entry.Source.Enabled) continue;
+                    if (!entry.Source.Enabled)
+                    {
+                        continue;
+                    }
+
                     var magnitude = entry.ScaleWithStack ? entry.Magnitude * entry.Source.Stack : entry.Magnitude;
                     switch (entry.Op)
                     {
@@ -341,7 +439,7 @@ namespace Bun3.Gameplay.Attributes
                         case AttributeModifierOp.Multiply:
                             aggregate.SumMulPct += magnitude;
                             break;
-                        default:   // Override — entries are Id-ordered, so the last enabled entry wins
+                        default: // Override — entries are Id-ordered, so the last enabled entry wins
                             aggregate.HasOverride = true;
                             aggregate.OverrideValue = magnitude;
                             break;
@@ -359,8 +457,14 @@ namespace Bun3.Gameplay.Attributes
             while (low < high)
             {
                 var mid = low + ((high - low) >> 1);
-                if (_modifiers[mid].Slot < slotIndex) low = mid + 1;
-                else high = mid;
+                if (_modifiers[mid].Slot < slotIndex)
+                {
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid;
+                }
             }
 
             return low;

@@ -42,7 +42,9 @@ namespace Bun3.Unity.Agents
                 {
                     using var parent = Process.GetProcessById(pp);
                     if (parent.ProcessName != name)
+                    {
                         break;
+                    }
                 }
                 catch (Exception)
                 {
@@ -56,7 +58,10 @@ namespace Bun3.Unity.Agents
             foreach (var kv in parents)
             {
                 if (!children.TryGetValue(kv.Value, out var list))
+                {
                     children[kv.Value] = list = new List<int>();
+                }
+
                 list.Add(kv.Key);
             }
 
@@ -67,11 +72,16 @@ namespace Bun3.Unity.Agents
             {
                 var cur = stack.Pop();
                 if (!seen.Add(cur))
+                {
                     continue;
+                }
+
                 if (children.TryGetValue(cur, out var kids))
                 {
                     foreach (var kid in kids)
+                    {
                         stack.Push(kid);
+                    }
                 }
 
                 try
@@ -100,6 +110,7 @@ namespace Bun3.Unity.Agents
             public uint th32ParentProcessID;
             public int pcPriClassBase;
             public uint dwFlags;
+
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
             public string szExeFile;
         }
@@ -122,21 +133,32 @@ namespace Bun3.Unity.Agents
         {
             var map = new Dictionary<int, int>();
             if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+            {
                 return map;
+            }
+
             var snapshot = IntPtr.Zero;
             try
             {
                 snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
                 if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1))
+                {
                     return map;
-                var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32>() };
+                }
+
+                var entry = new PROCESSENTRY32
+                {
+                    dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32>()
+                };
                 if (!Process32First(snapshot, ref entry))
+                {
                     return map;
+                }
+
                 do
                 {
                     map[(int)entry.th32ProcessID] = (int)entry.th32ParentProcessID;
-                }
-                while (Process32Next(snapshot, ref entry));
+                } while (Process32Next(snapshot, ref entry));
             }
             catch (Exception)
             {
@@ -145,7 +167,9 @@ namespace Bun3.Unity.Agents
             finally
             {
                 if (snapshot != IntPtr.Zero && snapshot != new IntPtr(-1))
+                {
                     CloseHandle(snapshot);
+                }
             }
 
             return map;

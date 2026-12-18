@@ -35,7 +35,10 @@ namespace Bun3.Server.Items
                 if (required <= 0)
                 {
                     throw new ArgumentOutOfRangeException(
-                        nameof(requiredExpForNext), required, $"Required exp for level {level} must be positive.");
+                        nameof(requiredExpForNext),
+                        required,
+                        $"Required exp for level {level} must be positive."
+                    );
                 }
 
                 if (exp < required)

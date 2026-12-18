@@ -55,9 +55,13 @@ namespace Bun3.Server.Transport.Tcp
             var connection = new TcpConnection(
                 Interlocked.Increment(ref _nextConnectionId),
                 client,
-                new TcpTransportOptions { MaxPacketSize = _options.MaxPacketSize },
+                new TcpTransportOptions
+                {
+                    MaxPacketSize = _options.MaxPacketSize
+                },
                 handler,
-                _logger);
+                _logger
+            );
 
             try
             {

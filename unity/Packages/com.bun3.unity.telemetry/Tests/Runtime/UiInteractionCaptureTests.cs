@@ -17,19 +17,30 @@ namespace Bun3.Unity.Telemetry.Tests
         sealed class CaptureSink : ITelemetrySink
         {
             public readonly List<TelemetryRecord> Written = new();
+
             public bool Remote => false;
+
             // Engine log records from earlier tests may arrive mid-run; only UI records are counted.
             public void Write(TelemetryRecord record)
             {
-                if (record.Category == TelemetryCategory.Ui) Written.Add(record);
+                if (record.Category == TelemetryCategory.Ui)
+                {
+                    Written.Add(record);
+                }
             }
-            public void Tick(double now) { }
+
+            public void Tick(double now)
+            {
+            }
+
             public UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;
         }
 
         TelemetryHub previousHub;
         CaptureSink sink;
-        GameObject eventSystem, canvas, capture;
+        GameObject eventSystem,
+            canvas,
+            capture;
         Transform panel;
 
         [SetUp]
@@ -92,7 +103,11 @@ namespace Bun3.Unity.Telemetry.Tests
             var go = Make("MuteToggle", typeof(Image), typeof(Toggle));
             yield return null;
             Scan();
-            Assert.That(go.GetComponents<Component>().Last(), Is.TypeOf<UiControlTracker>(), "the tracker is attached after the control");
+            Assert.That(
+                go.GetComponents<Component>().Last(),
+                Is.TypeOf<UiControlTracker>(),
+                "the tracker is attached after the control"
+            );
             Click(go);
             Assert.That(sink.Written, Has.Count.EqualTo(1));
             Assert.That(Prop(sink.Written[0], "kind"), Is.EqualTo("toggle"));
@@ -141,7 +156,10 @@ namespace Bun3.Unity.Telemetry.Tests
             Click(go);
             var submit = sink.Written.Single(r => r.Name == "ui_input_submit");
             Assert.That(Prop(submit, "length"), Is.EqualTo(11));
-            Assert.That(sink.Written.Any(r => r.Props.Any(p => p.Value is string s && s.Contains("secret-text"))), Is.False);
+            Assert.That(
+                sink.Written.Any(r => r.Props.Any(p => p.Value is string s && s.Contains("secret-text"))),
+                Is.False
+            );
             Assert.That(sink.Written.Any(r => TelemetryJson.RecordLine(r).Contains("secret-text")), Is.False);
         }
 
@@ -175,17 +193,21 @@ namespace Bun3.Unity.Telemetry.Tests
             var dropdown = go.GetComponent<TMP_Dropdown>();
             dropdown.options = new List<TMP_Dropdown.OptionData>
             {
-                new("first"), new("secret-option"), new("third"),
+                new("first"),
+                new("secret-option"),
+                new("third")
             };
             yield return null;
             Scan();
             dropdown.Show();
             yield return null;
             Scan();
-            var item = dropdown.GetComponentsInChildren<Toggle>(true)
-                .First(t => t.name.StartsWith("Item 1"));
+            var item = dropdown.GetComponentsInChildren<Toggle>(true).First(t => t.name.StartsWith("Item 1"));
             Click(item.gameObject);
-            Assert.That(sink.Written.Any(r => r.Props.Any(p => p.Value is string s && s.Contains("secret-option"))), Is.False);
+            Assert.That(
+                sink.Written.Any(r => r.Props.Any(p => p.Value is string s && s.Contains("secret-option"))),
+                Is.False
+            );
             var click = sink.Written.First(r => r.Name == "ui_click" && ((string)Prop(r, "path")).Contains("/Item "));
             Assert.That((string)Prop(click, "path"), Does.EndWith("Item 1"));
             var picked = sink.Written.Where(r => r.Name == "ui_dropdown").ToList();

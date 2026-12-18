@@ -7,9 +7,16 @@ namespace Bun3.Unity.Acoustics
     public readonly struct AcousticProbe
     {
         /// <summary>World-space probe center.</summary>
-        public Vector3 Center { get; }
+        public Vector3 Center
+        {
+            get;
+        }
+
         /// <summary>Positive world-space influence radius.</summary>
-        public float Radius { get; }
+        public float Radius
+        {
+            get;
+        }
 
         /// <summary>Creates a finite probe sphere.</summary>
         public AcousticProbe(Vector3 center, float radius)
@@ -22,7 +29,9 @@ namespace Bun3.Unity.Acoustics
         internal void Validate()
         {
             if (!AcousticGridFrame.Finite(Center) || !AcousticGridFrame.Finite(Radius) || Radius <= 0)
+            {
                 throw new ArgumentException("Probe center must be finite and radius must be positive and finite.");
+            }
         }
     }
 }

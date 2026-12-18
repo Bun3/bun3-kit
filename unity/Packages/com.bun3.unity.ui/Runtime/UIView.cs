@@ -38,21 +38,23 @@ namespace Bun3.Unity.UI
         /// task completes. Default implementation runs the built-in animation flags,
         /// completing immediately when they are off.
         /// </summary>
-        protected internal virtual UniTask PlayShowAsync(CancellationToken cancellationToken)
-            => PlayBuiltInAnimationAsync(showing: true, cancellationToken);
+        protected internal virtual UniTask PlayShowAsync(CancellationToken cancellationToken) =>
+            PlayBuiltInAnimationAsync(showing: true, cancellationToken);
 
         /// <summary>
         /// Hide-transition await point. The owner releases/reuses the instance only after this
         /// task completes. Default implementation runs the built-in animation flags in reverse,
         /// completing immediately when they are off.
         /// </summary>
-        protected internal virtual UniTask PlayHideAsync(CancellationToken cancellationToken)
-            => PlayBuiltInAnimationAsync(showing: false, cancellationToken);
+        protected internal virtual UniTask PlayHideAsync(CancellationToken cancellationToken) =>
+            PlayBuiltInAnimationAsync(showing: false, cancellationToken);
 
         private async UniTask PlayBuiltInAnimationAsync(bool showing, CancellationToken cancellationToken)
         {
             if ((!_scaleAnimation && !_fadeAnimation) || _animationDuration <= 0f)
+            {
                 return; // No animation — complete immediately (default behavior).
+            }
 
             var fadeGroup = _fadeAnimation ? gameObject.GetOrAdd<CanvasGroup>() : null;
 
@@ -74,10 +76,14 @@ namespace Bun3.Unity.UI
             float eased = _animationEase.Evaluate(progress);
 
             if (_scaleAnimation)
+            {
                 transform.localScale = Vector3.one * (ScaleFrom + (1f - ScaleFrom) * eased);
+            }
 
             if (fadeGroup)
+            {
                 fadeGroup.alpha = eased;
+            }
         }
     }
 }

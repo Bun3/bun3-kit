@@ -16,9 +16,20 @@ namespace Bun3.Server.Items
                 Dirty = dirty;
             }
 
-            internal InventoryChange[]? Changes { get; }
-            internal int Count { get; }
-            internal bool Dirty { get; }
+            internal InventoryChange[]? Changes
+            {
+                get;
+            }
+
+            internal int Count
+            {
+                get;
+            }
+
+            internal bool Dirty
+            {
+                get;
+            }
         }
 
         private readonly List<InventoryChange[]> _notificationBuffers = new List<InventoryChange[]>();
@@ -31,7 +42,10 @@ namespace Bun3.Server.Items
             if (_applied.Length != 0)
             {
                 var last = _notificationBuffers.Count - 1;
-                if (last < 0) _applied = Array.Empty<InventoryChange>();
+                if (last < 0)
+                {
+                    _applied = Array.Empty<InventoryChange>();
+                }
                 else
                 {
                     _applied = _notificationBuffers[last];
@@ -57,21 +71,41 @@ namespace Bun3.Server.Items
                 {
                     for (var i = 0; i < notification.Count; i++)
                     {
-                        try { _log.Append(notification.Changes![i], _logLabel); }
-                        catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                        try
+                        {
+                            _log.Append(notification.Changes![i], _logLabel);
+                        }
+                        catch (Exception error)
+                        {
+                            (errors ??= new List<Exception>()).Add(error);
+                        }
                     }
                 }
 
                 if (notification.Dirty)
                 {
-                    try { _onDirty?.Invoke(); }
-                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                    try
+                    {
+                        _onDirty?.Invoke();
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
                 }
 
                 if (notification.Count > 0)
                 {
-                    try { _onApplied?.Invoke(new ReadOnlySpan<InventoryChange>(notification.Changes, 0, notification.Count)); }
-                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                    try
+                    {
+                        _onApplied?.Invoke(
+                            new ReadOnlySpan<InventoryChange>(notification.Changes, 0, notification.Count)
+                        );
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
                 }
             }
             finally
@@ -86,14 +120,28 @@ namespace Bun3.Server.Items
 
         private void FinishOperationNotifications()
         {
-            if (_txEnlisted) _txDirtyPending = true;
-            else DeliverNotification(FreezeNotification(true));
+            if (_txEnlisted)
+            {
+                _txDirtyPending = true;
+            }
+            else
+            {
+                DeliverNotification(FreezeNotification(true));
+            }
         }
 
         private static void ThrowNotificationErrors(List<Exception>? errors)
         {
-            if (errors == null) return;
-            if (errors.Count == 1) ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            if (errors == null)
+            {
+                return;
+            }
+
+            if (errors.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            }
+
             throw new AggregateException(errors);
         }
     }

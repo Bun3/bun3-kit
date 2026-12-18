@@ -34,17 +34,26 @@ namespace Bun3.Server.Transport.InProcess
             var listener = new InProcessListener();
             Listener = listener;
             Connector = new InProcessConnector(
-                listener, maxQueuedPacketsPerConnection, new SafeLogger(logger ?? NullLogger.Instance));
+                listener,
+                maxQueuedPacketsPerConnection,
+                new SafeLogger(logger ?? NullLogger.Instance)
+            );
         }
 
         /// <summary>Accepting side. StartAsync(serverHandler) opens acceptance; Connect fails after StopAsync.</summary>
-        public ITransportListener Listener { get; }
+        public ITransportListener Listener
+        {
+            get;
+        }
 
         /// <summary>Connecting side. Each ConnectAsync(clientHandler) call creates a new connection pair.</summary>
         /// <remarks>ConnectAsync runs the server handler's OnConnected synchronously on the
         /// calling thread (deterministic ordering). If the server OnConnected blocks, ConnectAsync
         /// blocks too, so OnConnected must return quickly as the contract requires.</remarks>
-        public IConnector Connector { get; }
+        public IConnector Connector
+        {
+            get;
+        }
 
         internal static long NextConnectionId() => Interlocked.Increment(ref s_nextConnectionId);
     }

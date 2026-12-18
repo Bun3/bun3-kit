@@ -52,7 +52,9 @@ namespace Bun3.Unity.UI.Popups
             {
                 var parent = popups[i].transform.parent;
                 if (parent == null)
+                {
                     continue;
+                }
 
                 _siblingCounters.TryGetValue(parent, out var siblingIndex);
                 popups[i].transform.SetSiblingIndex(siblingIndex);

@@ -65,7 +65,9 @@ namespace Bun3.Chat.Tests
                 string.Concat(System.Linq.Enumerable.Repeat("\U000E0100", 50)),
             };
             foreach (var input in inputs)
+            {
                 Assert.That(ChatText.TryNormalize(input, 100, out _), Is.False);
+            }
         }
 
         [Test]
@@ -81,9 +83,16 @@ namespace Bun3.Chat.Tests
         public void LoneSurrogatesAreRejected()
         {
             // Attribute arguments are stored as UTF-8 metadata, which replaces lone surrogates, so the inputs live here.
-            var inputs = new[] { "a\uD800b", "\uDC00", "a\uD800" };
+            var inputs = new[]
+            {
+                "a\uD800b",
+                "\uDC00",
+                "a\uD800"
+            };
             foreach (var input in inputs)
+            {
                 Assert.That(ChatText.TryNormalize(input, 100, out _), Is.False);
+            }
         }
 
         [Test]

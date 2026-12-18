@@ -8,17 +8,34 @@ using Microsoft.Extensions.Logging;
 
 namespace Bun3.Server.Players
 {
-    public sealed partial class PlayerRegistry<TPlayer> where TPlayer : Player
+    public sealed partial class PlayerRegistry<TPlayer>
+        where TPlayer : Player
     {
         internal async ValueTask<SignInResult<TPlayer>> SignInAsync(PlayerSession<TPlayer> session, string accountKey)
         {
             RequireSessionSupport();
             using var admission = EnterWork();
-            if (!admission.Entered) throw new InvalidOperationException("Registry admission is closed.");
+            if (!admission.Entered)
+            {
+                throw new InvalidOperationException("Registry admission is closed.");
+            }
+
             PlayerExecutionLane.ThrowIfOwned();
-            if (string.IsNullOrEmpty(accountKey)) throw new ArgumentException("Player key is empty.", nameof(accountKey));
-            if (session.Player != null) throw new InvalidOperationException("Session is already authenticated.");
-            if (!AdmissionOpen) throw new InvalidOperationException("Registry admission is closed.");
+            if (string.IsNullOrEmpty(accountKey))
+            {
+                throw new ArgumentException("Player key is empty.", nameof(accountKey));
+            }
+
+            if (session.Player != null)
+            {
+                throw new InvalidOperationException("Session is already authenticated.");
+            }
+
+            if (!AdmissionOpen)
+            {
+                throw new InvalidOperationException("Registry admission is closed.");
+            }
+
             using var installed = PlayerExecutionLane.Current == null ? PlayerExecutionLane.Install() : null;
             var lane = PlayerExecutionLane.Current!;
             var scope = await _execution.AcquireAsync(accountKey, default).ConfigureAwait(false);
@@ -27,18 +44,28 @@ namespace Bun3.Server.Players
             PlayerSession<TPlayer>? oldSession = null;
             try
             {
-                if (!AdmissionOpen) throw new InvalidOperationException("Registry admission is closed.");
+                if (!AdmissionOpen)
+                {
+                    throw new InvalidOperationException("Registry admission is closed.");
+                }
+
                 var reconnect = _entries.TryGetValue(accountKey, out var entry);
                 if (reconnect)
                 {
                     if (entry!.Session != null && _duplicatePolicy == DuplicateLoginPolicy.RejectNew)
+                    {
                         throw new DuplicateLoginException(accountKey);
+                    }
                 }
                 else
                 {
                     var loaded = await LoadPlayerAsync(accountKey).ConfigureAwait(false);
                     var player = loaded.Player;
-                    if (player == null || !player.IsValid) throw new InvalidOperationException("Loader must return fresh valid player state.");
+                    if (player == null || !player.IsValid)
+                    {
+                        throw new InvalidOperationException("Loader must return fresh valid player state.");
+                    }
+
                     player.AccountKey = accountKey;
                     if (!AdmissionOpen)
                     {
@@ -46,7 +73,11 @@ namespace Bun3.Server.Players
                         await ReleaseAsync(player, PlayerReleaseReason.TemporaryAborted).ConfigureAwait(false);
                         throw new InvalidOperationException("Registry admission is closed.");
                     }
-                    entry = new Entry(player, Interlocked.Increment(ref _generation)) { PersistentVersion = loaded.Version };
+
+                    entry = new Entry(player, Interlocked.Increment(ref _generation))
+                    {
+                        PersistentVersion = loaded.Version,
+                    };
                     _execution.RetainKey(accountKey);
                     _entries[accountKey] = entry;
                     if (!AdmissionOpen)
@@ -59,6 +90,7 @@ namespace Bun3.Server.Players
                         throw new InvalidOperationException("Registry admission is closed.");
                     }
                 }
+
                 var previousSession = entry!.Session;
                 if (!TryAttach(entry, session))
                 {
@@ -70,24 +102,40 @@ namespace Bun3.Server.Players
                         _execution.ReleaseKey(accountKey);
                         await ReleaseAsync(entry.Player, PlayerReleaseReason.TemporaryAborted).ConfigureAwait(false);
                     }
-                    throw new InvalidOperationException("Cannot bind a closed session or a registry with closed admission.");
+
+                    throw new InvalidOperationException(
+                        "Cannot bind a closed session or a registry with closed admission."
+                    );
                 }
+
                 oldSession = previousSession;
                 oldSession?.SetPlayer(null);
-                if (_recovery.TryRemove(accountKey, out _)) _execution.ReleaseKey(accountKey);
+                if (_recovery.TryRemove(accountKey, out _))
+                {
+                    _execution.ReleaseKey(accountKey);
+                }
+
                 lane.SetMutation(entry!.Player, SupportsAudit);
-                try { await entry!.Player.OnAttachedAsync(reconnect).ConfigureAwait(false); }
+                try
+                {
+                    await entry!.Player.OnAttachedAsync(reconnect).ConfigureAwait(false);
+                }
                 catch (Exception ex)
                 {
                     await InvalidateKeyAsync(accountKey, true, ex).ConfigureAwait(false);
                     throw;
                 }
+
                 transferred = lane.InRequest && ReferenceEquals(lane.Session, session);
                 return new SignInResult<TPlayer>(entry!.Player, reconnect);
             }
             finally
             {
-                if (!transferred) lane.ReleaseOwnership();
+                if (!transferred)
+                {
+                    lane.ReleaseOwnership();
+                }
+
                 Disconnect(oldSession, DisconnectCode.DuplicateLogin, accountKey);
             }
         }
@@ -95,35 +143,72 @@ namespace Bun3.Server.Players
         internal async ValueTask HandleSessionClosedAsync(PlayerSession<TPlayer> session)
         {
             using var admission = EnterWork();
-            if (!admission.Entered) return;
+            if (!admission.Entered)
+            {
+                return;
+            }
+
             PlayerExecutionLane.ThrowIfOwned();
             var player = session.Player;
-            if (player == null) return;
+            if (player == null)
+            {
+                return;
+            }
+
             var generation = session.BindingGeneration;
             using var installed = PlayerExecutionLane.Current == null ? PlayerExecutionLane.Install() : null;
             var lane = PlayerExecutionLane.Current!;
             lane.TakeOwnership(await _execution.AcquireAsync(player.AccountKey, default).ConfigureAwait(false));
             try
             {
-                if (!_entries.TryGetValue(player.AccountKey, out var entry) || !entry.Valid
-                    || !ReferenceEquals(entry.Player, player) || !ReferenceEquals(entry.Session, session)
-                    || session.BindingGeneration != generation) return;
+                if (
+                    !_entries.TryGetValue(player.AccountKey, out var entry)
+                    || !entry.Valid
+                    || !ReferenceEquals(entry.Player, player)
+                    || !ReferenceEquals(entry.Session, session)
+                    || session.BindingGeneration != generation
+                )
+                {
+                    return;
+                }
+
                 entry.Session = null;
                 player.CurrentSession = null;
                 session.SetPlayer(null);
                 lane.SetMutation(player, SupportsAudit);
-                try { await player.OnDetachedAsync().ConfigureAwait(false); }
+                try
+                {
+                    await player.OnDetachedAsync().ConfigureAwait(false);
+                }
                 catch (Exception ex)
                 {
                     await InvalidateKeyAsync(player.AccountKey, true, ex).ConfigureAwait(false);
                     return;
                 }
-                if (player.IsDirty) await SaveAsync(player).ConfigureAwait(false);
-                if (!entry.Valid) return;
-                if (_gracePeriod <= TimeSpan.Zero) await RetireEntryAsync(player.AccountKey, entry).ConfigureAwait(false);
-                else entry.DetachedAtTicksUtc = DateTime.UtcNow.Ticks;
+
+                if (player.IsDirty)
+                {
+                    await SaveAsync(player).ConfigureAwait(false);
+                }
+
+                if (!entry.Valid)
+                {
+                    return;
+                }
+
+                if (_gracePeriod <= TimeSpan.Zero)
+                {
+                    await RetireEntryAsync(player.AccountKey, entry).ConfigureAwait(false);
+                }
+                else
+                {
+                    entry.DetachedAtTicksUtc = DateTime.UtcNow.Ticks;
+                }
             }
-            finally { lane.ReleaseOwnership(); }
+            finally
+            {
+                lane.ReleaseOwnership();
+            }
         }
 
         /// <summary>Stops login admission and retires cached players under their execution ownership.</summary>
@@ -131,8 +216,13 @@ namespace Bun3.Server.Players
         public async ValueTask RetireAllAsync(CancellationToken ct = default)
         {
             var result = await DrainAsync(ct).ConfigureAwait(false);
-            _logger.LogInformation("Player drain quiescent {IsQuiescent} unresolved {UnresolvedCount} discarded {DiscardedCount} errors {ErrorCount}",
-                result.IsQuiescent, result.UnresolvedKeys.Count, result.DiscardedKeys.Count, result.Errors.Count);
+            _logger.LogInformation(
+                "Player drain quiescent {IsQuiescent} unresolved {UnresolvedCount} discarded {DiscardedCount} errors {ErrorCount}",
+                result.IsQuiescent,
+                result.UnresolvedKeys.Count,
+                result.DiscardedKeys.Count,
+                result.Errors.Count
+            );
             ct.ThrowIfCancellationRequested();
         }
 
@@ -142,33 +232,72 @@ namespace Bun3.Server.Players
             lane.TakeOwnership(await _execution.AcquireAsync(key, ct).ConfigureAwait(false));
             try
             {
-                if (!_entries.TryGetValue(key, out var entry)) return;
-                if (cutoff.HasValue && (entry.Session != null || entry.DetachedAtTicksUtc == 0 || entry.DetachedAtTicksUtc > cutoff.Value)) return;
+                if (!_entries.TryGetValue(key, out var entry))
+                {
+                    return;
+                }
+
+                if (
+                    cutoff.HasValue
+                    && (
+                        entry.Session != null
+                        || entry.DetachedAtTicksUtc == 0
+                        || entry.DetachedAtTicksUtc > cutoff.Value
+                    )
+                )
+                {
+                    return;
+                }
+
                 await RetireEntryAsync(key, entry).ConfigureAwait(false);
             }
-            finally { lane.ReleaseOwnership(); }
+            finally
+            {
+                lane.ReleaseOwnership();
+            }
         }
 
         private async ValueTask RetireEntryAsync(string key, Entry entry)
         {
-            if (!entry.Valid) return;
-            if (Volatile.Read(ref _authorityLost) != 0)
+            if (!entry.Valid)
             {
-                await InvalidateKeyAsync(key, false, new InvalidOperationException("Registry write authority was lost.")).ConfigureAwait(false);
                 return;
             }
+
+            if (Volatile.Read(ref _authorityLost) != 0)
+            {
+                await InvalidateKeyAsync(
+                        key,
+                        false,
+                        new InvalidOperationException("Registry write authority was lost.")
+                    )
+                    .ConfigureAwait(false);
+                return;
+            }
+
             PlayerExecutionLane.Current!.SetMutation(entry.Player, SupportsAudit);
             try
             {
-                if (_store == null) await entry.Player.OnRetiredAsync().ConfigureAwait(false);
-                else if (entry.Player.IsDirty) await SaveAsync(entry.Player).ConfigureAwait(false);
+                if (_store == null)
+                {
+                    await entry.Player.OnRetiredAsync().ConfigureAwait(false);
+                }
+                else if (entry.Player.IsDirty)
+                {
+                    await SaveAsync(entry.Player).ConfigureAwait(false);
+                }
             }
             catch (Exception ex)
             {
                 await InvalidateKeyAsync(key, true, ex).ConfigureAwait(false);
                 return;
             }
-            if (!entry.Valid) return;
+
+            if (!entry.Valid)
+            {
+                return;
+            }
+
             _entries.TryRemove(key, out _);
             entry.Valid = false;
             entry.Player.IsValid = false;
@@ -185,8 +314,16 @@ namespace Bun3.Server.Players
         {
             lock (_operationSync)
             {
-                if (!AdmissionOpen) return false;
-                if (!session.TryBindPlayer(entry.Player, Interlocked.Increment(ref _generation))) return false;
+                if (!AdmissionOpen)
+                {
+                    return false;
+                }
+
+                if (!session.TryBindPlayer(entry.Player, Interlocked.Increment(ref _generation)))
+                {
+                    return false;
+                }
+
                 entry.Session = session;
                 entry.DetachedAtTicksUtc = 0;
                 entry.Player.CurrentSession = session;
@@ -203,7 +340,10 @@ namespace Bun3.Server.Players
             var half = TimeSpan.FromTicks(_gracePeriod.Ticks / 2);
             var floor = TimeSpan.FromMilliseconds(50);
             var ceiling = TimeSpan.FromSeconds(15);
-            var interval = half < floor ? floor : half > ceiling ? ceiling : half;
+            var interval =
+                half < floor ? floor
+                : half > ceiling ? ceiling
+                : half;
             try
             {
                 while (!ct.IsCancellationRequested)
@@ -216,13 +356,21 @@ namespace Bun3.Server.Players
                         if (detached != 0 && detached <= cutoff)
                         {
                             using var admission = EnterWork();
-                            if (admission.Entered) await RetireKeyAsync(pair.Key, cutoff, ct).ConfigureAwait(false);
+                            if (admission.Entered)
+                            {
+                                await RetireKeyAsync(pair.Key, cutoff, ct).ConfigureAwait(false);
+                            }
                         }
                     }
                 }
             }
-            catch (OperationCanceledException) { }
-            catch (Exception ex) { _logger.LogError(ex, "Grace sweep loop failed"); }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Grace sweep loop failed");
+            }
         }
     }
 }

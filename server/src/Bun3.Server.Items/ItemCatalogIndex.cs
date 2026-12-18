@@ -11,7 +11,8 @@ namespace Bun3.Server.Items
     /// hardcoded string lookups.
     /// </summary>
     /// <typeparam name="TKey">Index key type.</typeparam>
-    public sealed class ItemCatalogIndex<TKey> where TKey : notnull
+    public sealed class ItemCatalogIndex<TKey>
+        where TKey : notnull
     {
         private Dictionary<TKey, ItemId[]>? _map;
 

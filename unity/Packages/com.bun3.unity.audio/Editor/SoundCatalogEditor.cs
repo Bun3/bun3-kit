@@ -21,13 +21,24 @@ namespace Bun3.Unity.Audio.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button("Open in Window", EditorStyles.miniButton)) SoundCatalogWindow.Open(catalog);
+                if (GUILayout.Button("Open in Window", EditorStyles.miniButton))
+                {
+                    SoundCatalogWindow.Open(catalog);
+                }
             }
+
             _table ??= new SoundCatalogTable(catalog);
             var rect = GUILayoutUtility.GetRect(0f, TableHeight, GUILayout.ExpandWidth(true));
             // GetRect returns a placeholder during Layout; the detail pane's own layout needs the real one.
-            if (Event.current.type == EventType.Layout) rect = _rect;
-            else _rect = rect;
+            if (Event.current.type == EventType.Layout)
+            {
+                rect = _rect;
+            }
+            else
+            {
+                _rect = rect;
+            }
+
             _table.OnGUI(rect);
         }
 

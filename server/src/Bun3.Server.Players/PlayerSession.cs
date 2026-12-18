@@ -12,7 +12,8 @@ namespace Bun3.Server.Players
     /// Session base with the Player lifecycle attached. Must be created through a factory
     /// wrapped by PlayerRegistry.Wrap (attaches the registry and allowlist).
     /// </summary>
-    public abstract class PlayerSession<TPlayer> : RpcSession where TPlayer : Player
+    public abstract class PlayerSession<TPlayer> : RpcSession
+        where TPlayer : Player
     {
         private PlayerRegistry<TPlayer>? _registry;
         private HashSet<Type>? _unauthenticatedTypes;
@@ -23,10 +24,17 @@ namespace Bun3.Server.Players
         internal long BindingGeneration;
 
         /// <summary>Creates a session bound to the given connection.</summary>
-        protected PlayerSession(IConnection connection) : base(connection) { }
+        protected PlayerSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         /// <summary>Non-null after authentication. The gate blocks unauthenticated requests, so it is never null in handlers.</summary>
-        public TPlayer? Player { get; private set; }
+        public TPlayer? Player
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Whether this session is bound to a Player.</summary>
         public bool IsAuthenticated => Player != null;
@@ -74,44 +82,71 @@ namespace Bun3.Server.Players
 
         /// <summary>Protects the handler and any login lease through response object creation.</summary>
         protected sealed override async ValueTask<(int Status, IMessage? Response)> InvokeRequestAsync(
-            IMessage request, RpcRequestHandler handler)
+            IMessage request,
+            RpcRequestHandler handler
+        )
         {
             using var admission = RequireRegistry().EnterWork();
-            if (!admission.Entered) return (RpcStatus.InvalidOperation, null);
+            if (!admission.Entered)
+            {
+                return (RpcStatus.InvalidOperation, null);
+            }
+
             var lane = PlayerExecutionLane.Current!;
             lane.BeginRequest();
             try
             {
                 if (_operationTypes != null && _operationTypes.Contains(request.GetType()))
                 {
-                    if (Player == null) return (RpcStatus.Unauthenticated, null);
+                    if (Player == null)
+                    {
+                        return (RpcStatus.Unauthenticated, null);
+                    }
+
                     return await handler(this, request).ConfigureAwait(false);
                 }
+
                 var player = Player;
                 if (player != null)
                 {
                     var generation = BindingGeneration;
                     var registry = RequireRegistry();
                     lane.TakeOwnership(await registry.AcquireAsync(player.AccountKey).ConfigureAwait(false));
-                    if (!registry.IsCurrent(this, player, generation)) return (RpcStatus.Unauthenticated, null);
+                    if (!registry.IsCurrent(this, player, generation))
+                    {
+                        return (RpcStatus.Unauthenticated, null);
+                    }
+
                     lane.SetMutation(player, registry.SupportsAudit);
                 }
                 else if (_unauthenticatedTypes == null || !_unauthenticatedTypes.Contains(request.GetType()))
                 {
                     return (RpcStatus.Unauthenticated, null);
                 }
+
                 return await handler(this, request).ConfigureAwait(false);
             }
-            finally { lane.EndRequest(); }
+            finally
+            {
+                lane.EndRequest();
+            }
         }
 
         /// <summary>Executes posted player work only while its captured binding remains current.</summary>
         protected sealed override async ValueTask OnPostedWorkAsync(Func<ValueTask> work)
         {
             using var admission = RequireRegistry().EnterWork();
-            if (!admission.Entered) return;
+            if (!admission.Entered)
+            {
+                return;
+            }
+
             var player = Player;
-            if (player == null) return;
+            if (player == null)
+            {
+                return;
+            }
+
             var generation = BindingGeneration;
             var lane = PlayerExecutionLane.Current!;
             var registry = RequireRegistry();
@@ -120,15 +155,25 @@ namespace Bun3.Server.Players
             {
                 lane.TakeOwnership(await registry.AcquireAsync(player.AccountKey).ConfigureAwait(false));
                 if (registry.IsCurrent(this, player, generation))
-                { lane.SetMutation(player, registry.SupportsAudit); await work().ConfigureAwait(false); }
+                {
+                    lane.SetMutation(player, registry.SupportsAudit);
+                    await work().ConfigureAwait(false);
+                }
             }
-            finally { lane.EndRequest(); }
+            finally
+            {
+                lane.EndRequest();
+            }
         }
 
         /// <summary>Session close handling — delegates detach to the registry, then calls the game hook. Sealed.</summary>
         protected sealed override async ValueTask OnSessionClosedAsync(Exception? error)
         {
-            lock (_bindingSync) _sessionClosed = true;
+            lock (_bindingSync)
+            {
+                _sessionClosed = true;
+            }
+
             var registry = _registry;
             if (registry != null)
             {
@@ -138,26 +183,47 @@ namespace Bun3.Server.Players
             await OnPlayerSessionClosedAsync(error).ConfigureAwait(false);
         }
 
-        internal void AttachPlayers(PlayerRegistry<TPlayer> registry, HashSet<Type> unauthenticatedTypes, HashSet<Type> operationTypes)
+        internal void AttachPlayers(
+            PlayerRegistry<TPlayer> registry,
+            HashSet<Type> unauthenticatedTypes,
+            HashSet<Type> operationTypes
+        )
         {
             _registry = registry;
             _unauthenticatedTypes = unauthenticatedTypes;
             _operationTypes = operationTypes;
         }
 
-        internal ValueTask<PlayerOperationResult<TResult>> ExecuteOperationAsync<TResult>(PlayerOperation<TPlayer, TResult> operation)
+        internal ValueTask<PlayerOperationResult<TResult>> ExecuteOperationAsync<TResult>(
+            PlayerOperation<TPlayer, TResult> operation
+        )
             where TResult : class => RequireRegistry().ExecuteForSessionAsync(this, operation, default);
 
         /// <summary>Freezes operation updates for delivery only after the common transaction commits.</summary>
         public sealed override ValueTask SendUpdateAsync(IMessage update)
         {
             var notifications = PlayerExecutionLane.Current?.Notifications;
-            if (notifications == null) return base.SendUpdateAsync(update);
+            if (notifications == null)
+            {
+                return base.SendUpdateAsync(update);
+            }
+
             var player = Player;
             if (player == null || !PlayerExecutionLane.Current!.CanMutate(player))
+            {
                 throw new InvalidOperationException("Operation updates require an active participant mutation.");
-            try { notifications.Add(player, this, EncodeUpdate(update)); }
-            catch (Exception ex) { notifications.Error = ex; throw; }
+            }
+
+            try
+            {
+                notifications.Add(player, this, EncodeUpdate(update));
+            }
+            catch (Exception ex)
+            {
+                notifications.Error = ex;
+                throw;
+            }
+
             return default;
         }
 
@@ -168,7 +234,11 @@ namespace Bun3.Server.Players
             // Closing either observes this binding or prevents it, even if it completed during loading.
             lock (_bindingSync)
             {
-                if (_sessionClosed || !Connection.IsOpen) return false;
+                if (_sessionClosed || !Connection.IsOpen)
+                {
+                    return false;
+                }
+
                 BindingGeneration = generation;
                 Player = player;
                 return true;
@@ -176,7 +246,9 @@ namespace Bun3.Server.Players
         }
 
         private PlayerRegistry<TPlayer> RequireRegistry() =>
-            _registry ?? throw new InvalidOperationException(
-                "Registry not attached — PlayerSession must be created through a factory wrapped by PlayerRegistry.Wrap.");
+            _registry
+            ?? throw new InvalidOperationException(
+                "Registry not attached — PlayerSession must be created through a factory wrapped by PlayerRegistry.Wrap."
+            );
     }
 }

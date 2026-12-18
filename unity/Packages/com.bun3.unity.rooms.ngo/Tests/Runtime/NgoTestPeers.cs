@@ -13,7 +13,11 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
             var root = new GameObject(name);
             var utp = root.AddComponent<UnityTransport>();
             var manager = root.AddComponent<NetworkManager>();
-            manager.NetworkConfig = new NetworkConfig { NetworkTransport = utp, EnableSceneManagement = false };
+            manager.NetworkConfig = new NetworkConfig
+            {
+                NetworkTransport = utp,
+                EnableSceneManagement = false
+            };
             return manager;
         }
 
@@ -23,10 +27,22 @@ namespace Bun3.Unity.Rooms.Ngo.Tests
         public static async UniTask DestroyAsync(params NetworkManager[] managers)
         {
             foreach (var manager in managers)
-                if (manager != null && manager.IsListening) manager.Shutdown();
+            {
+                if (manager != null && manager.IsListening)
+                {
+                    manager.Shutdown();
+                }
+            }
+
             await UniTask.DelayFrame(3);
             foreach (var manager in managers)
-                if (manager != null) Object.Destroy(manager.gameObject);
+            {
+                if (manager != null)
+                {
+                    Object.Destroy(manager.gameObject);
+                }
+            }
+
             await UniTask.DelayFrame(1);
         }
     }

@@ -9,14 +9,31 @@ namespace Bun3.Server.Rpc
     /// <summary>One case of the oneof "body". Accessor delegates are cached once at build time.</summary>
     internal sealed class OneofCase
     {
-        public int FieldNumber { get; }
-        public string Name { get; }
-        public Type PayloadType { get; }
+        public int FieldNumber
+        {
+            get;
+        }
+
+        public string Name
+        {
+            get;
+        }
+
+        public Type PayloadType
+        {
+            get;
+        }
 
         /// <summary>Extracts the payload from the envelope. Non-null only when this case is active (GetActiveCase result).</summary>
-        public Func<IMessage, IMessage?> Get { get; }
+        public Func<IMessage, IMessage?> Get
+        {
+            get;
+        }
 
-        public Action<IMessage, IMessage> Set { get; }
+        public Action<IMessage, IMessage> Set
+        {
+            get;
+        }
 
         public OneofCase(FieldDescriptor field)
         {
@@ -79,11 +96,9 @@ namespace Bun3.Server.Rpc
             return new OneofMap(oneof);
         }
 
-        public OneofCase? ByFieldNumber(int fieldNumber) =>
-            _byNumber.GetValueOrDefault(fieldNumber);
+        public OneofCase? ByFieldNumber(int fieldNumber) => _byNumber.GetValueOrDefault(fieldNumber);
 
-        public OneofCase? ByPayloadType(Type payloadType) =>
-            _byType.GetValueOrDefault(payloadType);
+        public OneofCase? ByPayloadType(Type payloadType) => _byType.GetValueOrDefault(payloadType);
 
         /// <summary>The case actually set on the envelope; null when empty.</summary>
         public OneofCase? GetActiveCase(IMessage envelope)

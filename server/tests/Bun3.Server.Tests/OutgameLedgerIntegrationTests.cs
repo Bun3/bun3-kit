@@ -55,18 +55,22 @@ public class OutgameLedgerIntegrationTests
             stateFactory: _ => new ItemState(),
             log: _log,
             logLabel: "bag",
-            transaction: _transaction);
+            transaction: _transaction
+        );
 
-        _achievementCatalog = new AchievementCatalog<AchievementDefinition>(new[]
-        {
-            new AchievementDefinition("first_purchase", 1),
-        });
+        _achievementCatalog = new AchievementCatalog<AchievementDefinition>(
+            new[]
+            {
+                new AchievementDefinition("first_purchase", 1)
+            }
+        );
         _firstPurchase = _achievementCatalog.GetRequired("first_purchase");
         _achievements = new AchievementManager<AchievementDefinition>(
             _achievementCatalog,
             log: _log,
             logLabel: "ach",
-            transaction: _transaction);
+            transaction: _transaction
+        );
     }
 
     [Test]
@@ -76,12 +80,14 @@ public class OutgameLedgerIntegrationTests
         _entries.Clear();
 
         using (_log.BeginScope("BuyProduct id=1021 x1"))
-        using (var scope = _transaction.Begin())
         {
-            Assert.That(_inventory.TryRemove(_gold, 300), Is.EqualTo(InventoryError.None));
-            Assert.That(_inventory.TryAdd(_reward, 1), Is.EqualTo(InventoryError.None));
-            Assert.That(_achievements.Increase(_firstPurchase, 1), Is.EqualTo(1));
-            scope.Commit();
+            using (var scope = _transaction.Begin())
+            {
+                Assert.That(_inventory.TryRemove(_gold, 300), Is.EqualTo(InventoryError.None));
+                Assert.That(_inventory.TryAdd(_reward, 1), Is.EqualTo(InventoryError.None));
+                Assert.That(_achievements.Increase(_firstPurchase, 1), Is.EqualTo(1));
+                scope.Commit();
+            }
         }
 
         Assert.That(_entries[0].Kind, Is.EqualTo(ActionLogEntryKind.ScopeStart));
@@ -105,27 +111,33 @@ public class OutgameLedgerIntegrationTests
     [Test]
     public void Claim_rolls_back_when_the_reward_grant_fails()
     {
-        _inventory.TryAdd(_capped, 1);            // capped definition is now full
+        _inventory.TryAdd(_capped, 1); // capped definition is now full
         _achievements.Increase(_firstPurchase, 1);
         Assert.That(_achievements.GetClaimableCount(_firstPurchase), Is.EqualTo(1));
         _entries.Clear();
 
         var granted = false;
         using (_log.BeginScope("ClaimReward"))
-        using (var scope = _transaction.Begin())
         {
-            Assert.That(_achievements.TryClaim(_firstPurchase), Is.True);
-            if (_inventory.TryAdd(_capped, 1) == InventoryError.None)
+            using (var scope = _transaction.Begin())
             {
-                granted = true;
-                scope.Commit();
+                Assert.That(_achievements.TryClaim(_firstPurchase), Is.True);
+                if (_inventory.TryAdd(_capped, 1) == InventoryError.None)
+                {
+                    granted = true;
+                    scope.Commit();
+                }
             }
         }
 
         Assert.That(granted, Is.False);
         Assert.That(_achievements.GetClaimableCount(_firstPurchase), Is.EqualTo(1), "the claim must be restored");
         Assert.That(_achievements.GetState(_firstPurchase).ClaimedCount, Is.Zero);
-        Assert.That(_entries.Where(e => e.Kind == ActionLogEntryKind.Data), Is.Empty, "a rolled-back change must not reach the ledger");
+        Assert.That(
+            _entries.Where(e => e.Kind == ActionLogEntryKind.Data),
+            Is.Empty,
+            "a rolled-back change must not reach the ledger"
+        );
     }
 
     [Test]
@@ -151,7 +163,8 @@ public class OutgameLedgerIntegrationTests
             _items,
             instanceIdIssuer: () => 1,
             stateFactory: _ => new ItemState(),
-            transaction: _transaction);   // Injected but never opened — the configuration a game ships.
+            transaction: _transaction
+        ); // Injected but never opened — the configuration a game ships.
         bare.TryAdd(_gold, 1_000_000);
 
         for (var i = 0; i < 1000; i++)

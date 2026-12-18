@@ -20,7 +20,11 @@ namespace Bun3.Unity.UI.Popups
         /// game's choice. The slot clears automatically when the assigned instance is
         /// <see cref="Dispose"/>d.
         /// </summary>
-        public static PopupManager Instance { get; set; }
+        public static PopupManager Instance
+        {
+            get;
+            set;
+        }
 
         // With domain reload disabled (Enter Play Mode Options), prevents a previous play
         // session's instance (possibly pointing at destroyed objects) from surviving into the next.
@@ -28,19 +32,35 @@ namespace Bun3.Unity.UI.Popups
         private static void ResetInstance() => Instance = null;
 
         /// <summary>Popup stack. Always present.</summary>
-        public PopupStack Stack { get; }
+        public PopupStack Stack
+        {
+            get;
+        }
 
         /// <summary>Instance pool. Only with <see cref="PopupManagerBuilder.UsePool"/>; otherwise null.</summary>
-        public PopupPool Pool { get; }
+        public PopupPool Pool
+        {
+            get;
+        }
 
         /// <summary>Back-key router. Only with <see cref="PopupManagerBuilder.UseBackKey"/>; otherwise null.</summary>
-        public PopupBackKeyRouter BackKeyRouter { get; }
+        public PopupBackKeyRouter BackKeyRouter
+        {
+            get;
+        }
 
         /// <summary>Sibling arranger. Only with <see cref="PopupManagerBuilder.UseSiblingArranger"/>; otherwise null.</summary>
-        public PopupSiblingArranger Arranger { get; }
+        public PopupSiblingArranger Arranger
+        {
+            get;
+        }
 
-        internal PopupManager(PopupStack stack, PopupPool pool,
-            PopupBackKeyRouter backKeyRouter, PopupSiblingArranger arranger)
+        internal PopupManager(
+            PopupStack stack,
+            PopupPool pool,
+            PopupBackKeyRouter backKeyRouter,
+            PopupSiblingArranger arranger
+        )
         {
             Stack = stack;
             Pool = pool;
@@ -55,7 +75,9 @@ namespace Bun3.Unity.UI.Popups
         public void Dispose()
         {
             if (ReferenceEquals(Instance, this))
+            {
                 Instance = null;
+            }
 
             BackKeyRouter.SafeDestroy();
 

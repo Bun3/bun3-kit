@@ -27,14 +27,27 @@ namespace Bun3.Unity.Audio
         /// <summary>Creates a fixed-capacity registry.</summary>
         public ExternalAudioRegistry(int capacity = 32)
         {
-            if (capacity <= 0) { throw new ArgumentOutOfRangeException(nameof(capacity)); }
+            if (capacity <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+            }
+
             _registrations = new Registration[capacity];
         }
+
         /// <summary>Registers an external source. Duplicate sources and capacity exhaustion throw.</summary>
         public ExternalAudioHandle Register(AudioSource source, ExternalAudioSettings settings)
         {
-            if (_disposed) { throw new ObjectDisposedException(nameof(ExternalAudioRegistry)); }
-            if (source == null) { throw new ArgumentNullException(nameof(source)); }
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(ExternalAudioRegistry));
+            }
+
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
             ValidateSettings(source, settings);
             var index = FindAvailableSlot(source, settings.LowPassFilter);
             return AcquireSlot(index, source, settings);
@@ -42,14 +55,22 @@ namespace Bun3.Unity.Audio
 
         private static void ValidateSettings(AudioSource source, ExternalAudioSettings settings)
         {
-            if (settings.Gain.HasValue) { ValidateGain(settings.Gain.Value); }
+            if (settings.Gain.HasValue)
+            {
+                ValidateGain(settings.Gain.Value);
+            }
+
             var filter = settings.LowPassFilter;
             if (!ReferenceEquals(filter, null))
             {
                 if (filter == null || filter.gameObject != source.gameObject)
                 {
-                    throw new ArgumentException("The low-pass filter must be alive and belong to the source's GameObject.", nameof(settings));
+                    throw new ArgumentException(
+                        "The low-pass filter must be alive and belong to the source's GameObject.",
+                        nameof(settings)
+                    );
                 }
+
                 ValidateCutoff(settings.LowPassCutoff);
             }
         }
@@ -66,15 +87,27 @@ namespace Bun3.Unity.Audio
                     {
                         throw new InvalidOperationException("The source is already registered.");
                     }
-                    if (entry.Source == null) { ReleaseSlot(i); }
+
+                    if (entry.Source == null)
+                    {
+                        ReleaseSlot(i);
+                    }
                     else if (filter != null && entry.Filter == filter)
                     {
                         throw new InvalidOperationException("The low-pass filter is already owned by a registration.");
                     }
                 }
-                if (!entry.Active && entry.Generation != ulong.MaxValue && index < 0) { index = i; }
+
+                if (!entry.Active && entry.Generation != ulong.MaxValue && index < 0)
+                {
+                    index = i;
+                }
             }
-            if (index < 0) { throw new InvalidOperationException("External audio registry capacity is exhausted."); }
+
+            if (index < 0)
+            {
+                throw new InvalidOperationException("External audio registry capacity is exhausted.");
+            }
 
             return index;
         }
@@ -98,64 +131,118 @@ namespace Bun3.Unity.Audio
                 filter.cutoffFrequency = settings.LowPassCutoff;
                 filter.enabled = true;
             }
-            if (registration.OwnsGain) { source.volume = settings.Gain.Value; }
-            if (registration.OwnsRouting) { source.outputAudioMixerGroup = settings.MixerGroup; }
+
+            if (registration.OwnsGain)
+            {
+                source.volume = settings.Gain.Value;
+            }
+
+            if (registration.OwnsRouting)
+            {
+                source.outputAudioMixerGroup = settings.MixerGroup;
+            }
+
             return new ExternalAudioHandle(this, index, registration.Generation);
         }
+
         /// <summary>Restores all owned properties and invalidates all handles. Safe to repeat.</summary>
         public void Dispose()
         {
-            if (_disposed) { return; }
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
-            for (var i = 0; i < _registrations.Length; i++) { ReleaseSlot(i); }
+            for (var i = 0; i < _registrations.Length; i++)
+            {
+                ReleaseSlot(i);
+            }
         }
 
-        internal bool IsValid(int index, ulong generation)
-            => IsCurrent(index, generation) && _registrations[index].Source != null;
+        internal bool IsValid(int index, ulong generation) =>
+            IsCurrent(index, generation) && _registrations[index].Source != null;
 
         internal void SetGain(int index, ulong generation, float gain)
         {
-            if (!IsValid(index, generation)) { return; }
+            if (!IsValid(index, generation))
+            {
+                return;
+            }
+
             ref var registration = ref _registrations[index];
-            if (!registration.OwnsGain) { throw new InvalidOperationException("This registration does not own source gain."); }
+            if (!registration.OwnsGain)
+            {
+                throw new InvalidOperationException("This registration does not own source gain.");
+            }
+
             ValidateGain(gain);
             registration.Source.volume = gain;
         }
 
         internal void SetLowPassCutoff(int index, ulong generation, float cutoff)
         {
-            if (!IsValid(index, generation)) { return; }
+            if (!IsValid(index, generation))
+            {
+                return;
+            }
+
             var filter = _registrations[index].Filter;
-            if (ReferenceEquals(filter, null)) { throw new InvalidOperationException("This registration does not own a low-pass filter."); }
+            if (ReferenceEquals(filter, null))
+            {
+                throw new InvalidOperationException("This registration does not own a low-pass filter.");
+            }
+
             ValidateCutoff(cutoff);
-            if (filter != null) { filter.cutoffFrequency = cutoff; }
+            if (filter != null)
+            {
+                filter.cutoffFrequency = cutoff;
+            }
         }
 
         internal void Release(int index, ulong generation)
         {
-            if (IsCurrent(index, generation)) { ReleaseSlot(index); }
+            if (IsCurrent(index, generation))
+            {
+                ReleaseSlot(index);
+            }
         }
 
-        private bool IsCurrent(int index, ulong generation)
-            => !_disposed && (uint)index < (uint)_registrations.Length
-                && _registrations[index].Active && _registrations[index].Generation == generation;
+        private bool IsCurrent(int index, ulong generation) =>
+            !_disposed
+            && (uint)index < (uint)_registrations.Length
+            && _registrations[index].Active
+            && _registrations[index].Generation == generation;
 
         private void ReleaseSlot(int index)
         {
             ref var registration = ref _registrations[index];
-            if (!registration.Active) { return; }
+            if (!registration.Active)
+            {
+                return;
+            }
+
             var source = registration.Source;
             if (source != null)
             {
-                if (registration.OwnsGain) { source.volume = registration.OriginalVolume; }
-                if (registration.OwnsRouting) { source.outputAudioMixerGroup = registration.OriginalGroup; }
+                if (registration.OwnsGain)
+                {
+                    source.volume = registration.OriginalVolume;
+                }
+
+                if (registration.OwnsRouting)
+                {
+                    source.outputAudioMixerGroup = registration.OriginalGroup;
+                }
             }
+
             var filter = registration.Filter;
             if (filter != null)
             {
                 filter.cutoffFrequency = registration.OriginalCutoff;
                 filter.enabled = registration.OriginalFilterEnabled;
             }
+
             var generation = registration.Generation;
             registration = default;
             registration.Generation = generation;

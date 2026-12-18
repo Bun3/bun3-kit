@@ -24,12 +24,20 @@ namespace Bun3.Gameplay.Catalog
         /// <exception cref="TagCatalogException">A document's syntax or shape is invalid.</exception>
         /// <exception cref="InvalidOperationException">A definition fails validation; the message names it.</exception>
         public static GameplayDatabase Load(
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes, Stream effectsJson, Stream abilitiesJson,
-            Stream? archetypesJson = null) =>
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes,
+            Stream effectsJson,
+            Stream abilitiesJson,
+            Stream? archetypesJson = null
+        ) =>
             GameplayDatabase.Build(
-                tags, seams, attributes,
+                tags,
+                seams,
+                attributes,
                 EffectDefJson.Load(effectsJson, attributes),
                 AbilityDefJson.Load(abilitiesJson, attributes),
-                archetypesJson is null ? Array.Empty<ArchetypeDef>() : ArchetypeDefJson.Load(archetypesJson, attributes));
+                archetypesJson is null ? Array.Empty<ArchetypeDef>() : ArchetypeDefJson.Load(archetypesJson, attributes)
+            );
     }
 }

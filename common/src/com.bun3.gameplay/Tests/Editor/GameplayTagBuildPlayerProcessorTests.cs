@@ -22,7 +22,8 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             _temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
-                "bun3-tag-build-player-tests-" + Guid.NewGuid().ToString("N"));
+                "bun3-tag-build-player-tests-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(_temporaryDirectory);
         }
 
@@ -46,15 +47,17 @@ namespace Bun3.Gameplay.Unity.Tests
 
             GameplayTagBuildPlayerProcessor.PrepareForBuild(
                 () => context,
-                (source, destination) => additions.Add((source, destination)));
+                (source, destination) => additions.Add((source, destination))
+            );
 
             Assert.That(additions, Has.Count.EqualTo(1));
             Assert.That(additions[0].Source, Is.EqualTo(Path.GetFullPath(context.ArtifactPath)));
-            Assert.That(additions[0].Destination,
-                Is.EqualTo("Bun3/GameplayTags/GameplayTags.catalog"));
+            Assert.That(additions[0].Destination, Is.EqualTo("Bun3/GameplayTags/GameplayTags.catalog"));
             Assert.That(File.ReadAllBytes(context.ArtifactPath), Is.EqualTo(originalBytes));
-            Assert.That(Directory.GetFiles(_temporaryDirectory),
-                Is.EquivalentTo(new[] { context.ArtifactPath }));
+            Assert.That(Directory.GetFiles(_temporaryDirectory), Is.EquivalentTo(new[]
+            {
+                context.ArtifactPath
+            }));
         }
 
         /// <summary>Verifies a missing or corrupted publish artifact fails before the player build starts.</summary>
@@ -66,9 +69,14 @@ namespace Bun3.Gameplay.Unity.Tests
             if (corrupt)
             {
                 var path = Path.Combine(_temporaryDirectory, "GameplayTags.catalog");
-                File.WriteAllBytes(path, new byte[] { (byte)'B', (byte)'3', (byte)'D', (byte)'K' });
-                context = new GameplayTagPublishedCatalogContext(
-                    path, "release-game", "4.2.0", new byte[32]);
+                File.WriteAllBytes(path, new byte[]
+                {
+                    (byte)'B',
+                    (byte)'3',
+                    (byte)'D',
+                    (byte)'K'
+                });
+                context = new GameplayTagPublishedCatalogContext(path, "release-game", "4.2.0", new byte[32]);
             }
             else
             {
@@ -76,15 +84,15 @@ namespace Bun3.Gameplay.Unity.Tests
                     Path.Combine(_temporaryDirectory, "missing.catalog"),
                     "release-game",
                     "4.2.0",
-                    new byte[32]);
+                    new byte[32]
+                );
             }
 
             var inclusionCount = 0;
 
             Assert.Throws<BuildFailedException>(() =>
-                GameplayTagBuildPlayerProcessor.PrepareForBuild(
-                    () => context,
-                    (_, _) => inclusionCount++));
+                GameplayTagBuildPlayerProcessor.PrepareForBuild(() => context, (_, _) => inclusionCount++)
+            );
             Assert.That(inclusionCount, Is.Zero);
         }
 
@@ -97,7 +105,9 @@ namespace Bun3.Gameplay.Unity.Tests
                     Path.Combine(_temporaryDirectory, "GameplayTags.catalog"),
                     "release-game",
                     "0.0.0-dev",
-                    new byte[32]));
+                    new byte[32]
+                )
+            );
 
             Assert.That(exception!.ParamName, Is.EqualTo("catalogVersion"));
         }
@@ -112,17 +122,32 @@ namespace Bun3.Gameplay.Unity.Tests
             var fingerprint = actual.ExpectedFingerprint.ToArray();
             var expectedId = actual.CatalogId;
             var expectedVersion = actual.CatalogVersion;
-            if (mismatch == "id") expectedId = "other-game";
-            if (mismatch == "version") expectedVersion = "4.2.1";
-            if (mismatch == "fingerprint") fingerprint[0] ^= 0xff;
+            if (mismatch == "id")
+            {
+                expectedId = "other-game";
+            }
+
+            if (mismatch == "version")
+            {
+                expectedVersion = "4.2.1";
+            }
+
+            if (mismatch == "fingerprint")
+            {
+                fingerprint[0] ^= 0xff;
+            }
+
             var mismatched = new GameplayTagPublishedCatalogContext(
-                actual.ArtifactPath, expectedId, expectedVersion, fingerprint);
+                actual.ArtifactPath,
+                expectedId,
+                expectedVersion,
+                fingerprint
+            );
             var inclusionCount = 0;
 
             Assert.Throws<BuildFailedException>(() =>
-                GameplayTagBuildPlayerProcessor.PrepareForBuild(
-                    () => mismatched,
-                    (_, _) => inclusionCount++));
+                GameplayTagBuildPlayerProcessor.PrepareForBuild(() => mismatched, (_, _) => inclusionCount++)
+            );
             Assert.That(inclusionCount, Is.Zero);
         }
 
@@ -131,10 +156,17 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Published_provider_resolution_requires_exactly_one_concrete_provider()
         {
             Assert.Throws<BuildFailedException>(() =>
-                GameplayTagPublishedCatalogValidator.ResolveAndValidate(Array.Empty<Type>()));
+                GameplayTagPublishedCatalogValidator.ResolveAndValidate(Array.Empty<Type>())
+            );
             Assert.Throws<BuildFailedException>(() =>
                 GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    new[] { typeof(ValidProvider), typeof(SecondProvider) }));
+                    new[]
+                    {
+                        typeof(ValidProvider),
+                        typeof(SecondProvider)
+                    }
+                )
+            );
         }
 
         /// <summary>Verifies project settings alone cannot bypass the published-build provider requirement.</summary>
@@ -142,8 +174,8 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Project_settings_is_development_only_and_does_not_replace_a_published_provider()
         {
             var error = Assert.Throws<BuildFailedException>(() =>
-                GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    Array.Empty<Type>(), "jurassic-paradise"));
+                GameplayTagPublishedCatalogValidator.ResolveAndValidate(Array.Empty<Type>(), "jurassic-paradise")
+            );
 
             Assert.That(error!.Message, Does.Contain("Published"));
             Assert.That(error.Message, Does.Contain("development"));
@@ -154,8 +186,11 @@ namespace Bun3.Gameplay.Unity.Tests
         public void Published_provider_catalog_id_must_match_project_settings_before_opening_the_artifact()
         {
             var error = Assert.Throws<BuildFailedException>(() =>
-                GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    new[] { typeof(ValidProvider) }, "other-game"));
+                GameplayTagPublishedCatalogValidator.ResolveAndValidate(new[]
+                {
+                    typeof(ValidProvider)
+                }, "other-game")
+            );
 
             Assert.That(error!.Message, Does.Contain("Project Settings"));
             Assert.That(error.Message, Does.Not.Contain("must not be opened"));
@@ -167,7 +202,13 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var error = Assert.Throws<BuildFailedException>(() =>
                 GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    new[] { typeof(NoncanonicalProvider) }, "release-game"));
+                    new[]
+                    {
+                        typeof(NoncanonicalProvider)
+                    },
+                    "release-game"
+                )
+            );
 
             Assert.That(error!.Message, Does.Contain("canonical lowercase ASCII-hyphen"));
             Assert.That(error.Message, Does.Not.Contain("must not be opened"));
@@ -179,7 +220,13 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var error = Assert.Throws<BuildFailedException>(() =>
                 GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    new[] { typeof(ValidProvider) }, "release--game"));
+                    new[]
+                    {
+                        typeof(ValidProvider)
+                    },
+                    "release--game"
+                )
+            );
 
             Assert.That(error!.Message, Does.Contain("Project Settings"));
             Assert.That(error.Message, Does.Not.Contain("must not be opened"));
@@ -189,12 +236,14 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Provider_catalog_id_must_match_the_published_context_catalog_id()
         {
-            MismatchedProvider.Context = WritePublishedCatalog(
-                "artifact-game", "4.2.0", "ability.jump");
+            MismatchedProvider.Context = WritePublishedCatalog("artifact-game", "4.2.0", "ability.jump");
 
             Assert.Throws<BuildFailedException>(() =>
-                GameplayTagPublishedCatalogValidator.ResolveAndValidate(
-                    new[] { typeof(MismatchedProvider) }));
+                GameplayTagPublishedCatalogValidator.ResolveAndValidate(new[]
+                {
+                    typeof(MismatchedProvider)
+                })
+            );
         }
 
         /// <summary>Verifies repeated preprocess calls re-validate fresh pinned values instead of caching the previous context.</summary>
@@ -205,17 +254,18 @@ namespace Bun3.Gameplay.Unity.Tests
             var staleFingerprint = valid.ExpectedFingerprint.ToArray();
             staleFingerprint[0] ^= 0xff;
             var stale = new GameplayTagPublishedCatalogContext(
-                valid.ArtifactPath, valid.CatalogId, valid.CatalogVersion, staleFingerprint);
+                valid.ArtifactPath,
+                valid.CatalogId,
+                valid.CatalogVersion,
+                staleFingerprint
+            );
             var resolveCount = 0;
             var inclusionCount = 0;
 
-            GameplayTagBuildPlayerProcessor.PrepareForBuild(
-                Resolve,
-                (_, _) => inclusionCount++);
+            GameplayTagBuildPlayerProcessor.PrepareForBuild(Resolve, (_, _) => inclusionCount++);
             Assert.Throws<BuildFailedException>(() =>
-                GameplayTagBuildPlayerProcessor.PrepareForBuild(
-                    Resolve,
-                    (_, _) => inclusionCount++));
+                GameplayTagBuildPlayerProcessor.PrepareForBuild(Resolve, (_, _) => inclusionCount++)
+            );
 
             Assert.That(resolveCount, Is.EqualTo(2));
             Assert.That(inclusionCount, Is.EqualTo(1));
@@ -237,7 +287,13 @@ namespace Bun3.Gameplay.Unity.Tests
             Directory.CreateDirectory(projectSettings);
             Directory.CreateDirectory(assets);
             var gameSourcePath = Path.Combine(projectSettings, "GameplayTags.json");
-            var malformedAuthoringBytes = new byte[] { 1, 3, 3, 7 };
+            var malformedAuthoringBytes = new byte[]
+            {
+                1,
+                3,
+                3,
+                7
+            };
             File.WriteAllBytes(gameSourcePath, malformedAuthoringBytes);
             var context = WritePublishedCatalog("release-game", "4.2.0", "ability.jump");
             var publishedBytes = File.ReadAllBytes(context.ArtifactPath);
@@ -249,10 +305,12 @@ namespace Bun3.Gameplay.Unity.Tests
                 Environment.CurrentDirectory = projectRoot;
                 GameplayTagBuildPlayerProcessor.PrepareForBuild(
                     () => context,
-                    (source, destination) => additions.Add((source, destination)));
+                    (source, destination) => additions.Add((source, destination))
+                );
                 GameplayTagBuildPlayerProcessor.PrepareForBuild(
                     () => context,
-                    (source, destination) => additions.Add((source, destination)));
+                    (source, destination) => additions.Add((source, destination))
+                );
             }
             finally
             {
@@ -270,20 +328,27 @@ namespace Bun3.Gameplay.Unity.Tests
         private GameplayTagPublishedCatalogContext WritePublishedCatalog(
             string catalogId,
             string catalogVersion,
-            string tag)
+            string tag
+        )
         {
             var source = new TagSourceDocument(
                 new TagSourceDescriptor("game", "Game", TagSourceKind.GameJson, false),
                 "ProjectSettings/GameplayTags.json",
-                new[] { new TagSourceTag(tag, "test") },
-                Array.Empty<TagSourceRedirect>());
+                new[]
+                {
+                    new TagSourceTag(tag, "test")
+                },
+                Array.Empty<TagSourceRedirect>()
+            );
             var compilation = TagCatalogCompiler.Compile(
-                new[] { source },
-                new TagCatalogIdentity(catalogId, catalogVersion));
+                new[]
+                {
+                    source
+                },
+                new TagCatalogIdentity(catalogId, catalogVersion)
+            );
             Assert.That(compilation.Succeeded, Is.True);
-            var path = Path.Combine(
-                _temporaryDirectory,
-                Guid.NewGuid().ToString("N") + "-GameplayTags.catalog");
+            var path = Path.Combine(_temporaryDirectory, Guid.NewGuid().ToString("N") + "-GameplayTags.catalog");
             using (var output = File.Create(path))
             {
                 TagCatalogBinaryWriter.Write(output, compilation.Catalog!);
@@ -293,7 +358,8 @@ namespace Bun3.Gameplay.Unity.Tests
                 path,
                 catalogId,
                 catalogVersion,
-                compilation.Catalog!.Fingerprint);
+                compilation.Catalog!.Fingerprint
+            );
         }
 
         private sealed class ValidProvider : IGameplayTagBuildContextProvider
@@ -337,7 +403,11 @@ namespace Bun3.Gameplay.Unity.Tests
 
         private sealed class MismatchedProvider : IGameplayTagBuildContextProvider
         {
-            internal static GameplayTagPublishedCatalogContext Context { get; set; } = null!;
+            internal static GameplayTagPublishedCatalogContext Context
+            {
+                get;
+                set;
+            } = null!;
 
             /// <inheritdoc />
             public string CatalogId => "configured-game";

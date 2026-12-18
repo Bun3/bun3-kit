@@ -24,7 +24,11 @@ namespace Bun3.Server.Achievements
 
             internal void ClearSnapshots()
             {
-                for (var i = 0; i < Ids.Count; i++) Captured[Ids[i].Index] = false;
+                for (var i = 0; i < Ids.Count; i++)
+                {
+                    Captured[Ids[i].Index] = false;
+                }
+
                 Ids.Clear();
                 States.Clear();
             }
@@ -77,7 +81,8 @@ namespace Bun3.Server.Achievements
             if (InTransaction)
             {
                 throw new System.InvalidOperationException(
-                    "Restore is not available inside a transaction — load before the transaction begins.");
+                    "Restore is not available inside a transaction — load before the transaction begins."
+                );
             }
         }
 
@@ -90,45 +95,88 @@ namespace Bun3.Server.Achievements
             if (_txEnlisted)
             {
                 var rollback = _txRollback!;
-                if (kind.HasValue && _log != null) rollback.Changes.Add(change);
+                if (kind.HasValue && _log != null)
+                {
+                    rollback.Changes.Add(change);
+                }
+
                 _txDirtyPending |= dirty;
                 if (completions > 0)
                 {
                     rollback.CompletedIds.Add(id);
                     rollback.CompletedCounts.Add(completions);
                 }
+
                 return;
             }
 
             List<Exception>? errors = null;
-            if (kind.HasValue) DeliverChange(change, ref errors);
-            if (dirty) DeliverDirty(ref errors);
-            if (completions > 0) DeliverCompleted(id, completions, ref errors);
+            if (kind.HasValue)
+            {
+                DeliverChange(change, ref errors);
+            }
+
+            if (dirty)
+            {
+                DeliverDirty(ref errors);
+            }
+
+            if (completions > 0)
+            {
+                DeliverCompleted(id, completions, ref errors);
+            }
+
             ThrowNotificationErrors(errors);
         }
 
         private void DeliverChange(AchievementChange change, ref List<Exception>? errors)
         {
-            try { _log?.Append(change, _logLabel); }
-            catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+            try
+            {
+                _log?.Append(change, _logLabel);
+            }
+            catch (Exception error)
+            {
+                (errors ??= new List<Exception>()).Add(error);
+            }
         }
 
         private void DeliverDirty(ref List<Exception>? errors)
         {
-            try { _onDirty?.Invoke(); }
-            catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+            try
+            {
+                _onDirty?.Invoke();
+            }
+            catch (Exception error)
+            {
+                (errors ??= new List<Exception>()).Add(error);
+            }
         }
 
         private void DeliverCompleted(AchievementId id, int count, ref List<Exception>? errors)
         {
-            try { OnCompleted?.Invoke(id, _catalog.GetDefinition(id), count); }
-            catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+            try
+            {
+                OnCompleted?.Invoke(id, _catalog.GetDefinition(id), count);
+            }
+            catch (Exception error)
+            {
+                (errors ??= new List<Exception>()).Add(error);
+            }
         }
 
         private static void ThrowNotificationErrors(List<Exception>? errors)
         {
-            if (errors == null) return;
-            if (errors.Count == 1) ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            if (errors == null)
+            {
+                return;
+            }
+
+            if (errors.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            }
+
             throw new AggregateException(errors);
         }
 
@@ -156,7 +204,11 @@ namespace Bun3.Server.Achievements
                     DeliverChange(rollback.Changes[i], ref errors);
                 }
 
-                if (dirty) DeliverDirty(ref errors);
+                if (dirty)
+                {
+                    DeliverDirty(ref errors);
+                }
+
                 for (var i = 0; i < rollback.CompletedIds.Count; i++)
                 {
                     DeliverCompleted(rollback.CompletedIds[i], rollback.CompletedCounts[i], ref errors);

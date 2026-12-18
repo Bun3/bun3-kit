@@ -16,12 +16,19 @@ public sealed class AttributeClampPolicyTests
     {
         var builder = new AttributeRegistryBuilder();
         builder.Register(MaxHp, "MaxHp", min: Operand.Constant(1));
-        builder.Register(Hp, "Hp",
+        builder.Register(
+            Hp,
+            "Hp",
             min: Operand.Constant(0),
             max: Operand.Attribute(MaxHp),
             onMaxIncrease: increase,
-            onMaxDecrease: decrease);
-        Span<ushort> ids = stackalloc ushort[] { Hp, MaxHp };
+            onMaxDecrease: decrease
+        );
+        Span<ushort> ids = stackalloc ushort[]
+        {
+            Hp,
+            MaxHp
+        };
         var set = new AttributeSet(builder.Build(), ids);
         set.SetBase(MaxHp, 1000);
         return set;
@@ -32,12 +39,12 @@ public sealed class AttributeClampPolicyTests
     {
         var set = CreateSet(MaxIncreasePolicy.Stay, MaxDecreasePolicy.Follow);
         set.SetBase(Hp, 800);
-        set.SetBase(MaxHp, 500);                       // curse
-        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500));   // immediate propagation — no observation window
-        Assert.That(set.GetBase(Hp), Is.EqualTo((BigNum)500));      // base recorded
+        set.SetBase(MaxHp, 500); // curse
+        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500)); // immediate propagation — no observation window
+        Assert.That(set.GetBase(Hp), Is.EqualTo((BigNum)500)); // base recorded
 
-        set.SetBase(MaxHp, 1000);                      // curse lifted
-        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500));   // loss is permanent
+        set.SetBase(MaxHp, 1000); // curse lifted
+        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500)); // loss is permanent
     }
 
     [Test]
@@ -46,11 +53,11 @@ public sealed class AttributeClampPolicyTests
         var set = CreateSet(MaxIncreasePolicy.Stay, MaxDecreasePolicy.Stay);
         set.SetBase(Hp, 800);
         set.SetBase(MaxHp, 500);
-        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500));   // safety net
-        Assert.That(set.GetBase(Hp), Is.EqualTo((BigNum)800));      // preserved
+        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)500)); // safety net
+        Assert.That(set.GetBase(Hp), Is.EqualTo((BigNum)800)); // preserved
 
         set.SetBase(MaxHp, 1000);
-        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)800));   // restored
+        Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)800)); // restored
     }
 
     [Test]
@@ -59,10 +66,10 @@ public sealed class AttributeClampPolicyTests
         var set = CreateSet(MaxIncreasePolicy.Follow, MaxDecreasePolicy.Follow);
         set.SetBase(Hp, 600);
 
-        set.SetBase(MaxHp, 1500);                      // +500 buff
+        set.SetBase(MaxHp, 1500); // +500 buff
         Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)1100)); // delta moves with max
 
-        set.SetBase(MaxHp, 1000);                      // buff expires
+        set.SetBase(MaxHp, 1000); // buff expires
         Assert.That(set.GetCurrent(Hp), Is.EqualTo((BigNum)1000)); // clamped — net +400 (known property)
     }
 

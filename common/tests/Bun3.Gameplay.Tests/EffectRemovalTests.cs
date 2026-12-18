@@ -30,11 +30,17 @@ public sealed class EffectRemovalTests
     {
         var kit = EffectTestKit.Create();
         var bolt = EffectTestKit.MinimalInstant("bolt");
-        bolt.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-30) },
-        });
+        bolt.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-30)
+                },
+            }
+        );
         kit.AddEffect(bolt);
         var pipeline = kit.BuildPipeline();
         kit.Defender.Attributes.SetBase(EffectTestKit.MaxHp, 100);
@@ -59,7 +65,11 @@ public sealed class EffectRemovalTests
         firstPipeline.EnqueueApply(first.EffectId("buff"), first.Defender.Id, first.Defender.Id);
         firstPipeline.Tick();
         var removed = first.Defender.ActiveEffects[0];
-        for (var i = 0; i < 3; i++) firstPipeline.Tick();
+        for (var i = 0; i < 3; i++)
+        {
+            firstPipeline.Tick();
+        }
+
         Assert.That(first.Defender.ActiveEffectCount, Is.Zero);
 
         var second = EffectTestKit.Create();
@@ -76,18 +86,30 @@ public sealed class EffectRemovalTests
     {
         var kit = EffectTestKit.Create();
         var backlash = EffectTestKit.MinimalInstant("backlash");
-        backlash.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(-40) },
-        });
+        backlash.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(-40)
+                },
+            }
+        );
         kit.AddEffect(backlash);
         var reward = EffectTestKit.MinimalInstant("reward");
-        reward.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp, Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Operand.Constant(+40) },
-        });
+        reward.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Operand.Constant(+40)
+                },
+            }
+        );
         kit.AddEffect(reward);
 
         var curse = EffectTestKit.MinimalDuration("curse", ticks: 100);
@@ -103,11 +125,11 @@ public sealed class EffectRemovalTests
         pipeline.Tick();
 
         var dispel = kit.TagCatalog.CreateContainer();
-        dispel.Add(kit.Tag("effect.magic"));                    // hierarchical match — includes curse
+        dispel.Add(kit.Tag("effect.magic")); // hierarchical match — includes curse
         Assert.That(pipeline.RemoveByTags(kit.Defender.Id, dispel), Is.EqualTo(1));
         Assert.That(kit.Defender.ActiveEffectCount, Is.Zero);
 
-        pipeline.Tick();                                        // process chains
+        pipeline.Tick(); // process chains
         Assert.That(kit.Defender.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((BigNum)60)); // backlash only
     }
 
@@ -156,7 +178,7 @@ public sealed class EffectRemovalTests
         pipeline.Tick();
 
         var query = kit.TagCatalog.CreateContainer();
-        query.Add(kit.Tag("effect.frost"));                     // unrelated family — no match
+        query.Add(kit.Tag("effect.frost")); // unrelated family — no match
         Assert.That(pipeline.RemoveByTags(kit.Defender.Id, query), Is.Zero);
         Assert.That(kit.Defender.ActiveEffectCount, Is.EqualTo(1));
     }

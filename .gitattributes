@@ -169,3 +169,6 @@ unity/Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+/setup.bat text eol=crlf
+/.github/style/paths.txt text eol=lf

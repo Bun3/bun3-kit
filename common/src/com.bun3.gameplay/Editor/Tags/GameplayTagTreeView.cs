@@ -4,12 +4,13 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using UnityEngine;
 #if UNITY_6000_3_OR_NEWER
 using TreeView = UnityEditor.IMGUI.Controls.TreeView<int>;
 using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
 #endif
-using UnityEngine;
+
 
 namespace Bun3.Gameplay.Editor.Tags
 {
@@ -24,9 +25,20 @@ namespace Bun3.Gameplay.Editor.Tags
 
     internal interface IGameplayTagProjectionRow
     {
-        int Id { get; }
-        int ParentId { get; }
-        string DisplaySegment { get; }
+        int Id
+        {
+            get;
+        }
+
+        int ParentId
+        {
+            get;
+        }
+
+        string DisplaySegment
+        {
+            get;
+        }
     }
 
     /// <summary>Tree hierarchy, scroll, and row geometry shared by source and merged projections.</summary>
@@ -53,7 +65,11 @@ namespace Bun3.Gameplay.Editor.Tags
 
         protected void SetProjectionRows(IReadOnlyList<TRow> rows, bool isFiltering)
         {
-            if (rows is null) throw new ArgumentNullException(nameof(rows));
+            if (rows is null)
+            {
+                throw new ArgumentNullException(nameof(rows));
+            }
+
             if (isFiltering && !_isFiltering)
             {
                 _expandedBeforeFilter = new List<int>(_state.expandedIDs);
@@ -67,7 +83,11 @@ namespace Bun3.Gameplay.Editor.Tags
             _rows = rows;
             _isFiltering = isFiltering;
             Reload();
-            if (!isFiltering) return;
+            if (!isFiltering)
+            {
+                return;
+            }
+
             for (var index = 0; index < _rows.Count; index++)
             {
                 SetExpanded(_rows[index].Id, true);
@@ -78,15 +98,26 @@ namespace Bun3.Gameplay.Editor.Tags
 
         protected void SynchronizeSelection(Predicate<TRow> matches)
         {
-            if (matches is null) throw new ArgumentNullException(nameof(matches));
+            if (matches is null)
+            {
+                throw new ArgumentNullException(nameof(matches));
+            }
+
             _suppressSelectionChanged = true;
             try
             {
                 foreach (var pair in _rowsById)
                 {
-                    if (!matches(pair.Value)) continue;
+                    if (!matches(pair.Value))
+                    {
+                        continue;
+                    }
+
                     ExpandAncestors(pair.Value);
-                    SetSelection(new[] { pair.Key }, TreeViewSelectionOptions.RevealAndFrame);
+                    SetSelection(new[]
+                    {
+                        pair.Key
+                    }, TreeViewSelectionOptions.RevealAndFrame);
                     return;
                 }
 
@@ -101,10 +132,12 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <summary>Computes the tree row label area excluding the foldout and hierarchy indent.</summary>
         internal Rect CalculateLabelRect(TreeViewItem item, Rect rowRect)
         {
-            if (item is null) throw new ArgumentNullException(nameof(item));
-            return GameplayTagTreeRowGeometry.CalculateLabelRect(
-                rowRect,
-                GetContentIndent(item));
+            if (item is null)
+            {
+                throw new ArgumentNullException(nameof(item));
+            }
+
+            return GameplayTagTreeRowGeometry.CalculateLabelRect(rowRect, GetContentIndent(item));
         }
 
         protected override TreeViewItem BuildRoot()
@@ -115,7 +148,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 id = 0,
                 depth = -1,
                 displayName = "Root",
-                children = new List<TreeViewItem>()
+                children = new List<TreeViewItem>(),
             };
             var items = new Dictionary<int, TreeViewItem>();
             for (var index = 0; index < _rows.Count; index++)
@@ -123,8 +156,16 @@ namespace Bun3.Gameplay.Editor.Tags
                 var row = _rows[index];
                 var item = new TreeViewItem(row.Id, 0, row.DisplaySegment);
                 _rowsById.Add(item.id, row);
-                if (!items.TryGetValue(row.ParentId, out var parent)) parent = root;
-                if (parent.children is null) parent.children = new List<TreeViewItem>();
+                if (!items.TryGetValue(row.ParentId, out var parent))
+                {
+                    parent = root;
+                }
+
+                if (parent.children is null)
+                {
+                    parent.children = new List<TreeViewItem>();
+                }
+
                 parent.children.Add(item);
                 items.Add(item.id, item);
             }
@@ -147,9 +188,11 @@ namespace Bun3.Gameplay.Editor.Tags
         protected override void SelectionChanged(IList<int> selectedIds)
         {
             base.SelectionChanged(selectedIds);
-            if (!_suppressSelectionChanged
+            if (
+                !_suppressSelectionChanged
                 && selectedIds.Count == 1
-                && _rowsById.TryGetValue(selectedIds[0], out var row))
+                && _rowsById.TryGetValue(selectedIds[0], out var row)
+            )
             {
                 RowSelected(row);
             }
@@ -161,9 +204,7 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void ExpandAncestors(TRow row)
         {
-            for (var parent = row.ParentId;
-                _rowsById.TryGetValue(parent, out var ancestor);
-                parent = ancestor.ParentId)
+            for (var parent = row.ParentId; _rowsById.TryGetValue(parent, out var ancestor); parent = ancestor.ParentId)
             {
                 SetExpanded(ancestor.Id, true);
             }
@@ -179,7 +220,7 @@ namespace Bun3.Gameplay.Editor.Tags
         AddSubTag = 1 << 2,
         Copy = 1 << 3,
         FindReferences = 1 << 4,
-        Delete = 1 << 5
+        Delete = 1 << 5,
     }
 
     internal sealed class GameplayTagTreeView : GameplayTagProjectionTreeView<GameplayTagTreeRowModel>
@@ -192,7 +233,11 @@ namespace Bun3.Gameplay.Editor.Tags
         internal event Action<GameplayTagTreeSelectionKey>? FindReferencesRequested;
         internal event Action<GameplayTagTreeSelectionKey>? DeleteRequested;
 
-        internal bool CanEditGameSource { get; set; } = true;
+        internal bool CanEditGameSource
+        {
+            get;
+            set;
+        } = true;
 
         internal GameplayTagTreeView(TreeViewState state)
             : base(state)
@@ -206,9 +251,12 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void RequestAction(GameplayTagTreeAction action, int id)
         {
-            if (!TryGetRow(id, out var row)) throw new ArgumentOutOfRangeException(nameof(id));
-            if ((GetAvailableActions(row, CanEditGameSource) & action) != action
-                || !IsSingleAction(action))
+            if (!TryGetRow(id, out var row))
+            {
+                throw new ArgumentOutOfRangeException(nameof(id));
+            }
+
+            if ((GetAvailableActions(row, CanEditGameSource) & action) != action || !IsSingleAction(action))
             {
                 throw new InvalidOperationException("The selected Source row does not permit this action.");
             }
@@ -216,30 +264,46 @@ namespace Bun3.Gameplay.Editor.Tags
             var key = row.SelectionKey;
             switch (action)
             {
-                case GameplayTagTreeAction.Rename: RenameRequested?.Invoke(key); break;
-                case GameplayTagTreeAction.EditComment: CommentEditRequested?.Invoke(key); break;
-                case GameplayTagTreeAction.AddSubTag: SubTagRequested?.Invoke(key); break;
-                case GameplayTagTreeAction.Copy: CopyRequested?.Invoke(key); break;
-                case GameplayTagTreeAction.FindReferences: FindReferencesRequested?.Invoke(key); break;
-                case GameplayTagTreeAction.Delete: DeleteRequested?.Invoke(key); break;
-                default: throw new ArgumentOutOfRangeException(nameof(action));
+                case GameplayTagTreeAction.Rename:
+                    RenameRequested?.Invoke(key);
+                    break;
+                case GameplayTagTreeAction.EditComment:
+                    CommentEditRequested?.Invoke(key);
+                    break;
+                case GameplayTagTreeAction.AddSubTag:
+                    SubTagRequested?.Invoke(key);
+                    break;
+                case GameplayTagTreeAction.Copy:
+                    CopyRequested?.Invoke(key);
+                    break;
+                case GameplayTagTreeAction.FindReferences:
+                    FindReferencesRequested?.Invoke(key);
+                    break;
+                case GameplayTagTreeAction.Delete:
+                    DeleteRequested?.Invoke(key);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(action));
             }
         }
 
-        internal static GameplayTagTreeAction GetAvailableActions(GameplayTagTreeRowModel row)
-            => GetAvailableActions(row, canEditGameSource: true);
+        internal static GameplayTagTreeAction GetAvailableActions(GameplayTagTreeRowModel row) =>
+            GetAvailableActions(row, canEditGameSource: true);
 
-        internal static GameplayTagTreeAction GetAvailableActions(
-            GameplayTagTreeRowModel row,
-            bool canEditGameSource)
+        internal static GameplayTagTreeAction GetAvailableActions(GameplayTagTreeRowModel row, bool canEditGameSource)
         {
-            if (row.IsSourceRoot) return GameplayTagTreeAction.None;
+            if (row.IsSourceRoot)
+            {
+                return GameplayTagTreeAction.None;
+            }
+
             if (row.IsReadOnly || !canEditGameSource)
             {
                 return GameplayTagTreeAction.Copy | GameplayTagTreeAction.FindReferences;
             }
 
-            var actions = GameplayTagTreeAction.Rename
+            var actions =
+                GameplayTagTreeAction.Rename
                 | GameplayTagTreeAction.EditComment
                 | GameplayTagTreeAction.AddSubTag
                 | GameplayTagTreeAction.Copy
@@ -272,15 +336,20 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal void SynchronizeSelection(string path)
         {
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
+
             if (path.Length == 0)
             {
                 SetSelection(Array.Empty<int>(), TreeViewSelectionOptions.None);
                 return;
             }
 
-            SynchronizeSelection(row => !row.IsSourceRoot
-                && string.Equals(row.Path, path, StringComparison.OrdinalIgnoreCase));
+            SynchronizeSelection(row =>
+                !row.IsSourceRoot && string.Equals(row.Path, path, StringComparison.OrdinalIgnoreCase)
+            );
         }
 
         internal static GUIContent CreateLabelContent(GameplayTagTreeRowModel row)
@@ -288,7 +357,9 @@ namespace Bun3.Gameplay.Editor.Tags
             if (row.IsSourceRoot)
             {
                 var label = row.DisplayName + (row.IsReadOnly ? "  [Read Only]" : string.Empty);
-                var tooltip = "Source: " + row.SourceId
+                var tooltip =
+                    "Source: "
+                    + row.SourceId
                     + (row.IsReadOnly ? "\nThis Source is read-only." : "\nThis Source is editable.");
                 return new GUIContent(label, tooltip);
             }
@@ -299,9 +370,16 @@ namespace Bun3.Gameplay.Editor.Tags
 
         protected override void ContextClickedItem(int id)
         {
-            if (!TryGetRow(id, out var row)) return;
+            if (!TryGetRow(id, out var row))
+            {
+                return;
+            }
+
             var actions = GetAvailableActions(row, CanEditGameSource);
-            if (actions == GameplayTagTreeAction.None) return;
+            if (actions == GameplayTagTreeAction.None)
+            {
+                return;
+            }
 
             var menu = new GenericMenu();
             AddActionItem(menu, actions, "Rename", GameplayTagTreeAction.Rename, id);
@@ -314,12 +392,14 @@ namespace Bun3.Gameplay.Editor.Tags
             Event.current.Use();
         }
 
-        protected override GUIContent CreateRowContent(GameplayTagTreeRowModel row) =>
-            CreateLabelContent(row);
+        protected override GUIContent CreateRowContent(GameplayTagTreeRowModel row) => CreateLabelContent(row);
 
         protected override void RowSelected(GameplayTagTreeRowModel row)
         {
-            if (!row.IsSourceRoot) TagSelected?.Invoke(row.SelectionKey);
+            if (!row.IsSourceRoot)
+            {
+                TagSelected?.Invoke(row.SelectionKey);
+            }
         }
 
         private void AddActionItem(
@@ -327,7 +407,8 @@ namespace Bun3.Gameplay.Editor.Tags
             GameplayTagTreeAction available,
             string label,
             GameplayTagTreeAction action,
-            int id)
+            int id
+        )
         {
             if ((available & action) == action)
             {

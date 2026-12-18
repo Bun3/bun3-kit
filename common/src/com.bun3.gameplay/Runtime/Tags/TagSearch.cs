@@ -14,9 +14,13 @@ namespace Bun3.Gameplay.Tags
                 var middle = low + ((high - low) >> 1);
                 comparisons++;
                 if (indices[middle] < target)
+                {
                     low = middle + 1;
+                }
                 else
+                {
                     high = middle;
+                }
             }
 
             return low;

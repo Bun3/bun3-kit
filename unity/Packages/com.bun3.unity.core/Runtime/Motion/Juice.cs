@@ -46,9 +46,20 @@ namespace Bun3.Unity.Core.Motion
         public static void Punch(Transform target, float scale = 1.15f, float seconds = 0.12f)
         {
             if (target == null)
+            {
                 return;
+            }
 
-            Start(new Entry { Kind = Kind.Punch, Target = target, Base = target.localScale, Amount = scale, Seconds = seconds });
+            Start(
+                new Entry
+                {
+                    Kind = Kind.Punch,
+                    Target = target,
+                    Base = target.localScale,
+                    Amount = scale,
+                    Seconds = seconds,
+                }
+            );
         }
 
         /// <summary>
@@ -58,39 +69,76 @@ namespace Bun3.Unity.Core.Motion
         public static void Shake(Transform target, float distance = 6f, float seconds = 0.18f)
         {
             if (target == null)
+            {
                 return;
+            }
 
-            Start(new Entry { Kind = Kind.Shake, Target = target, Base = target.localPosition, Amount = distance, Seconds = seconds });
+            Start(
+                new Entry
+                {
+                    Kind = Kind.Shake,
+                    Target = target,
+                    Base = target.localPosition,
+                    Amount = distance,
+                    Seconds = seconds,
+                }
+            );
         }
 
         /// <summary>Tints <paramref name="target"/> with <paramref name="color"/> and fades back to its own color.</summary>
         public static void Flash(Graphic target, Color color, float seconds = 0.15f)
         {
             if (target == null)
+            {
                 return;
+            }
 
-            Start(new Entry { Kind = Kind.Flash, Target = target, BaseColor = target.color, FlashColor = color, Seconds = seconds });
+            Start(
+                new Entry
+                {
+                    Kind = Kind.Flash,
+                    Target = target,
+                    BaseColor = target.color,
+                    FlashColor = color,
+                    Seconds = seconds,
+                }
+            );
         }
 
         /// <summary>Tints <paramref name="target"/> with <paramref name="color"/> and fades back to its own color.</summary>
         public static void Flash(SpriteRenderer target, Color color, float seconds = 0.15f)
         {
             if (target == null)
+            {
                 return;
+            }
 
-            Start(new Entry { Kind = Kind.Flash, Target = target, BaseColor = target.color, FlashColor = color, Seconds = seconds });
+            Start(
+                new Entry
+                {
+                    Kind = Kind.Flash,
+                    Target = target,
+                    BaseColor = target.color,
+                    FlashColor = color,
+                    Seconds = seconds,
+                }
+            );
         }
 
         private static void Start(Entry entry)
         {
             if (entry.Seconds <= 0f || !Application.isPlaying)
+            {
                 return;
+            }
 
             for (var i = 0; i < Entries.Count; i++)
             {
                 var running = Entries[i];
                 if (running.Kind != entry.Kind || running.Target != entry.Target)
+                {
                     continue;
+                }
 
                 entry.Base = running.Base;
                 entry.BaseColor = running.BaseColor;
@@ -101,8 +149,11 @@ namespace Bun3.Unity.Core.Motion
             Entries.Add(entry);
             if (!PlayerLoopSystemHelper.IsInserted(typeof(TickMarker)))
             {
-                PlayerLoopSystemHelper.InsertSystemAfter(typeof(TickMarker), Tick,
-                    typeof(UnityEngine.PlayerLoop.PreLateUpdate.ScriptRunBehaviourLateUpdate));
+                PlayerLoopSystemHelper.InsertSystemAfter(
+                    typeof(TickMarker),
+                    Tick,
+                    typeof(UnityEngine.PlayerLoop.PreLateUpdate.ScriptRunBehaviourLateUpdate)
+                );
             }
         }
 
@@ -122,9 +173,13 @@ namespace Bun3.Unity.Core.Motion
                 var t = Mathf.Clamp01(entry.Elapsed / entry.Seconds);
                 Apply(entry, t);
                 if (t >= 1f)
+                {
                     Entries.RemoveAt(i);
+                }
                 else
+                {
                     Entries[i] = entry;
+                }
             }
         }
 
@@ -133,9 +188,8 @@ namespace Bun3.Unity.Core.Motion
             switch (entry.Kind)
             {
                 case Kind.Punch:
-                    ((Transform)entry.Target).localScale = t >= 1f
-                        ? entry.Base
-                        : entry.Base * (1f + (entry.Amount - 1f) * Mathf.Sin(t * Mathf.PI));
+                    ((Transform)entry.Target).localScale =
+                        t >= 1f ? entry.Base : entry.Base * (1f + (entry.Amount - 1f) * Mathf.Sin(t * Mathf.PI));
                     break;
                 case Kind.Shake:
                     // Three swings that shrink linearly to rest.
@@ -145,9 +199,14 @@ namespace Bun3.Unity.Core.Motion
                 case Kind.Flash:
                     var color = t >= 1f ? entry.BaseColor : Color.Lerp(entry.FlashColor, entry.BaseColor, t);
                     if (entry.Target is Graphic graphic)
+                    {
                         graphic.color = color;
+                    }
                     else
+                    {
                         ((SpriteRenderer)entry.Target).color = color;
+                    }
+
                     break;
             }
         }

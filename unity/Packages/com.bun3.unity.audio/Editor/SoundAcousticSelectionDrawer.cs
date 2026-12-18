@@ -24,18 +24,25 @@ namespace Bun3.Unity.Audio.Editor
                 using (new EditorGUI.IndentLevelScope())
                 {
                     NextLine(ref line);
-                    SoundOverrideGUI.ProfileField(line, reference, editable, () => SoundDefOverrides.UseLocalAcoustics(selection));
+                    SoundOverrideGUI.ProfileField(line, reference, editable, () =>
+                        SoundDefOverrides.UseLocalAcoustics(selection)
+                    );
                     if (!reference.hasMultipleDifferentValues)
                     {
                         foreach (var field in SoundDefOverrides.AcousticFields)
                         {
-                            if (!IsVisible(selection, profile, field)) continue;
+                            if (!IsVisible(selection, profile, field))
+                            {
+                                continue;
+                            }
+
                             NextLine(ref line);
                             DrawField(line, selection, profile, field, editable);
                         }
                     }
                 }
             }
+
             EditorGUI.EndProperty();
         }
 
@@ -50,29 +57,59 @@ namespace Bun3.Unity.Audio.Editor
                 {
                     var profile = ProfileObject(reference);
                     foreach (var field in SoundDefOverrides.AcousticFields)
-                        if (IsVisible(property, profile, field)) lines++;
+                    {
+                        if (IsVisible(property, profile, field))
+                        {
+                            lines++;
+                        }
+                    }
                 }
             }
-            return lines * EditorGUIUtility.singleLineHeight
-                + (lines - 1) * EditorGUIUtility.standardVerticalSpacing;
+
+            return lines * EditorGUIUtility.singleLineHeight + (lines - 1) * EditorGUIUtility.standardVerticalSpacing;
         }
 
-        private static void DrawField(Rect rect, SerializedProperty selection, SerializedObject profile, SoundAcousticField field, bool editable)
+        private static void DrawField(
+            Rect rect,
+            SerializedProperty selection,
+            SerializedObject profile,
+            SoundAcousticField field,
+            bool editable
+        )
         {
             var inherited = profile != null && SoundDefOverrides.IsAcousticInherited(selection, field);
             if (profile != null && editable)
             {
-                SoundOverrideGUI.ContextMenu(rect, inherited,
-                    () => { selection.serializedObject.Update(); SoundDefOverrides.OverrideAcoustic(selection, field); },
-                    () => { selection.serializedObject.Update(); SoundDefOverrides.RevertAcoustic(selection, field); });
+                SoundOverrideGUI.ContextMenu(
+                    rect,
+                    inherited,
+                    () =>
+                    {
+                        selection.serializedObject.Update();
+                        SoundDefOverrides.OverrideAcoustic(selection, field);
+                    },
+                    () =>
+                    {
+                        selection.serializedObject.Update();
+                        SoundDefOverrides.RevertAcoustic(selection, field);
+                    }
+                );
             }
+
             SoundOverrideGUI.Field(rect, Shown(selection, profile, field), inherited, profile != null && !inherited);
         }
 
-        private static bool IsVisible(SerializedProperty selection, SerializedObject profile, SoundAcousticField field) =>
-            SoundAcousticSettingsGUI.IsVisible(field, dependency => Shown(selection, profile, dependency));
+        private static bool IsVisible(
+            SerializedProperty selection,
+            SerializedObject profile,
+            SoundAcousticField field
+        ) => SoundAcousticSettingsGUI.IsVisible(field, dependency => Shown(selection, profile, dependency));
 
-        private static SerializedProperty Shown(SerializedProperty selection, SerializedObject profile, SoundAcousticField field) =>
+        private static SerializedProperty Shown(
+            SerializedProperty selection,
+            SerializedObject profile,
+            SoundAcousticField field
+        ) =>
             profile != null && SoundDefOverrides.IsAcousticInherited(selection, field)
                 ? profile.FindProperty($"{nameof(SoundAcousticProfile.Settings)}.{field}")
                 : selection.FindPropertyRelative($"{nameof(SoundAcousticSelection.Local)}.{field}");
@@ -81,12 +118,17 @@ namespace Bun3.Unity.Audio.Editor
         private SerializedObject ProfileObject(SerializedProperty reference)
         {
             var profile = reference.hasMultipleDifferentValues ? null : reference.objectReferenceValue;
-            if (profile == null) return null;
+            if (profile == null)
+            {
+                return null;
+            }
+
             if (_profile == null || _profile.targetObject != profile)
             {
                 _profile?.Dispose();
                 _profile = new SerializedObject(profile);
             }
+
             _profile.Update();
             return _profile;
         }
@@ -100,21 +142,28 @@ namespace Bun3.Unity.Audio.Editor
         internal static void DrawLayout(SerializedProperty settings)
         {
             foreach (var field in SoundDefOverrides.AcousticFields)
+            {
                 if (IsVisible(field, dependency => settings.FindPropertyRelative(dependency.ToString())))
+                {
                     EditorGUILayout.PropertyField(settings.FindPropertyRelative(field.ToString()));
+                }
+            }
         }
 
         /// <summary>Whether <paramref name="field"/> applies, given the shown values of the fields it depends on.</summary>
-        internal static bool IsVisible(SoundAcousticField field, Func<SoundAcousticField, SerializedProperty> shown) => field switch
-        {
-            SoundAcousticField.AttenuationProfile => shown(SoundAcousticField.DistanceAttenuation).boolValue,
-            SoundAcousticField.MinDistance or SoundAcousticField.MaxDistance =>
-                shown(SoundAcousticField.DistanceAttenuation).boolValue && IsNone(shown(SoundAcousticField.AttenuationProfile)),
-            SoundAcousticField.SpatialBlendProfile => !shown(SoundAcousticField.InheritSpatialBlend).boolValue,
-            SoundAcousticField.MonoDistance or SoundAcousticField.FullSpatialDistance =>
-                !shown(SoundAcousticField.InheritSpatialBlend).boolValue && IsNone(shown(SoundAcousticField.SpatialBlendProfile)),
-            _ => true,
-        };
+        internal static bool IsVisible(SoundAcousticField field, Func<SoundAcousticField, SerializedProperty> shown) =>
+            field switch
+            {
+                SoundAcousticField.AttenuationProfile => shown(SoundAcousticField.DistanceAttenuation).boolValue,
+                SoundAcousticField.MinDistance or SoundAcousticField.MaxDistance => shown(
+                    SoundAcousticField.DistanceAttenuation
+                ).boolValue && IsNone(shown(SoundAcousticField.AttenuationProfile)),
+                SoundAcousticField.SpatialBlendProfile => !shown(SoundAcousticField.InheritSpatialBlend).boolValue,
+                SoundAcousticField.MonoDistance or SoundAcousticField.FullSpatialDistance => !shown(
+                    SoundAcousticField.InheritSpatialBlend
+                ).boolValue && IsNone(shown(SoundAcousticField.SpatialBlendProfile)),
+                _ => true,
+            };
 
         private static bool IsNone(SerializedProperty profile) =>
             !profile.hasMultipleDifferentValues && profile.objectReferenceValue == null;

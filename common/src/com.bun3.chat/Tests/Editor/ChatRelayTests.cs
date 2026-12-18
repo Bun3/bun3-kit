@@ -17,28 +17,54 @@ namespace Bun3.Chat.Tests
             policy.Channels[1] = 7;
         }
 
-        static ChatRelayOptions History(int capacity, int replay) => new ChatRelayOptions { HistoryCapacity = capacity, HistoryReplayCount = replay };
+        static ChatRelayOptions History(int capacity, int replay) =>
+            new ChatRelayOptions
+            {
+                HistoryCapacity = capacity,
+                HistoryReplayCount = replay
+            };
 
         static string[] Texts(IReadOnlyList<ChatMessage> messages)
         {
             var texts = new string[messages.Count];
-            for (int i = 0; i < texts.Length; i++) texts[i] = messages[i].Text;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = messages[i].Text;
+            }
+
             return texts;
         }
 
         static string[] Texts(ChatLog log)
         {
             var texts = new string[log.Count];
-            for (int i = 0; i < texts.Length; i++) texts[i] = log[i].Text;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = log[i].Text;
+            }
+
             return texts;
         }
 
         [Test]
         public void InvalidOptionsThrow()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, new ChatRelayOptions { MaxLength = 0 }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, new ChatRelayOptions { Burst = 0 }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, new ChatRelayOptions { BurstWindowMs = 0 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ChatRelay(policy, new ChatRelayOptions
+                {
+                    MaxLength = 0
+                })
+            );
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, new ChatRelayOptions
+            {
+                Burst = 0
+            }));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ChatRelay(policy, new ChatRelayOptions
+                {
+                    BurstWindowMs = 0
+                })
+            );
             Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, History(-1, 0)));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, History(5, -1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ChatRelay(policy, History(5, 6)));
@@ -50,18 +76,33 @@ namespace Bun3.Chat.Tests
         {
             string? seen = null;
             var options = History(5, 5);
-            options.TextFilter = text => { seen = text; return text.Replace("bad", "***"); };
+            options.TextFilter = text =>
+            {
+                seen = text;
+                return text.Replace("bad", "***");
+            };
             var relay = new ChatRelay(policy, options);
             Assert.That(relay.Submit(1, "  a bad word\n", 1, out var message), Is.EqualTo(ChatRejectReason.None));
             Assert.That(seen, Is.EqualTo("a bad word"));
             Assert.That(message.Text, Is.EqualTo("a *** word"));
-            Assert.That(Texts(relay.History!), Is.EqualTo(new[] { "a *** word" }));
+            Assert.That(Texts(relay.History!), Is.EqualTo(new[]
+            {
+                "a *** word"
+            }));
         }
 
         [Test]
         public void TextFilterResultThatFailsNormalizationRejectsWithoutSpendingBurst()
         {
-            var relay = new ChatRelay(policy, new ChatRelayOptions { Burst = 1, HistoryCapacity = 5, TextFilter = text => text == "x" ? " " : text });
+            var relay = new ChatRelay(
+                policy,
+                new ChatRelayOptions
+                {
+                    Burst = 1,
+                    HistoryCapacity = 5,
+                    TextFilter = text => text == "x" ? " " : text,
+                }
+            );
             Assert.That(relay.Submit(1, "x", 1, out var message), Is.EqualTo(ChatRejectReason.InvalidText));
             Assert.That(message.Text, Is.Null);
             Assert.That(relay.History!.Count, Is.Zero);
@@ -84,7 +125,10 @@ namespace Bun3.Chat.Tests
         [Test]
         public void PipelineReportsTheFirstFailingStage()
         {
-            var relay = new ChatRelay(policy, new ChatRelayOptions { Burst = 1 });
+            var relay = new ChatRelay(policy, new ChatRelayOptions
+            {
+                Burst = 1
+            });
             Assert.That(relay.Submit(9, "", 0, out _), Is.EqualTo(ChatRejectReason.UnknownSender));
             Assert.That(relay.Submit(1, " ", 0, out _), Is.EqualTo(ChatRejectReason.InvalidText));
             policy.Senders[2] = ("p2", "Bob");
@@ -97,10 +141,21 @@ namespace Bun3.Chat.Tests
         [Test]
         public void RejectedMessagesDoNotConsumeRateBudget()
         {
-            var relay = new ChatRelay(policy, new ChatRelayOptions { Burst = 2 });
-            for (int i = 0; i < 5; i++) relay.Submit(1, "", 0, out _);
+            var relay = new ChatRelay(policy, new ChatRelayOptions
+            {
+                Burst = 2
+            });
+            for (int i = 0; i < 5; i++)
+            {
+                relay.Submit(1, "", 0, out _);
+            }
+
             policy.Channels.Remove(1);
-            for (int i = 0; i < 5; i++) relay.Submit(1, "hi", 0, out _);
+            for (int i = 0; i < 5; i++)
+            {
+                relay.Submit(1, "hi", 0, out _);
+            }
+
             policy.Channels[1] = 7;
             Assert.That(relay.Submit(1, "a", 0, out _), Is.EqualTo(ChatRejectReason.None));
             Assert.That(relay.Submit(1, "b", 0, out _), Is.EqualTo(ChatRejectReason.None));
@@ -124,9 +179,21 @@ namespace Bun3.Chat.Tests
             var relay = new ChatRelay(policy);
             relay.Submit(1, "hi", 0, out var message);
             policy.Blocked.Add((3, 7));
-            var result = new List<ulong> { 99 };
-            relay.CollectRecipients(message, new ulong[] { 1, 2, 3 }, result);
-            Assert.That(result, Is.EqualTo(new ulong[] { 1, 2 }));
+            var result = new List<ulong>
+            {
+                99
+            };
+            relay.CollectRecipients(message, new ulong[]
+            {
+                1,
+                2,
+                3
+            }, result);
+            Assert.That(result, Is.EqualTo(new ulong[]
+            {
+                1,
+                2
+            }));
         }
 
         [Test]
@@ -138,7 +205,11 @@ namespace Bun3.Chat.Tests
             relay.Submit(1, " ", 0, out _);
             relay.Submit(1, "b", 0, out _);
             relay.Submit(1, "c", 0, out _);
-            Assert.That(Texts(relay.History!), Is.EqualTo(new[] { "b", "c" }));
+            Assert.That(Texts(relay.History!), Is.EqualTo(new[]
+            {
+                "b",
+                "c"
+            }));
         }
 
         [Test]
@@ -152,9 +223,16 @@ namespace Bun3.Chat.Tests
             policy.Channels[1] = 7;
             relay.Submit(1, "c", 0, out _);
             policy.Blocked.Add((5, 8));
-            var result = new List<ChatMessage> { new ChatMessage(0, "x", "x", "junk", 0, 0) };
+            var result = new List<ChatMessage>
+            {
+                new ChatMessage(0, "x", "x", "junk", 0, 0)
+            };
             relay.CollectReplay(5, result);
-            Assert.That(Texts(result), Is.EqualTo(new[] { "b", "c" }));
+            Assert.That(Texts(result), Is.EqualTo(new[]
+            {
+                "b",
+                "c"
+            }));
         }
 
         [Test]
@@ -171,12 +249,32 @@ namespace Bun3.Chat.Tests
         public void SeedHistoryCopiesInOrderAndKeepsNewest()
         {
             var source = new ChatLog(10);
-            foreach (var text in new[] { "a", "b", "c", "d" }) source.Add(new ChatMessage(1, "p1", "Alice", text, 7, 0));
+            foreach (var text in new[]
+            {
+                "a",
+                "b",
+                "c",
+                "d"
+            })
+            {
+                source.Add(new ChatMessage(1, "p1", "Alice", text, 7, 0));
+            }
+
             var relay = new ChatRelay(policy, History(3, 3));
             relay.SeedHistory(source);
-            Assert.That(Texts(relay.History!), Is.EqualTo(new[] { "b", "c", "d" }));
+            Assert.That(Texts(relay.History!), Is.EqualTo(new[]
+            {
+                "b",
+                "c",
+                "d"
+            }));
             relay.SeedHistory(relay.History!);
-            Assert.That(Texts(relay.History!), Is.EqualTo(new[] { "b", "c", "d" }));
+            Assert.That(Texts(relay.History!), Is.EqualTo(new[]
+            {
+                "b",
+                "c",
+                "d"
+            }));
             var off = new ChatRelay(policy);
             Assert.DoesNotThrow(() => off.SeedHistory(source));
             Assert.That(off.History, Is.Null);
@@ -185,7 +283,11 @@ namespace Bun3.Chat.Tests
         [Test]
         public void ClearEmptiesHistoryAndResetsRateLimit()
         {
-            var relay = new ChatRelay(policy, new ChatRelayOptions { Burst = 1, HistoryCapacity = 5 });
+            var relay = new ChatRelay(policy, new ChatRelayOptions
+            {
+                Burst = 1,
+                HistoryCapacity = 5
+            });
             relay.Submit(1, "a", 0, out _);
             Assert.That(relay.Submit(1, "b", 1, out _), Is.EqualTo(ChatRejectReason.RateLimited));
             relay.Clear();

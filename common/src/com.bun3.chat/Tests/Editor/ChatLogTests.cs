@@ -11,7 +11,11 @@ namespace Bun3.Chat.Tests
         static string[] Texts(ChatLog log)
         {
             var texts = new string[log.Count];
-            for (int i = 0; i < texts.Length; i++) texts[i] = log[i].Text;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = log[i].Text;
+            }
+
             return texts;
         }
 
@@ -22,16 +26,36 @@ namespace Bun3.Chat.Tests
             log.Add(Message("a"));
             log.Add(Message("b"));
             Assert.That(log.Capacity, Is.EqualTo(3));
-            Assert.That(Texts(log), Is.EqualTo(new[] { "a", "b" }));
+            Assert.That(Texts(log), Is.EqualTo(new[]
+            {
+                "a",
+                "b"
+            }));
         }
 
         [Test]
         public void OverwritesOldestWhenFull()
         {
             var log = new ChatLog(3);
-            foreach (var text in new[] { "a", "b", "c", "d", "e" }) log.Add(Message(text));
+            foreach (var text in new[]
+            {
+                "a",
+                "b",
+                "c",
+                "d",
+                "e"
+            })
+            {
+                log.Add(Message(text));
+            }
+
             Assert.That(log.Count, Is.EqualTo(3));
-            Assert.That(Texts(log), Is.EqualTo(new[] { "c", "d", "e" }));
+            Assert.That(Texts(log), Is.EqualTo(new[]
+            {
+                "c",
+                "d",
+                "e"
+            }));
         }
 
         [Test]
@@ -39,15 +63,25 @@ namespace Bun3.Chat.Tests
         {
             var log = new ChatLog(3);
             log.Add(Message("a"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = log[1]; });
-            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = log[-1]; });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = log[1];
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = log[-1];
+            });
         }
 
         [Test]
         public void UnreadIsCappedAtCapacityAndResetByMarkRead()
         {
             var log = new ChatLog(2);
-            for (int i = 0; i < 5; i++) log.Add(Message("x"));
+            for (int i = 0; i < 5; i++)
+            {
+                log.Add(Message("x"));
+            }
+
             Assert.That(log.Unread, Is.EqualTo(2));
             log.MarkRead();
             Assert.That(log.Unread, Is.EqualTo(0));
@@ -73,14 +107,21 @@ namespace Bun3.Chat.Tests
         public void ClearEmptiesButKeepsTotalAdded()
         {
             var log = new ChatLog(3);
-            for (int i = 0; i < 5; i++) log.Add(Message("x"));
+            for (int i = 0; i < 5; i++)
+            {
+                log.Add(Message("x"));
+            }
+
             Assert.That(log.TotalAdded, Is.EqualTo(5));
             log.Clear();
             Assert.That(log.Count, Is.EqualTo(0));
             Assert.That(log.Unread, Is.EqualTo(0));
             Assert.That(log.TotalAdded, Is.EqualTo(5));
             log.Add(Message("new"));
-            Assert.That(Texts(log), Is.EqualTo(new[] { "new" }));
+            Assert.That(Texts(log), Is.EqualTo(new[]
+            {
+                "new"
+            }));
             Assert.That(log.TotalAdded, Is.EqualTo(6));
         }
 

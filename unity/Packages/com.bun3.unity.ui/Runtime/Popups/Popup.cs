@@ -36,16 +36,32 @@ namespace Bun3.Unity.UI.Popups
         }
 
         /// <summary>Key that opened this instance. Retains the last value when not in a stack.</summary>
-        public PopupKey Key { get; private set; }
+        public PopupKey Key
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Sorting layer. Higher is on top; within a layer, later pushes are on top.</summary>
-        public int Layer { get; private set; }
+        public int Layer
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Current lifecycle phase.</summary>
-        public PopupPhase Phase { get; private set; }
+        public PopupPhase Phase
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Owning stack, or null when not in a stack.</summary>
-        public PopupStack Stack { get; private set; }
+        public PopupStack Stack
+        {
+            get;
+            private set;
+        }
 
         /// <summary>Marks that a close was requested during the open transition and must run after it completes.</summary>
         internal bool CloseRequested;
@@ -60,7 +76,9 @@ namespace Bun3.Unity.UI.Popups
         public UniTask WaitUntilClosedAsync()
         {
             if (Phase == PopupPhase.None)
+            {
                 return UniTask.CompletedTask;
+            }
 
             _closedSource ??= new UniTaskCompletionSource();
             return _closedSource.Task;
@@ -80,7 +98,9 @@ namespace Bun3.Unity.UI.Popups
         /// </summary>
         /// <param name="stackIndex">Index within the stack (0 = bottom).</param>
         /// <param name="isTopmost">Whether this is the topmost popup of the whole stack.</param>
-        protected internal virtual void OnStackOrderChanged(int stackIndex, bool isTopmost) { }
+        protected internal virtual void OnStackOrderChanged(int stackIndex, bool isTopmost)
+        {
+        }
 
         internal void Attach(PopupStack stack, PopupKey key, int layer)
         {
@@ -96,7 +116,9 @@ namespace Bun3.Unity.UI.Popups
         }
 
         /// <summary>Reset point for assembly-internal derived types at session start (stack insertion).</summary>
-        private protected virtual void OnAttached() { }
+        private protected virtual void OnAttached()
+        {
+        }
 
         internal void SetPhase(PopupPhase phase) => Phase = phase;
 

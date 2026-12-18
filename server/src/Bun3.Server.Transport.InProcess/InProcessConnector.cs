@@ -33,11 +33,16 @@ namespace Bun3.Server.Transport.InProcess
             if (serverHandler == null)
             {
                 throw new InvalidOperationException(
-                    "InProcess listener is not accepting connections (not started or already stopped).");
+                    "InProcess listener is not accepting connections (not started or already stopped)."
+                );
             }
 
             var client = new InProcessConnection(InProcessTransport.NextConnectionId(), _maxQueuedPackets, handler);
-            var server = new InProcessConnection(InProcessTransport.NextConnectionId(), _maxQueuedPackets, serverHandler);
+            var server = new InProcessConnection(
+                InProcessTransport.NextConnectionId(),
+                _maxQueuedPackets,
+                serverHandler
+            );
             client.Link(server);
             server.Link(client);
 

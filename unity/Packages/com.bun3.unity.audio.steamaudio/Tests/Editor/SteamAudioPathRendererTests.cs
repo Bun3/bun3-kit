@@ -1,16 +1,25 @@
-using UnityEngine.TestTools.Constraints;
-using Is = NUnit.Framework.Is;
 using System;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 using SA = global::SteamAudio;
 
 namespace Bun3.Unity.Audio.SteamAudio.Tests
 {
     public sealed class SteamAudioPathRendererTests
     {
-        private delegate void RenderFrame(float[] mono, float[] stereo, float[] coefficients,
-            float low, float mid, float high, SA.CoordinateSpace3 listener, float gain, bool normalizeEq);
+        private delegate void RenderFrame(
+            float[] mono,
+            float[] stereo,
+            float[] coefficients,
+            float low,
+            float mid,
+            float high,
+            SA.CoordinateSpace3 listener,
+            float gain,
+            bool normalizeEq
+        );
 
         private sealed class Renderer : IDisposable
         {
@@ -25,6 +34,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
                 Render = (RenderFrame)Delegate.CreateDelegate(typeof(RenderFrame), _instance, type.GetMethod("Render"));
                 Reset = (Action)Delegate.CreateDelegate(typeof(Action), _instance, type.GetMethod("Reset"));
             }
+
             public void Dispose() => _instance.Dispose();
         }
 
@@ -35,13 +45,36 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             return type;
         }
 
-        private static SA.CoordinateSpace3 Listener => new SA.CoordinateSpace3
-        {
-            right = new SA.Vector3 { x = 1 }, up = new SA.Vector3 { y = 1 }, ahead = new SA.Vector3 { z = -1 }
-        };
+        private static SA.CoordinateSpace3 Listener =>
+            new SA.CoordinateSpace3
+            {
+                right = new SA.Vector3
+                {
+                    x = 1
+                },
+                up = new SA.Vector3
+                {
+                    y = 1
+                },
+                ahead = new SA.Vector3
+                {
+                    z = -1
+                },
+            };
 
-        private static SA.HRTF CreateHrtf(SA.Context context) => new SA.HRTF(context,
-            new SA.AudioSettings { samplingRate = 48000, frameSize = 256 }, null, null, 0, SA.HRTFNormType.None);
+        private static SA.HRTF CreateHrtf(SA.Context context) =>
+            new SA.HRTF(
+                context,
+                new SA.AudioSettings
+                {
+                    samplingRate = 48000,
+                    frameSize = 256
+                },
+                null,
+                null,
+                0,
+                SA.HRTFNormType.None
+            );
 
         private static double Energy(float[] samples)
         {
@@ -51,6 +84,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
                 Assert.That(float.IsNaN(sample) || float.IsInfinity(sample), Is.False);
                 energy += sample * sample;
             }
+
             return energy;
         }
 
@@ -70,22 +104,54 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             {
                 using var renderer = new Renderer(context, hrtf);
                 var mono = new float[256];
-                for (int i = 0; i < mono.Length; i++) mono[i] = (float)Math.Sin(i * 0.17) * 0.1f;
+                for (int i = 0; i < mono.Length; i++)
+                {
+                    mono[i] = (float)Math.Sin(i * 0.17) * 0.1f;
+                }
+
                 var left = new float[512];
                 var right = new float[512];
-                var leftCoefficients = new[] { 0.2820948f, 0.4886025f, 0f, 0f };
-                var rightCoefficients = new[] { 0.2820948f, -0.4886025f, 0f, 0f };
-                for (int i = 0; i < 8; i++) renderer.Render(mono, left, leftCoefficients, 1, 1, 1, Listener, 1, false);
+                var leftCoefficients = new[]
+                {
+                    0.2820948f,
+                    0.4886025f,
+                    0f,
+                    0f
+                };
+                var rightCoefficients = new[]
+                {
+                    0.2820948f,
+                    -0.4886025f,
+                    0f,
+                    0f
+                };
+                for (int i = 0; i < 8; i++)
+                {
+                    renderer.Render(mono, left, leftCoefficients, 1, 1, 1, Listener, 1, false);
+                }
+
                 renderer.Reset();
-                for (int i = 0; i < 8; i++) renderer.Render(mono, right, rightCoefficients, 1, 1, 1, Listener, 1, false);
+                for (int i = 0; i < 8; i++)
+                {
+                    renderer.Render(mono, right, rightCoefficients, 1, 1, 1, Listener, 1, false);
+                }
+
                 Assert.That(Energy(left), Is.GreaterThan(1e-8));
                 Assert.That(Energy(right), Is.GreaterThan(1e-8));
                 double difference = 0;
-                for (int i = 0; i < left.Length; i++) difference += Math.Abs(left[i] - right[i]);
+                for (int i = 0; i < left.Length; i++)
+                {
+                    difference += Math.Abs(left[i] - right[i]);
+                }
+
                 TestContext.WriteLine("Direction sample difference: " + difference);
                 Assert.That(difference, Is.GreaterThan(1e-5));
             }
-            finally { hrtf.Release(); context.Release(); }
+            finally
+            {
+                hrtf.Release();
+                context.Release();
+            }
         }
 
         [Test]
@@ -97,9 +163,17 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             try
             {
                 using var renderer = new Renderer(context, hrtf);
-                var mono = new float[256]; mono[0] = 1;
-                var first = new float[512]; var second = new float[512];
-                var coefficients = new[] { 0.2820948f, 0.4886025f, 0f, 0f };
+                var mono = new float[256];
+                mono[0] = 1;
+                var first = new float[512];
+                var second = new float[512];
+                var coefficients = new[]
+                {
+                    0.2820948f,
+                    0.4886025f,
+                    0f,
+                    0f
+                };
                 renderer.Render(mono, first, coefficients, 1, 1, 1, Listener, 1, false);
                 renderer.Reset();
                 renderer.Render(mono, second, coefficients, 1, 1, 1, Listener, 1, false);
@@ -110,9 +184,17 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
                 renderer.Reset();
                 Array.Clear(mono, 0, mono.Length);
                 renderer.Render(mono, second, coefficients, 1, 1, 1, Listener, 1, false);
-                Assert.That(Energy(second), Is.LessThan(1e-12), "Reset silence allows native floating-point filter noise.");
+                Assert.That(
+                    Energy(second),
+                    Is.LessThan(1e-12),
+                    "Reset silence allows native floating-point filter noise."
+                );
             }
-            finally { hrtf.Release(); context.Release(); }
+            finally
+            {
+                hrtf.Release();
+                context.Release();
+            }
         }
 
         [Test]
@@ -122,10 +204,18 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             var context = new SA.Context();
             var hrtf = CreateHrtf(context);
             using var renderer = new Renderer(context, hrtf);
-            hrtf.Release(); context.Release();
-            var mono = new float[256]; mono[0] = 1;
+            hrtf.Release();
+            context.Release();
+            var mono = new float[256];
+            mono[0] = 1;
             var stereo = new float[512];
-            renderer.Render(mono, stereo, new[] { 0.2820948f, 0.4886025f, 0f, 0f }, 1, 1, 1, Listener, 1, false);
+            renderer.Render(mono, stereo, new[]
+            {
+                0.2820948f,
+                0.4886025f,
+                0f,
+                0f
+            }, 1, 1, 1, Listener, 1, false);
             Assert.That(Energy(stereo), Is.GreaterThan(1e-8));
             renderer.Dispose();
             Assert.DoesNotThrow(() => renderer.Dispose());
@@ -141,19 +231,42 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             try
             {
                 using var renderer = new Renderer(context, hrtf);
-                var mono = new float[256]; var stereo = new float[512];
-                var coefficients = new[] { 0.2820948f, 0.4886025f, 0f, 0f };
-                var listener = Listener;
-                for (int i = 0; i < 32; i++) renderer.Render(mono, stereo, coefficients, 1, 1, 1, listener, 1, false);
-                Assert.That(() => System.GC.KeepAlive(new byte[1024]),
-                    UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
-                    "GC allocation recorder must detect a known allocation before measuring this path.");
-                Assert.That(() =>
+                var mono = new float[256];
+                var stereo = new float[512];
+                var coefficients = new[]
                 {
-                    for (int i = 0; i < 100; i++) renderer.Render(mono, stereo, coefficients, 1, 1, 1, listener, 1, false);
-                }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+                    0.2820948f,
+                    0.4886025f,
+                    0f,
+                    0f
+                };
+                var listener = Listener;
+                for (int i = 0; i < 32; i++)
+                {
+                    renderer.Render(mono, stereo, coefficients, 1, 1, 1, listener, 1, false);
+                }
+
+                Assert.That(
+                    () => System.GC.KeepAlive(new byte[1024]),
+                    UnityEngine.TestTools.Constraints.Is.AllocatingGCMemory(),
+                    "GC allocation recorder must detect a known allocation before measuring this path."
+                );
+                Assert.That(
+                    () =>
+                    {
+                        for (int i = 0; i < 100; i++)
+                        {
+                            renderer.Render(mono, stereo, coefficients, 1, 1, 1, listener, 1, false);
+                        }
+                    },
+                    UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory()
+                );
             }
-            finally { hrtf.Release(); context.Release(); }
+            finally
+            {
+                hrtf.Release();
+                context.Release();
+            }
         }
 
         [Test]
@@ -176,21 +289,46 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             try
             {
                 using var renderer = new Renderer(context, hrtf);
-                var mono = new float[256]; var stereo = new float[512];
-                var coefficients = new[] { 0.2820948f, 0.4886025f, 0f, 0f };
-                Assert.Throws<ArgumentException>(() => renderer.Render(new float[255], stereo, coefficients, 1, 1, 1, Listener, 1, false));
-                Assert.Throws<ArgumentException>(() => renderer.Render(mono, new float[511], coefficients, 1, 1, 1, Listener, 1, false));
-                Assert.Throws<ArgumentException>(() => renderer.Render(mono, stereo, new float[3], 1, 1, 1, Listener, 1, false));
-                Assert.Throws<ArgumentOutOfRangeException>(() => renderer.Render(mono, stereo, coefficients, float.NaN, 1, 1, Listener, 1, false));
-                Assert.Throws<ArgumentOutOfRangeException>(() => renderer.Render(mono, stereo, coefficients, 1, 1, 1, Listener, -1, false));
-                Assert.Throws<ArgumentException>(() => renderer.Render(mono, stereo, coefficients, 1, 1, 1, default, 1, false));
+                var mono = new float[256];
+                var stereo = new float[512];
+                var coefficients = new[]
+                {
+                    0.2820948f,
+                    0.4886025f,
+                    0f,
+                    0f
+                };
+                Assert.Throws<ArgumentException>(() =>
+                    renderer.Render(new float[255], stereo, coefficients, 1, 1, 1, Listener, 1, false)
+                );
+                Assert.Throws<ArgumentException>(() =>
+                    renderer.Render(mono, new float[511], coefficients, 1, 1, 1, Listener, 1, false)
+                );
+                Assert.Throws<ArgumentException>(() =>
+                    renderer.Render(mono, stereo, new float[3], 1, 1, 1, Listener, 1, false)
+                );
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    renderer.Render(mono, stereo, coefficients, float.NaN, 1, 1, Listener, 1, false)
+                );
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    renderer.Render(mono, stereo, coefficients, 1, 1, 1, Listener, -1, false)
+                );
+                Assert.Throws<ArgumentException>(() =>
+                    renderer.Render(mono, stereo, coefficients, 1, 1, 1, default, 1, false)
+                );
                 mono[0] = float.PositiveInfinity;
-                Assert.Throws<ArgumentOutOfRangeException>(() => renderer.Render(mono, stereo, coefficients, 1, 1, 1, Listener, 1, false));
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    renderer.Render(mono, stereo, coefficients, 1, 1, 1, Listener, 1, false)
+                );
                 mono[0] = 1;
                 renderer.Render(mono, stereo, coefficients, 1, 1, 1, Listener, 1, false);
                 Assert.That(Energy(stereo), Is.GreaterThan(1e-8));
             }
-            finally { hrtf.Release(); context.Release(); }
+            finally
+            {
+                hrtf.Release();
+                context.Release();
+            }
         }
     }
 }

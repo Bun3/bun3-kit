@@ -75,7 +75,8 @@ namespace Bun3.Server.Core
             if (_notifying)
             {
                 throw new InvalidOperationException(
-                    "Cannot begin a transaction while participants are being notified — commit and rollback hooks must not open a transaction.");
+                    "Cannot begin a transaction while participants are being notified — commit and rollback hooks must not open a transaction."
+                );
             }
 
             if (_active)
@@ -129,14 +130,26 @@ namespace Bun3.Server.Core
             {
                 for (var i = 0; i < _participants.Count; i++)
                 {
-                    try { _participants[i].OnCommit(); }
-                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                    try
+                    {
+                        _participants[i].OnCommit();
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
                 }
 
                 for (var i = 0; i < _participants.Count; i++)
                 {
-                    try { _participants[i].OnCommitted(); }
-                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                    try
+                    {
+                        _participants[i].OnCommitted();
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
                 }
             }
             finally
@@ -163,8 +176,14 @@ namespace Bun3.Server.Core
                 // Reverse enlist order.
                 for (var i = _participants.Count - 1; i >= 0; i--)
                 {
-                    try { _participants[i].OnRollback(); }
-                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                    try
+                    {
+                        _participants[i].OnRollback();
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
                 }
             }
             finally
@@ -178,8 +197,16 @@ namespace Bun3.Server.Core
 
         private static void ThrowErrors(List<Exception>? errors)
         {
-            if (errors == null) return;
-            if (errors.Count == 1) ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            if (errors == null)
+            {
+                return;
+            }
+
+            if (errors.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            }
+
             throw new AggregateException(errors);
         }
     }

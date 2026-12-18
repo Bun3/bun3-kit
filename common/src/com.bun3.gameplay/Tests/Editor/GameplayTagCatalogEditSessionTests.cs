@@ -18,8 +18,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Add_comment_and_imported_rows_serialize_only_canonical_lowercase()
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ABILITY\",\"comment\":\"\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"ABILITY\",\"comment\":\"\"}]}");
 
             session.Add("Ability.Jump", "Jump skill");
             session.SetComment("ABILITY", "Skill root");
@@ -36,17 +35,17 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Commenting_an_implicit_game_parent_promotes_only_that_parent()
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}]}");
 
             session.SetComment("ABILITY", "ability root");
 
-            Assert.That(session.Tags.Select(row => row.Name),
-                Is.EqualTo(new[] { "ability", "ability.jump" }));
-            Assert.That(session.Tags.Single(row => row.Name == "ability").Comment,
-                Is.EqualTo("ability root"));
-            Assert.That(session.Tags.Single(row => row.Name == "ability.jump").Comment,
-                Is.EqualTo("jump"));
+            Assert.That(session.Tags.Select(row => row.Name), Is.EqualTo(new[]
+            {
+                "ability",
+                "ability.jump"
+            }));
+            Assert.That(session.Tags.Single(row => row.Name == "ability").Comment, Is.EqualTo("ability root"));
+            Assert.That(session.Tags.Single(row => row.Name == "ability.jump").Comment, Is.EqualTo("jump"));
         }
 
         [Test]
@@ -54,19 +53,20 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Movement.Run.Fast\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"Legacy.Run\",\"to\":\"State.Movement.Run\"}]}");
+                    + "\"redirects\":[{\"from\":\"Legacy.Run\",\"to\":\"State.Movement.Run\"}]}"
+            );
 
             var result = session.RenameSubtree("STATE.MOVEMENT.RUN", "Sprint");
 
             Assert.That(result.NewPath, Is.EqualTo("state.movement.sprint"));
             Assert.That(session.Serialize(), Does.Contain("state.movement.sprint.fast"));
             Assert.That(session.Serialize(), Does.Not.Contain("Sprint"));
-            Assert.That(GetRedirectTarget(session, "state.movement.run"),
-                Is.EqualTo("state.movement.sprint"));
-            Assert.That(GetRedirectTarget(session, "state.movement.run.fast"),
-                Is.EqualTo("state.movement.sprint.fast"));
-            Assert.That(GetRedirectTarget(session, "legacy.run"),
-                Is.EqualTo("state.movement.sprint"));
+            Assert.That(GetRedirectTarget(session, "state.movement.run"), Is.EqualTo("state.movement.sprint"));
+            Assert.That(
+                GetRedirectTarget(session, "state.movement.run.fast"),
+                Is.EqualTo("state.movement.sprint.fast")
+            );
+            Assert.That(GetRedirectTarget(session, "legacy.run"), Is.EqualTo("state.movement.sprint"));
         }
 
         [Test]
@@ -75,12 +75,16 @@ namespace Bun3.Gameplay.Unity.Tests
             var package = Package("bun3.gameplay", "ability.jump");
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"game\"}]}",
-                package);
+                package
+            );
 
             var result = session.RenameSubtree("ability.jump", "leap");
 
             Assert.That(result.NewPath, Is.EqualTo("ability.leap"));
-            Assert.That(result.ShadowedOldPaths, Is.EqualTo(new[] { "ability.jump" }));
+            Assert.That(result.ShadowedOldPaths, Is.EqualTo(new[]
+            {
+                "ability.jump"
+            }));
             Assert.That(session.Tags.Single().Name, Is.EqualTo("ability.leap"));
             Assert.That(package.Tags.Single().Name, Is.EqualTo("ability.jump"));
             Assert.That(session.LastCompilation!.Catalog!.TryGet("ability.jump", out _), Is.True);
@@ -93,11 +97,11 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"\"},"
-                + "{\"name\":\"ability.leap.child\",\"comment\":\"\"}]}");
+                    + "{\"name\":\"ability.leap.child\",\"comment\":\"\"}]}"
+            );
             var before = session.Serialize();
 
-            Assert.Throws<InvalidOperationException>(
-                () => session.RenameSubtree("ability.jump", "leap"));
+            Assert.Throws<InvalidOperationException>(() => session.RenameSubtree("ability.jump", "leap"));
 
             Assert.That(session.Serialize(), Is.EqualTo(before));
         }
@@ -108,7 +112,8 @@ namespace Bun3.Gameplay.Unity.Tests
             var package = Package("bun3.gameplay", "ability.leap");
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"\"}]}",
-                package);
+                package
+            );
 
             var result = session.RenameSubtree("ability.jump", "Leap");
 
@@ -116,15 +121,16 @@ namespace Bun3.Gameplay.Unity.Tests
             Assert.That(result.ShadowedOldPaths, Is.Empty);
             Assert.That(session.Tags.Single().Name, Is.EqualTo("ability.leap"));
             Assert.That(session.LastCompilation!.Catalog!.Count, Is.EqualTo(2));
-            Assert.That(session.LastCompilation.Catalog.GetRequired("ability.leap").Index,
-                Is.EqualTo(session.LastCompilation.Catalog.GetRequired("ABILITY.LEAP").Index));
+            Assert.That(
+                session.LastCompilation.Catalog.GetRequired("ability.leap").Index,
+                Is.EqualTo(session.LastCompilation.Catalog.GetRequired("ABILITY.LEAP").Index)
+            );
         }
 
         [Test]
         public void Renaming_an_implicit_game_parent_moves_descendants_and_redirects_both_active_paths()
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"Ability.Jump\",\"comment\":\"jump\"}]}");
 
             var result = session.RenameSubtree("ABILITY", "Skill");
 
@@ -140,8 +146,9 @@ namespace Bun3.Gameplay.Unity.Tests
             var package = Package("bun3.gameplay", "ability.other", "skill.other");
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"jump\"}],"
-                + "\"redirects\":[{\"from\":\"legacy.other\",\"to\":\"ability.other\"}]}",
-                package);
+                    + "\"redirects\":[{\"from\":\"legacy.other\",\"to\":\"ability.other\"}]}",
+                package
+            );
 
             var result = session.RenameSubtree("ability", "skill");
 
@@ -158,8 +165,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [TestCase("")]
         public void Rename_rejects_a_non_segment_and_preserves_the_document(string newSegment)
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"state.dead\",\"comment\":\"\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"state.dead\",\"comment\":\"\"}]}");
             var before = session.Serialize();
 
             Assert.Throws<ArgumentException>(() => session.RenameSubtree("state.dead", newSegment));
@@ -169,8 +175,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Case_only_rename_is_a_semantic_no_op_without_a_redirect()
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}]}");
             var before = session.Serialize();
 
             var result = session.RenameSubtree("STATE.DEAD", "DEAD");
@@ -187,12 +192,16 @@ namespace Bun3.Gameplay.Unity.Tests
             var package = Package("bun3.gameplay", "ability.package");
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability\",\"comment\":\"root\"},"
-                + "{\"name\":\"ability.jump\",\"comment\":\"jump\"}]}",
-                package);
+                    + "{\"name\":\"ability.jump\",\"comment\":\"jump\"}]}",
+                package
+            );
 
             session.DeleteExact("ABILITY");
 
-            Assert.That(session.Tags.Select(row => row.Name), Is.EqualTo(new[] { "ability.jump" }));
+            Assert.That(session.Tags.Select(row => row.Name), Is.EqualTo(new[]
+            {
+                "ability.jump"
+            }));
             Assert.That(package.Tags.Single().Name, Is.EqualTo("ability.package"));
             Assert.That(session.LastCompilation!.Catalog!.TryGet("ability", out _), Is.True);
             Assert.That(session.LastCompilation.Catalog.TryGet("ability.jump", out _), Is.True);
@@ -202,8 +211,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Delete_exact_rejects_an_implicit_only_game_node_byte_for_byte()
         {
-            var session = OpenGame(
-                "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"\"}]}");
+            var session = OpenGame("{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"\"}]}");
             var before = session.Serialize();
 
             Assert.Throws<InvalidOperationException>(() => session.DeleteExact("ability"));
@@ -216,11 +224,11 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"ability.jump\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"legacy.jump\",\"to\":\"ability.jump\"}]}");
+                    + "\"redirects\":[{\"from\":\"legacy.jump\",\"to\":\"ability.jump\"}]}"
+            );
             var before = session.Serialize();
 
-            var error = Assert.Throws<InvalidOperationException>(
-                () => session.DeleteExact("ability.jump"));
+            var error = Assert.Throws<InvalidOperationException>(() => session.DeleteExact("ability.jump"));
 
             Assert.That(error!.Message, Does.Contain("B3TAG2004"));
             Assert.That(session.Serialize(), Is.EqualTo(before));
@@ -244,9 +252,7 @@ namespace Bun3.Gameplay.Unity.Tests
 
             warningPaths[count] = "state.x65534";
 
-            var shadowed = GameplayTagCatalogEditSession.ExtractShadowedOldPaths(
-                renamedPaths,
-                warningPaths);
+            var shadowed = GameplayTagCatalogEditSession.ExtractShadowedOldPaths(renamedPaths, warningPaths);
 
             Assert.That(shadowed.Count, Is.EqualTo(count));
             Assert.That(shadowed[0], Is.EqualTo("state.x00000"));
@@ -258,10 +264,15 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"State.Dead\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"},"
-                + "{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}");
+                    + "\"redirects\":[{\"from\":\"State.Killed\",\"to\":\"State.Dead\"},"
+                    + "{\"from\":\"State.Gone\",\"to\":\"State.Dead\"}]}"
+            );
 
-            var removed = session.RemoveRedirects(new[] { "state.killed", "STATE.GONE" });
+            var removed = session.RemoveRedirects(new[]
+            {
+                "state.killed",
+                "STATE.GONE"
+            });
 
             Assert.That(removed, Is.EqualTo(2));
             Assert.That(session.Redirects, Is.Empty);
@@ -272,11 +283,17 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"state.dead\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"state.killed\",\"to\":\"state.dead\"}]}");
+                    + "\"redirects\":[{\"from\":\"state.killed\",\"to\":\"state.dead\"}]}"
+            );
             var before = session.Serialize();
 
-            Assert.Throws<InvalidOperationException>(
-                () => session.RemoveRedirects(new[] { "state.killed", "missing.old" }));
+            Assert.Throws<InvalidOperationException>(() =>
+                session.RemoveRedirects(new[]
+                {
+                    "state.killed",
+                    "missing.old"
+                })
+            );
             Assert.That(session.Serialize(), Is.EqualTo(before));
         }
 
@@ -285,16 +302,24 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var session = OpenGame(
                 "{\"schemaVersion\":1,\"tags\":[{\"name\":\"state.dead\",\"comment\":\"\"}],"
-                + "\"redirects\":[{\"from\":\"state.killed\",\"to\":\"state.dead\"}]}");
+                    + "\"redirects\":[{\"from\":\"state.killed\",\"to\":\"state.dead\"}]}"
+            );
             var before = session.Serialize();
 
             Assert.That(session.RemoveRedirects(Array.Empty<string>()), Is.Zero);
             Assert.That(session.Serialize(), Is.EqualTo(before));
             Assert.Throws<ArgumentNullException>(() => session.RemoveRedirects(null!));
-            Assert.Throws<ArgumentException>(() => session.RemoveRedirects(new string[] { null! }));
+            Assert.Throws<ArgumentException>(() => session.RemoveRedirects(new string[]
+            {
+                null!
+            }));
             Assert.That(session.Serialize(), Is.EqualTo(before));
 
-            Assert.That(session.RemoveRedirects(new[] { "State.Killed", "state.killed" }), Is.EqualTo(1));
+            Assert.That(session.RemoveRedirects(new[]
+            {
+                "State.Killed",
+                "state.killed"
+            }), Is.EqualTo(1));
             Assert.That(session.Redirects, Is.Empty);
         }
 
@@ -308,18 +333,13 @@ namespace Bun3.Gameplay.Unity.Tests
 
             Assert.That(session.Redirects.Count, Is.EqualTo(65_535));
             Assert.That(GetRedirectTarget(session, "state"), Is.EqualTo("condition"));
-            Assert.That(GetRedirectTarget(session, "state.x65533"),
-                Is.EqualTo("condition.x65533"));
+            Assert.That(GetRedirectTarget(session, "state.x65533"), Is.EqualTo("condition.x65533"));
         }
 
-        private static GameplayTagCatalogEditSession OpenGame(
-            string json,
-            params TagSourceDocument[] readOnlySources)
+        private static GameplayTagCatalogEditSession OpenGame(string json, params TagSourceDocument[] readOnlySources)
         {
             var gameSource = LoadGame(json);
-            return GameplayTagCatalogEditSession.Open(
-                gameSource,
-                candidate => Compile(candidate, readOnlySources));
+            return GameplayTagCatalogEditSession.Open(gameSource, candidate => Compile(candidate, readOnlySources));
         }
 
         private static TagSourceDocument LoadGame(string json)
@@ -340,12 +360,14 @@ namespace Bun3.Gameplay.Unity.Tests
                 new TagSourceDescriptor(sourceId, "Package", TagSourceKind.PackageJson, true),
                 sourceId + "/TagSource.json",
                 tags,
-                Array.Empty<TagSourceRedirect>());
+                Array.Empty<TagSourceRedirect>()
+            );
         }
 
         private static TagCatalogCompilation Compile(
             TagSourceDocument candidate,
-            IReadOnlyList<TagSourceDocument> readOnlySources)
+            IReadOnlyList<TagSourceDocument> readOnlySources
+        )
         {
             var sources = new TagSourceDocument[readOnlySources.Count + 1];
             sources[0] = candidate;
@@ -354,9 +376,7 @@ namespace Bun3.Gameplay.Unity.Tests
                 sources[index + 1] = readOnlySources[index];
             }
 
-            return TagCatalogCompiler.Compile(
-                sources,
-                new TagCatalogIdentity("edit-session-test", "0.0.0-dev"));
+            return TagCatalogCompiler.Compile(sources, new TagCatalogIdentity("edit-session-test", "0.0.0-dev"));
         }
 
         private static string GetRedirectTarget(GameplayTagCatalogEditSession session, string from)
@@ -364,7 +384,10 @@ namespace Bun3.Gameplay.Unity.Tests
             for (var index = 0; index < session.Redirects.Count; index++)
             {
                 var redirect = session.Redirects[index];
-                if (redirect.From == from) return redirect.To;
+                if (redirect.From == from)
+                {
+                    return redirect.To;
+                }
             }
 
             Assert.Fail($"Expected redirect source was not found: {from}");
@@ -378,7 +401,11 @@ namespace Bun3.Gameplay.Unity.Tests
             json.Append("{\"schemaVersion\":1,\"tags\":[");
             for (var index = 0; index < descendantCount; index++)
             {
-                if (index > 0) json.Append(',');
+                if (index > 0)
+                {
+                    json.Append(',');
+                }
+
                 json.Append("{\"name\":\"State.X");
                 json.Append(index.ToString("D5", CultureInfo.InvariantCulture));
                 json.Append("\",\"comment\":\"\"}");

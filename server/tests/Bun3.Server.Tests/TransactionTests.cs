@@ -19,7 +19,9 @@ public class TransactionTests
 
         public void OnCommit() => _trace.Add($"commit:{_name}");
 
-        public void OnCommitted() { }
+        public void OnCommitted()
+        {
+        }
 
         public void OnRollback() => _trace.Add($"rollback:{_name}");
     }
@@ -39,7 +41,11 @@ public class TransactionTests
             scope.Commit();
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a", "commit:b" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a",
+            "commit:b"
+        }));
         Assert.That(transaction.IsActive, Is.False);
     }
 
@@ -54,7 +60,10 @@ public class TransactionTests
             transaction.Enlist(new Participant(trace, "a"));
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "rollback:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "rollback:a"
+        }));
         Assert.That(transaction.IsActive, Is.False);
     }
 
@@ -72,7 +81,10 @@ public class TransactionTests
             scope.Commit();
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a"
+        }));
     }
 
     [Test]
@@ -93,7 +105,8 @@ public class TransactionTests
 
         Assert.That(
             () => transaction.Enlist(new Participant(new List<string>(), "a")),
-            Throws.TypeOf<InvalidOperationException>());
+            Throws.TypeOf<InvalidOperationException>()
+        );
     }
 
     [Test]
@@ -101,7 +114,9 @@ public class TransactionTests
     {
         var transaction = new Transaction();
         var observed = true;
-        var participant = new DelegateParticipant(() => observed = transaction.IsActive, () => { });
+        var participant = new DelegateParticipant(() => observed = transaction.IsActive, () =>
+        {
+        });
 
         using (var scope = transaction.Begin())
         {
@@ -134,9 +149,12 @@ public class TransactionTests
         transaction.Enlist(new Participant(trace, "a"));
         scope.Commit();
 
-        scope.Dispose();   // already committed — must not roll back
+        scope.Dispose(); // already committed — must not roll back
 
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a"
+        }));
     }
 
     [Test]
@@ -152,7 +170,12 @@ public class TransactionTests
             transaction.Enlist(new Participant(trace, "c"));
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "rollback:c", "rollback:b", "rollback:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "rollback:c",
+            "rollback:b",
+            "rollback:a"
+        }));
     }
 
     [Test]
@@ -167,10 +190,14 @@ public class TransactionTests
             {
                 trace.Add("commit:b");
                 caught = Assert.Catch<InvalidOperationException>(() => transaction.Begin());
-                caughtEnlist = Assert.Catch<InvalidOperationException>(
-                    () => transaction.Enlist(new Participant(trace, "x")));
+                caughtEnlist = Assert.Catch<InvalidOperationException>(() =>
+                    transaction.Enlist(new Participant(trace, "x"))
+                );
             },
-            () => { });
+            () =>
+            {
+            }
+        );
 
         using (var scope = transaction.Begin())
         {
@@ -183,7 +210,13 @@ public class TransactionTests
 
         Assert.That(caught, Is.Not.Null);
         Assert.That(caughtEnlist, Is.Not.Null);
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a", "commit:b", "commit:c", "commit:d" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a",
+            "commit:b",
+            "commit:c",
+            "commit:d"
+        }));
     }
 
     [Test]
@@ -193,12 +226,15 @@ public class TransactionTests
         var transaction = new Transaction();
         Exception? caught = null;
         var reentrant = new DelegateParticipant(
-            () => { },
+            () =>
+            {
+            },
             () =>
             {
                 trace.Add("rollback:c");
                 caught = Assert.Catch<InvalidOperationException>(() => transaction.Begin());
-            });
+            }
+        );
 
         using (transaction.Begin())
         {
@@ -209,7 +245,13 @@ public class TransactionTests
         }
 
         Assert.That(caught, Is.Not.Null);
-        Assert.That(trace, Is.EqualTo(new[] { "rollback:d", "rollback:c", "rollback:b", "rollback:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "rollback:d",
+            "rollback:c",
+            "rollback:b",
+            "rollback:a"
+        }));
     }
 
     [Test]
@@ -219,7 +261,10 @@ public class TransactionTests
         var transaction = new Transaction();
         var reentrant = new DelegateParticipant(
             () => Assert.Catch<InvalidOperationException>(() => transaction.Begin()),
-            () => { });
+            () =>
+            {
+            }
+        );
 
         using (var scope = transaction.Begin())
         {
@@ -233,7 +278,10 @@ public class TransactionTests
             scope.Commit();
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a"
+        }));
         Assert.That(transaction.IsActive, Is.False);
     }
 
@@ -242,7 +290,9 @@ public class TransactionTests
     {
         var trace = new List<string>();
         var transaction = new Transaction();
-        var thrower = new DelegateParticipant(() => throw new InvalidOperationException("hook"), () => { });
+        var thrower = new DelegateParticipant(() => throw new InvalidOperationException("hook"), () =>
+        {
+        });
 
         var scope = transaction.Begin();
         transaction.Enlist(thrower);
@@ -254,7 +304,10 @@ public class TransactionTests
             next.Commit();
         }
 
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a"
+        }));
     }
 
     private sealed class DelegateParticipant : ITransactionParticipant
@@ -270,18 +323,43 @@ public class TransactionTests
 
         public void OnCommit() => _commit();
 
-        public void OnCommitted() { }
+        public void OnCommitted()
+        {
+        }
 
         public void OnRollback() => _rollback();
     }
 
     private sealed class PhasedParticipant : ITransactionParticipant
     {
-        public Action Commit { get; init; } = () => { };
-        public Action Committed { get; init; } = () => { };
-        public Action Rollback { get; init; } = () => { };
+        public Action Commit
+        {
+            get;
+            init;
+        } = () =>
+        {
+        };
+
+        public Action Committed
+        {
+            get;
+            init;
+        } = () =>
+        {
+        };
+
+        public Action Rollback
+        {
+            get;
+            init;
+        } = () =>
+        {
+        };
+
         public void OnCommit() => Commit();
+
         public void OnCommitted() => Committed();
+
         public void OnRollback() => Rollback();
     }
 
@@ -291,19 +369,41 @@ public class TransactionTests
         var tx = new Transaction();
         var trace = new List<string>();
         using var scope = tx.Begin();
-        tx.Enlist(new PhasedParticipant
-        {
-            Commit = () => { trace.Add("commit:a"); throw new ArgumentException("commit"); },
-            Committed = () => { trace.Add("notify:a"); throw new InvalidOperationException("notify"); },
-        });
-        tx.Enlist(new PhasedParticipant
-        {
-            Commit = () => trace.Add("commit:b"),
-            Committed = () => { Assert.Throws<InvalidOperationException>(() => tx.Begin()); trace.Add("notify:b"); },
-        });
+        tx.Enlist(
+            new PhasedParticipant
+            {
+                Commit = () =>
+                {
+                    trace.Add("commit:a");
+                    throw new ArgumentException("commit");
+                },
+                Committed = () =>
+                {
+                    trace.Add("notify:a");
+                    throw new InvalidOperationException("notify");
+                },
+            }
+        );
+        tx.Enlist(
+            new PhasedParticipant
+            {
+                Commit = () => trace.Add("commit:b"),
+                Committed = () =>
+                {
+                    Assert.Throws<InvalidOperationException>(() => tx.Begin());
+                    trace.Add("notify:b");
+                },
+            }
+        );
         var error = Assert.Catch<AggregateException>(scope.Commit);
         Assert.That(error!.InnerExceptions.Count, Is.EqualTo(2));
-        Assert.That(trace, Is.EqualTo(new[] { "commit:a", "commit:b", "notify:a", "notify:b" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "commit:a",
+            "commit:b",
+            "notify:a",
+            "notify:b"
+        }));
     }
 
     [Test]
@@ -312,14 +412,28 @@ public class TransactionTests
         var tx = new Transaction();
         var trace = new List<string>();
         var failure = new InvalidOperationException("rollback");
-        void ThrowRollback() { trace.Add("b"); throw failure; }
+        void ThrowRollback()
+        {
+            trace.Add("b");
+            throw failure;
+        }
         var scope = tx.Begin();
-        tx.Enlist(new PhasedParticipant { Rollback = () => trace.Add("a") });
-        tx.Enlist(new PhasedParticipant { Rollback = ThrowRollback });
+        tx.Enlist(new PhasedParticipant
+        {
+            Rollback = () => trace.Add("a")
+        });
+        tx.Enlist(new PhasedParticipant
+        {
+            Rollback = ThrowRollback
+        });
         var actual = Assert.Catch(scope.Dispose);
         Assert.That(actual, Is.SameAs(failure));
         Assert.That(actual!.StackTrace, Does.Contain("ThrowRollback"));
-        Assert.That(trace, Is.EqualTo(new[] { "b", "a" }));
+        Assert.That(trace, Is.EqualTo(new[]
+        {
+            "b",
+            "a"
+        }));
         using var next = tx.Begin();
         next.Commit();
     }

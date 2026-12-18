@@ -54,7 +54,12 @@ namespace Bun3.Gameplay.Tests
 
             var targets = new EffectTarget[TargetCount];
             var targetIds = new List<TargetId>(TargetCount);
-            Span<ushort> attributeIds = stackalloc ushort[] { Hp, MaxHp, Attack };
+            Span<ushort> attributeIds = stackalloc ushort[]
+            {
+                Hp,
+                MaxHp,
+                Attack
+            };
             for (var i = 0; i < TargetCount; i++)
             {
                 var target = new EffectTarget(new TargetId((ulong)(i + 1)), registry, attributeIds, tagCatalog);
@@ -200,13 +205,23 @@ namespace Bun3.Gameplay.Tests
 
             var world = new World(
                 new GameplayDatabase(tags, seams, attributes, effects, abilities, ArchetypeCatalog.Empty),
-                new XorShiftRng(NonZero(1)));
+                new XorShiftRng(NonZero(1))
+            );
             var unitIds = SpawnScenarioUnits(world, attributes, tags);
             GrantScenarioBaseline(world, tags, abilities, unitIds, out var slashAbilityId);
 
             return new Kit(
-                world, effects, abilities, tags, attributes, seams, unitIds, slashAbilityId,
-                effects.GetRequiredId("Mark"), effects.GetRequiredId("Reflect"));
+                world,
+                effects,
+                abilities,
+                tags,
+                attributes,
+                seams,
+                unitIds,
+                slashAbilityId,
+                effects.GetRequiredId("Mark"),
+                effects.GetRequiredId("Reflect")
+            );
         }
 
         /// <summary>Runs the fixed World-based scenario (spawn 3 units, 200 ticks of deterministic
@@ -223,7 +238,13 @@ namespace Bun3.Gameplay.Tests
         {
             var attributes = BuildScenarioAttributeRegistry();
             var database = new GameplayDatabase(
-                tags, new SeamRegistryBuilder().Build(tags), attributes, effects, abilities, ArchetypeCatalog.Empty);
+                tags,
+                new SeamRegistryBuilder().Build(tags),
+                attributes,
+                effects,
+                abilities,
+                ArchetypeCatalog.Empty
+            );
             var world = new World(database, new XorShiftRng(NonZero(seed + 1)));
             var unitIds = SpawnScenarioUnits(world, attributes, tags);
             GrantScenarioBaseline(world, tags, abilities, unitIds, out var slashAbilityId);
@@ -286,7 +307,10 @@ namespace Bun3.Gameplay.Tests
             pipeline.EnqueueApply(kit.ReflectEffectId, a, b);
             pipeline.EnqueueApply(kit.ReflectEffectId, b, a);
 
-            for (var i = 0; i < ticks; i++) kit.World.Tick();
+            for (var i = 0; i < ticks; i++)
+            {
+                kit.World.Tick();
+            }
         }
 
         /// <summary>Dispels every active effect instance on every unit.</summary>
@@ -318,20 +342,35 @@ namespace Bun3.Gameplay.Tests
             var active = unit!.Effects.ActiveEffects;
             for (var i = 0; i < active.Count; i++)
             {
-                if (active[i].EffectId != kit.MarkEffectId) continue;
+                if (active[i].EffectId != kit.MarkEffectId)
+                {
+                    continue;
+                }
+
                 pipeline.RemoveById(target, active[i].Id);
                 break;
             }
         }
 
-        private static readonly ushort[] ScenarioAttributeIds = { Hp, MaxHp, Attack, Mp };
+        private static readonly ushort[] ScenarioAttributeIds =
+        {
+            Hp,
+            MaxHp,
+            Attack,
+            Mp
+        };
 
         /// <summary>Name -> id map for <see cref="ScenarioAttributeIds"/>, for JSON-authored variants
         /// of the scenario catalogs (the binary-artifact equivalence test's JSON leg).</summary>
-
         private static TagCatalog BuildScenarioTagCatalog()
         {
-            var names = new List<string> { EventHitTag, BuiltInSelectors.EventSourceTag, CooldownTag, ArmedTag };
+            var names = new List<string>
+            {
+                EventHitTag,
+                BuiltInSelectors.EventSourceTag,
+                CooldownTag,
+                ArmedTag
+            };
             return TagCatalog.Create(names, new List<TagCatalog.ParsedRedirect>());
         }
 
@@ -351,104 +390,175 @@ namespace Bun3.Gameplay.Tests
         // no-residue oracle; Mark grants an ability through an effect instance.
         private static void AddScenarioEffects(EffectCatalogBuilder builder)
         {
-            builder.Add(new EffectDef
-            {
-                Name = "Strike",
-                DurationType = EffectDurationType.Instant,
-                Modifiers = { AddModifier(Hp, Constant(-8)) },
-                RaiseEvents = { new RaiseEventDef { Tag = EventHitTag, AttributeId = Hp } },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "StrikeBack",
-                DurationType = EffectDurationType.Instant,
-                Modifiers = { AddModifier(Hp, Constant(-4)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "Retaliate",
-                DurationType = EffectDurationType.Infinite,
-                Chains =
+            builder.Add(
+                new EffectDef
                 {
-                    new ChainEdgeDef
+                    Name = "Strike",
+                    DurationType = EffectDurationType.Instant,
+                    Modifiers =
                     {
-                        Trigger = ChainTrigger.OnEvent,
-                        EffectName = "StrikeBack",
-                        EventTag = EventHitTag,
-                        Listen = ChainListen.AsTarget,
-                        SelectorTag = BuiltInSelectors.EventSourceTag,
-                        LevelRule = ChainLevelRule.Inherit,
+                        AddModifier(Hp, Constant(-8))
                     },
-                },
-            });
+                    RaiseEvents =
+                    {
+                        new RaiseEventDef
+                        {
+                            Tag = EventHitTag,
+                            AttributeId = Hp
+                        },
+                    },
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "Cooldown",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 15,
-                GrantedTags = { CooldownTag },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "Regen",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 40,
-                PeriodTicks = 4,
-                Modifiers = { AddModifier(Hp, Constant(3)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "Buff",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 25,
-                Stack = new StackPolicyDef
+            builder.Add(
+                new EffectDef
                 {
-                    MaxStack = 4,
-                    OnReapply = StackReapply.AddStack,
-                    AddStackCount = 1,
-                    RefreshDurationOnReapply = true,
-                    OnExpiration = StackExpiration.ClearAll,
-                    OnOverflow = StackOverflow.Deny,
-                },
-                Modifiers = { AddModifier(Attack, Constant(2)) },
-            });
+                    Name = "StrikeBack",
+                    DurationType = EffectDurationType.Instant,
+                    Modifiers =
+                    {
+                        AddModifier(Hp, Constant(-4))
+                    },
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "Reflect",
-                DurationType = EffectDurationType.Infinite,
-                Modifiers = { AddModifier(Attack, Constant(6)) },
-            });
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Retaliate",
+                    DurationType = EffectDurationType.Infinite,
+                    Chains =
+                    {
+                        new ChainEdgeDef
+                        {
+                            Trigger = ChainTrigger.OnEvent,
+                            EffectName = "StrikeBack",
+                            EventTag = EventHitTag,
+                            Listen = ChainListen.AsTarget,
+                            SelectorTag = BuiltInSelectors.EventSourceTag,
+                            LevelRule = ChainLevelRule.Inherit,
+                        },
+                    },
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "Mark",
-                DurationType = EffectDurationType.Infinite,
-                GrantedAbilities = { WardAbilityName },
-            });
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Cooldown",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 15,
+                    GrantedTags =
+                    {
+                        CooldownTag
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Regen",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 40,
+                    PeriodTicks = 4,
+                    Modifiers =
+                    {
+                        AddModifier(Hp, Constant(3))
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Buff",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 25,
+                    Stack = new StackPolicyDef
+                    {
+                        MaxStack = 4,
+                        OnReapply = StackReapply.AddStack,
+                        AddStackCount = 1,
+                        RefreshDurationOnReapply = true,
+                        OnExpiration = StackExpiration.ClearAll,
+                        OnOverflow = StackOverflow.Deny,
+                    },
+                    Modifiers =
+                    {
+                        AddModifier(Attack, Constant(2))
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Reflect",
+                    DurationType = EffectDurationType.Infinite,
+                    Modifiers =
+                    {
+                        AddModifier(Attack, Constant(6))
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Mark",
+                    DurationType = EffectDurationType.Infinite,
+                    GrantedAbilities =
+                    {
+                        WardAbilityName
+                    },
+                }
+            );
         }
 
         private static void AddScenarioAbilities(AbilityCatalogBuilder builder)
         {
-            var slash = new AbilityDef { Name = SlashAbilityName, MaxLevel = 1, CooldownEffect = "Cooldown" };
+            var slash = new AbilityDef
+            {
+                Name = SlashAbilityName,
+                MaxLevel = 1,
+                CooldownEffect = "Cooldown",
+            };
             slash.RequiredTags.Add(ArmedTag);
             slash.BlockedTags.Add(CooldownTag);
-            slash.Costs.Add(new CostDef { AttributeId = Mp, Magnitude = new MagnitudeDef { Base = Constant(5) } });
-            slash.Effects.Add(new AbilityEffectDef { EffectName = "Strike" });
+            slash.Costs.Add(
+                new CostDef
+                {
+                    AttributeId = Mp,
+                    Magnitude = new MagnitudeDef
+                    {
+                        Base = Constant(5)
+                    },
+                }
+            );
+            slash.Effects.Add(new AbilityEffectDef
+            {
+                EffectName = "Strike"
+            });
             builder.Add(slash);
 
-            builder.Add(new AbilityDef { Name = WardAbilityName, MaxLevel = 1 });
+            builder.Add(new AbilityDef
+            {
+                Name = WardAbilityName,
+                MaxLevel = 1
+            });
         }
 
         private static TargetId[] SpawnScenarioUnits(World world, AttributeRegistry attributes, TagCatalog tags)
         {
             var ids = new TargetId[TargetCount];
-            Span<ushort> attributeIds = stackalloc ushort[] { Hp, MaxHp, Attack, Mp };
+            Span<ushort> attributeIds = stackalloc ushort[]
+            {
+                Hp,
+                MaxHp,
+                Attack,
+                Mp
+            };
             for (var i = 0; i < TargetCount; i++)
             {
                 var id = new TargetId((ulong)(i + 1));
@@ -466,7 +576,12 @@ namespace Bun3.Gameplay.Tests
         }
 
         private static void GrantScenarioBaseline(
-            World world, TagCatalog tags, AbilityCatalog abilities, TargetId[] unitIds, out int slashAbilityId)
+            World world,
+            TagCatalog tags,
+            AbilityCatalog abilities,
+            TargetId[] unitIds,
+            out int slashAbilityId
+        )
         {
             var armedTag = tags.GetRequired(ArmedTag);
             slashAbilityId = abilities.GetRequiredId(SlashAbilityName);
@@ -479,7 +594,12 @@ namespace Bun3.Gameplay.Tests
         }
 
         private static void DriveOneWorldTick(
-            World world, XorShiftRng rng, TargetId[] unitIds, int slashAbilityId, int effectCount)
+            World world,
+            XorShiftRng rng,
+            TargetId[] unitIds,
+            int slashAbilityId,
+            int effectCount
+        )
         {
             var unitCount = (uint)unitIds.Length;
             var roll = rng.NextUInt32() % 4;
@@ -555,9 +675,17 @@ namespace Bun3.Gameplay.Tests
         internal sealed class Kit
         {
             internal Kit(
-                World world, EffectCatalog effects, AbilityCatalog abilities, TagCatalog tags,
-                AttributeRegistry attributes, SeamRegistry seams, TargetId[] unitIds, int slashAbilityId,
-                int markEffectId, int reflectEffectId)
+                World world,
+                EffectCatalog effects,
+                AbilityCatalog abilities,
+                TagCatalog tags,
+                AttributeRegistry attributes,
+                SeamRegistry seams,
+                TargetId[] unitIds,
+                int slashAbilityId,
+                int markEffectId,
+                int reflectEffectId
+            )
             {
                 World = world;
                 Effects = effects;
@@ -571,16 +699,55 @@ namespace Bun3.Gameplay.Tests
                 ReflectEffectId = reflectEffectId;
             }
 
-            internal World World { get; }
-            internal EffectCatalog Effects { get; }
-            internal AbilityCatalog Abilities { get; }
-            internal TagCatalog Tags { get; }
-            internal AttributeRegistry Attributes { get; }
-            internal SeamRegistry Seams { get; }
-            internal TargetId[] UnitIds { get; }
-            internal int SlashAbilityId { get; }
-            internal int MarkEffectId { get; }
-            internal int ReflectEffectId { get; }
+            internal World World
+            {
+                get;
+            }
+
+            internal EffectCatalog Effects
+            {
+                get;
+            }
+
+            internal AbilityCatalog Abilities
+            {
+                get;
+            }
+
+            internal TagCatalog Tags
+            {
+                get;
+            }
+
+            internal AttributeRegistry Attributes
+            {
+                get;
+            }
+
+            internal SeamRegistry Seams
+            {
+                get;
+            }
+
+            internal TargetId[] UnitIds
+            {
+                get;
+            }
+
+            internal int SlashAbilityId
+            {
+                get;
+            }
+
+            internal int MarkEffectId
+            {
+                get;
+            }
+
+            internal int ReflectEffectId
+            {
+                get;
+            }
         }
 
         // Six kinds (chains use trigger + follower effects) — instant damage, duration buff with
@@ -589,109 +756,147 @@ namespace Bun3.Gameplay.Tests
         // expiry). All tagless — GrantedTags/AssetTags/ImmunityTags are empty lists.
         private static void AddEffects(EffectCatalogBuilder builder)
         {
-            builder.Add(new EffectDef
-            {
-                Name = "InstantDamage",
-                DurationType = EffectDurationType.Instant,
-                Modifiers = { AddModifier(Hp, Constant(-30)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "Buff",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 20,
-                Stack = new StackPolicyDef
+            builder.Add(
+                new EffectDef
                 {
-                    MaxStack = 5,
-                    OnReapply = StackReapply.AddStack,
-                    AddStackCount = 1,
-                    RefreshDurationOnReapply = true,
-                    OnExpiration = StackExpiration.ClearAll,
-                    OnOverflow = StackOverflow.Deny,
-                },
-                Modifiers = { AddModifier(Attack, Constant(5)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "Poison",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 30,
-                PeriodTicks = 5,
-                Modifiers = { AddModifier(Hp, Constant(-3)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "ChainTrigger",
-                DurationType = EffectDurationType.Instant,
-                Chains =
-                {
-                    new ChainEdgeDef
+                    Name = "InstantDamage",
+                    DurationType = EffectDurationType.Instant,
+                    Modifiers =
                     {
-                        Trigger = ChainTrigger.OnApplication,
-                        EffectName = "ChainFollow",
-                        LevelRule = ChainLevelRule.Inherit,
+                        AddModifier(Hp, Constant(-30))
                     },
-                },
-            });
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "ChainFollow",
-                DurationType = EffectDurationType.Instant,
-                Modifiers = { AddModifier(Hp, Constant(-5)) },
-            });
-
-            builder.Add(new EffectDef
-            {
-                Name = "OngoingBuff",
-                DurationType = EffectDurationType.Infinite,
-                OngoingConditions =
+            builder.Add(
+                new EffectDef
                 {
-                    new ConditionDef
+                    Name = "Buff",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 20,
+                    Stack = new StackPolicyDef
                     {
-                        Left = Operand.Attribute(Hp),
-                        Op = ComparisonOp.Less,
-                        Right = Operand.Attribute(MaxHp, BigNum.FromParts(5, -1)),
+                        MaxStack = 5,
+                        OnReapply = StackReapply.AddStack,
+                        AddStackCount = 1,
+                        RefreshDurationOnReapply = true,
+                        OnExpiration = StackExpiration.ClearAll,
+                        OnOverflow = StackOverflow.Deny,
                     },
-                },
-                Modifiers = { AddModifier(Attack, Constant(10)) },
-            });
+                    Modifiers =
+                    {
+                        AddModifier(Attack, Constant(5))
+                    },
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "Bomb",
-                DurationType = EffectDurationType.Duration,
-                DurationTicks = 10,
-                Chains =
+            builder.Add(
+                new EffectDef
                 {
-                    new ChainEdgeDef
+                    Name = "Poison",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 30,
+                    PeriodTicks = 5,
+                    Modifiers =
                     {
-                        Trigger = ChainTrigger.OnCompleteNormal,
-                        EffectName = "BombBlast",
-                        LevelRule = ChainLevelRule.Inherit,
+                        AddModifier(Hp, Constant(-3))
                     },
-                },
-            });
+                }
+            );
 
-            builder.Add(new EffectDef
-            {
-                Name = "BombBlast",
-                DurationType = EffectDurationType.Instant,
-                Modifiers = { AddModifier(Hp, Constant(-20)) },
-            });
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "ChainTrigger",
+                    DurationType = EffectDurationType.Instant,
+                    Chains =
+                    {
+                        new ChainEdgeDef
+                        {
+                            Trigger = ChainTrigger.OnApplication,
+                            EffectName = "ChainFollow",
+                            LevelRule = ChainLevelRule.Inherit,
+                        },
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "ChainFollow",
+                    DurationType = EffectDurationType.Instant,
+                    Modifiers =
+                    {
+                        AddModifier(Hp, Constant(-5))
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "OngoingBuff",
+                    DurationType = EffectDurationType.Infinite,
+                    OngoingConditions =
+                    {
+                        new ConditionDef
+                        {
+                            Left = Operand.Attribute(Hp),
+                            Op = ComparisonOp.Less,
+                            Right = Operand.Attribute(MaxHp, BigNum.FromParts(5, -1)),
+                        },
+                    },
+                    Modifiers =
+                    {
+                        AddModifier(Attack, Constant(10))
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "Bomb",
+                    DurationType = EffectDurationType.Duration,
+                    DurationTicks = 10,
+                    Chains =
+                    {
+                        new ChainEdgeDef
+                        {
+                            Trigger = ChainTrigger.OnCompleteNormal,
+                            EffectName = "BombBlast",
+                            LevelRule = ChainLevelRule.Inherit,
+                        },
+                    },
+                }
+            );
+
+            builder.Add(
+                new EffectDef
+                {
+                    Name = "BombBlast",
+                    DurationType = EffectDurationType.Instant,
+                    Modifiers =
+                    {
+                        AddModifier(Hp, Constant(-20))
+                    },
+                }
+            );
         }
 
         private static Operand Constant(long value) => Operand.Constant(BigNum.FromParts(value, 0));
 
-        private static ModifierDef AddModifier(ushort attributeId, Operand baseValue) => new ModifierDef
-        {
-            AttributeId = attributeId,
-            Op = AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = baseValue },
-        };
+        private static ModifierDef AddModifier(ushort attributeId, Operand baseValue) =>
+            new ModifierDef
+            {
+                AttributeId = attributeId,
+                Op = AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = baseValue
+                },
+            };
 
         private sealed class DictionaryResolver : IEffectTargetResolver
         {
@@ -736,8 +941,12 @@ namespace Bun3.Gameplay.Tests
         internal sealed class ScenarioWorld
         {
             internal ScenarioWorld(
-                EffectCatalog catalog, IEffectTargetResolver resolver, EffectTarget[] targets,
-                EffectPipeline pipeline, XorShiftRng driverRng)
+                EffectCatalog catalog,
+                IEffectTargetResolver resolver,
+                EffectTarget[] targets,
+                EffectPipeline pipeline,
+                XorShiftRng driverRng
+            )
             {
                 Catalog = catalog;
                 Resolver = resolver;
@@ -746,10 +955,27 @@ namespace Bun3.Gameplay.Tests
                 DriverRng = driverRng;
             }
 
-            internal EffectCatalog Catalog { get; }
-            internal IEffectTargetResolver Resolver { get; }
-            internal EffectTarget[] Targets { get; }
-            internal EffectPipeline Pipeline { get; set; }
+            internal EffectCatalog Catalog
+            {
+                get;
+            }
+
+            internal IEffectTargetResolver Resolver
+            {
+                get;
+            }
+
+            internal EffectTarget[] Targets
+            {
+                get;
+            }
+
+            internal EffectPipeline Pipeline
+            {
+                get;
+                set;
+            }
+
             internal XorShiftRng DriverRng;
         }
     }

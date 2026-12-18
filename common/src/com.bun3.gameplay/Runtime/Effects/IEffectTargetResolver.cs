@@ -19,7 +19,10 @@ namespace Bun3.Gameplay.Effects
         bool TryResolve(TargetId id, out EffectTarget? target);
 
         /// <summary>All target ids known to this resolver. Ascending order is a contract.</summary>
-        IReadOnlyList<TargetId> TargetIds { get; }
+        IReadOnlyList<TargetId> TargetIds
+        {
+            get;
+        }
 
         /// <summary>The target whose id is <c>TargetIds[index]</c>. Tick phases and selector candidate scans
         /// walk targets by index through this, so it should be O(1).</summary>

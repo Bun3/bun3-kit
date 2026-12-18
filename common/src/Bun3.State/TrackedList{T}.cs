@@ -13,7 +13,10 @@ namespace Bun3.State
         private readonly StateNode _tracking;
 
         /// <summary>Creates an empty tracked list.</summary>
-        public TrackedList() : this(0) { }
+        public TrackedList()
+            : this(0)
+        {
+        }
 
         /// <summary>Creates an empty tracked list with initial capacity.</summary>
         /// <param name="capacity">The initial capacity.</param>
@@ -27,11 +30,18 @@ namespace Bun3.State
 
         void ITrackedNode.VisitChildren(IStateChildVisitor visitor)
         {
-            if (!IsNode) return;
+            if (!IsNode)
+            {
+                return;
+            }
+
             foreach (var item in _items)
             {
                 var child = AsNode(item);
-                if (child != null) visitor.Visit(child);
+                if (child != null)
+                {
+                    visitor.Visit(child);
+                }
             }
         }
 
@@ -49,7 +59,11 @@ namespace Bun3.State
             set
             {
                 var oldValue = _items[index];
-                if (Same(oldValue, value)) return;
+                if (Same(oldValue, value))
+                {
+                    return;
+                }
+
                 Change(ListChange.Replace, index, oldValue, value);
             }
         }
@@ -63,7 +77,11 @@ namespace Bun3.State
         /// <param name="item">The element to insert.</param>
         public void Insert(int index, T item)
         {
-            if ((uint)index > (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
+            if ((uint)index > (uint)Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+
             Change(ListChange.Insert, index, default!, item);
         }
 
@@ -73,7 +91,11 @@ namespace Bun3.State
         public bool Remove(T item)
         {
             var index = IndexOf(item);
-            if (index < 0) return false;
+            if (index < 0)
+            {
+                return false;
+            }
+
             RemoveAt(index);
             return true;
         }
@@ -85,7 +107,10 @@ namespace Bun3.State
         /// <summary>Removes all elements, recording removals from the end toward the beginning.</summary>
         public void Clear()
         {
-            for (var index = Count - 1; index >= 0; index--) RemoveAt(index);
+            for (var index = Count - 1; index >= 0; index--)
+            {
+                RemoveAt(index);
+            }
         }
 
         /// <summary>Finds a scalar value or exact tracked-node reference.</summary>
@@ -93,9 +118,19 @@ namespace Bun3.State
         /// <returns>The first matching index, or -1.</returns>
         public int IndexOf(T item)
         {
-            if (!IsNode) return _items.IndexOf(item);
+            if (!IsNode)
+            {
+                return _items.IndexOf(item);
+            }
+
             for (var index = 0; index < Count; index++)
-                if (Same(_items[index], item)) return index;
+            {
+                if (Same(_items[index], item))
+                {
+                    return index;
+                }
+            }
+
             return -1;
         }
 
@@ -114,10 +149,11 @@ namespace Bun3.State
         public Enumerator GetEnumerator() => new Enumerator(_items.GetEnumerator());
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
+
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-        private static bool Same(T left, T right) => IsNode
-            ? ReferenceEquals(left, right) : EqualityComparer<T>.Default.Equals(left, right);
+        private static bool Same(T left, T right) =>
+            IsNode ? ReferenceEquals(left, right) : EqualityComparer<T>.Default.Equals(left, right);
 
         private static ITrackedNode? AsNode(T value) => (ITrackedNode?)(object?)value;
 
@@ -137,29 +173,60 @@ namespace Bun3.State
                     journal?.RecordOwnership(binding!, _tracking, oldNode, newNode);
                     _tracking.ReplaceChild(oldNode, journal, validation!);
                 }
-                if (change == ListChange.Insert) _items.Insert(index, newValue);
-                else if (change == ListChange.Remove) _items.RemoveAt(index);
-                else _items[index] = newValue;
-                if (_tracking.IsConnected) binding!.Owner.OnChanged();
+
+                if (change == ListChange.Insert)
+                {
+                    _items.Insert(index, newValue);
+                }
+                else if (change == ListChange.Remove)
+                {
+                    _items.RemoveAt(index);
+                }
+                else
+                {
+                    _items[index] = newValue;
+                }
+
+                if (_tracking.IsConnected)
+                {
+                    binding!.Owner.OnChanged();
+                }
             }
-            finally { validation?.Clear(); }
+            finally
+            {
+                validation?.Clear();
+            }
         }
 
         internal void Restore(ListChange change, int index, T oldValue)
         {
-            if (change == ListChange.Insert) _items.RemoveAt(index);
-            else if (change == ListChange.Remove) _items.Insert(index, oldValue);
-            else _items[index] = oldValue;
+            if (change == ListChange.Insert)
+            {
+                _items.RemoveAt(index);
+            }
+            else if (change == ListChange.Remove)
+            {
+                _items.Insert(index, oldValue);
+            }
+            else
+            {
+                _items[index] = oldValue;
+            }
         }
 
         /// <summary>Enumerates the list without allocation and rejects mutation during iteration.</summary>
         public struct Enumerator : IEnumerator<T>
         {
             private List<T>.Enumerator _inner;
-            internal Enumerator(List<T>.Enumerator inner) { _inner = inner; }
+
+            internal Enumerator(List<T>.Enumerator inner)
+            {
+                _inner = inner;
+            }
 
             /// <summary>Gets the current element.</summary>
             public T Current => _inner.Current;
+
             object? IEnumerator.Current => ((IEnumerator)_inner).Current;
 
             /// <summary>Advances to the next element.</summary>
@@ -178,5 +245,10 @@ namespace Bun3.State
         }
     }
 
-    internal enum ListChange { Insert, Remove, Replace }
+    internal enum ListChange
+    {
+        Insert,
+        Remove,
+        Replace,
+    }
 }

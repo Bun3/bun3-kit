@@ -30,20 +30,35 @@ namespace Bun3.Server.Core
         }
 
         /// <summary>Entry kind.</summary>
-        public ActionLogEntryKind Kind { get; }
+        public ActionLogEntryKind Kind
+        {
+            get;
+        }
 
         /// <summary>Nesting depth (root scope = 0).</summary>
-        public int Depth { get; }
+        public int Depth
+        {
+            get;
+        }
 
         /// <summary>Scope name or note content. Null for Data entries.</summary>
-        public string? Text { get; }
+        public string? Text
+        {
+            get;
+        }
 
         /// <summary>Source label of a structured entry (e.g. to distinguish multiple inventories). Null if unspecified.</summary>
-        public string? Source { get; }
+        public string? Source
+        {
+            get;
+        }
 
         /// <summary>System-defined payload — sinks interpret it by type matching
         /// (e.g. <c>entry.Data is InventoryChange c</c>). Valid only for Data entries.</summary>
-        public object? Data { get; }
+        public object? Data
+        {
+            get;
+        }
     }
 
     /// <summary>Ledger sink — receives the completed batch when the root scope closes (entries
@@ -158,7 +173,10 @@ namespace Bun3.Server.Core
             var entries = _entries;
             _count = 0;
             var last = _buffers.Count - 1;
-            if (last < 0) _entries = Array.Empty<ActionLogEntry>();
+            if (last < 0)
+            {
+                _entries = Array.Empty<ActionLogEntry>();
+            }
             else
             {
                 _entries = _buffers[last];

@@ -11,7 +11,10 @@ public class TickLoopTests
     public async Task Every_job_runs_repeatedly_with_sane_delta()
     {
         var deltas = new ConcurrentQueue<TimeSpan>();
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
+        var loop = new TickLoop(new TickingOptions
+        {
+            TickInterval = TimeSpan.FromMilliseconds(20)
+        });
         loop.Every(TimeSpan.FromMilliseconds(50), delta =>
         {
             deltas.Enqueue(delta);
@@ -26,7 +29,7 @@ public class TickLoopTests
         foreach (var delta in deltas)
         {
             Assert.That(delta, Is.GreaterThan(TimeSpan.Zero));
-            Assert.That(delta, Is.LessThan(TimeSpan.FromSeconds(2)));   // loose upper bound to tolerate CI stalls
+            Assert.That(delta, Is.LessThan(TimeSpan.FromSeconds(2))); // loose upper bound to tolerate CI stalls
         }
     }
 
@@ -34,31 +37,40 @@ public class TickLoopTests
     public async Task Job_exception_does_not_kill_loop_or_other_jobs()
     {
         var healthyRuns = 0;
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
-        loop.Every(TimeSpan.FromMilliseconds(30), _ => throw new InvalidOperationException("boom"), "bomb");
-        loop.Every(TimeSpan.FromMilliseconds(30), _ =>
+        var loop = new TickLoop(new TickingOptions
         {
-            Interlocked.Increment(ref healthyRuns);
-            return default;
-        }, "healthy");
+            TickInterval = TimeSpan.FromMilliseconds(20)
+        });
+        loop.Every(TimeSpan.FromMilliseconds(30), _ => throw new InvalidOperationException("boom"), "bomb");
+        loop.Every(
+            TimeSpan.FromMilliseconds(30),
+            _ =>
+            {
+                Interlocked.Increment(ref healthyRuns);
+                return default;
+            },
+            "healthy"
+        );
 
         loop.Start();
         await Task.Delay(400);
         await loop.StopAsync();
 
-        Assert.That(healthyRuns, Is.GreaterThanOrEqualTo(3));   // the bomb job could not kill the loop
+        Assert.That(healthyRuns, Is.GreaterThanOrEqualTo(3)); // the bomb job could not kill the loop
     }
 
     [Test]
     public void Registration_after_start_throws()
     {
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
+        var loop = new TickLoop(new TickingOptions
+        {
+            TickInterval = TimeSpan.FromMilliseconds(20)
+        });
         loop.Start();
         try
         {
             Assert.Throws<InvalidOperationException>(() => loop.Every(TimeSpan.FromSeconds(1), _ => default));
-            Assert.Throws<InvalidOperationException>(() =>
-                loop.DailyAt(TimeSpan.FromHours(5), () => default));
+            Assert.Throws<InvalidOperationException>(() => loop.DailyAt(TimeSpan.FromHours(5), () => default));
         }
         finally
         {
@@ -71,7 +83,10 @@ public class TickLoopTests
     {
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var completed = 0;
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(10) });
+        var loop = new TickLoop(new TickingOptions
+        {
+            TickInterval = TimeSpan.FromMilliseconds(10)
+        });
         loop.Every(TimeSpan.FromMilliseconds(10), async _ =>
         {
             entered.TrySetResult(true);
@@ -83,20 +98,17 @@ public class TickLoopTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         await loop.StopAsync();
 
-        Assert.That(completed, Is.GreaterThanOrEqualTo(1));   // stop happened only after the in-flight job finished
+        Assert.That(completed, Is.GreaterThanOrEqualTo(1)); // stop happened only after the in-flight job finished
     }
 
     // NextDailyOccurrence — deterministic pure-function checks (no fake clock needed, UTC only)
-    [TestCase("2026-01-15T02:00:00+00:00", 5, "2026-01-15T05:00:00+00:00")]   // not yet passed today
-    [TestCase("2026-01-15T06:00:00+00:00", 5, "2026-01-16T05:00:00+00:00")]   // passed today -> tomorrow
-    [TestCase("2026-01-15T05:00:00+00:00", 5, "2026-01-16T05:00:00+00:00")]   // exactly at fire time -> next day (guaranteed progress)
-    [TestCase("2026-01-15T05:00:00+09:00", 20, "2026-01-15T20:00:00+00:00")]  // non-UTC offset now is normalized to UTC
-    public void NextDailyOccurrence_computes_next_fire_time(
-        string nowIso, int hourOfDay, string expectedIso)
+    [TestCase("2026-01-15T02:00:00+00:00", 5, "2026-01-15T05:00:00+00:00")] // not yet passed today
+    [TestCase("2026-01-15T06:00:00+00:00", 5, "2026-01-16T05:00:00+00:00")] // passed today -> tomorrow
+    [TestCase("2026-01-15T05:00:00+00:00", 5, "2026-01-16T05:00:00+00:00")] // exactly at fire time -> next day (guaranteed progress)
+    [TestCase("2026-01-15T05:00:00+09:00", 20, "2026-01-15T20:00:00+00:00")] // non-UTC offset now is normalized to UTC
+    public void NextDailyOccurrence_computes_next_fire_time(string nowIso, int hourOfDay, string expectedIso)
     {
-        var next = TickLoop.NextDailyOccurrence(
-            DateTimeOffset.Parse(nowIso),
-            TimeSpan.FromHours(hourOfDay));
+        var next = TickLoop.NextDailyOccurrence(DateTimeOffset.Parse(nowIso), TimeSpan.FromHours(hourOfDay));
 
         Assert.That(next, Is.EqualTo(DateTimeOffset.Parse(expectedIso)));
     }
@@ -112,7 +124,10 @@ public class TickLoopTests
         }
 
         var fired = 0;
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
+        var loop = new TickLoop(new TickingOptions
+        {
+            TickInterval = TimeSpan.FromMilliseconds(20)
+        });
         loop.DailyAt(timeOfDay, () =>
         {
             Interlocked.Increment(ref fired);
@@ -123,7 +138,7 @@ public class TickLoopTests
         await Task.Delay(1200);
         await loop.StopAsync();
 
-        Assert.That(fired, Is.EqualTo(1));   // fires once — next occurrence is tomorrow, so no refire
+        Assert.That(fired, Is.EqualTo(1)); // fires once — next occurrence is tomorrow, so no refire
     }
 
     [Test]
@@ -131,11 +146,14 @@ public class TickLoopTests
     {
         var block = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(10) });
+        var loop = new TickLoop(new TickingOptions
+        {
+            TickInterval = TimeSpan.FromMilliseconds(10)
+        });
         loop.Every(TimeSpan.FromMilliseconds(10), async _ =>
         {
             entered.TrySetResult(true);
-            await block.Task;   // job hangs — the ct makes the wait give up
+            await block.Task; // job hangs — the ct makes the wait give up
         });
 
         loop.Start();
@@ -145,7 +163,7 @@ public class TickLoopTests
         cts.Cancel();
         Assert.ThrowsAsync<TaskCanceledException>(() => loop.StopAsync(cts.Token));
 
-        block.TrySetResult(true);          // release the job — the loop got the cancel signal and exits on its own
-        await loop.StopAsync();            // re-calling without a ct completes with a normal wait
+        block.TrySetResult(true); // release the job — the loop got the cancel signal and exits on its own
+        await loop.StopAsync(); // re-calling without a ct completes with a normal wait
     }
 }

@@ -15,11 +15,27 @@ namespace Bun3.Unity.Audio.Dissonance
         /// <param name="releaseSeconds">Finite nonnegative time to retain transmission after speech.</param>
         public bool Evaluate(bool speech, bool allowed, double now, double releaseSeconds)
         {
-            if (double.IsNaN(now) || double.IsInfinity(now)) throw new ArgumentOutOfRangeException(nameof(now));
+            if (double.IsNaN(now) || double.IsInfinity(now))
+            {
+                throw new ArgumentOutOfRangeException(nameof(now));
+            }
+
             if (double.IsNaN(releaseSeconds) || double.IsInfinity(releaseSeconds) || releaseSeconds < 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(releaseSeconds));
-            if (!allowed) { Reset(); return false; }
-            if (speech) _releaseAt = now + releaseSeconds;
+            }
+
+            if (!allowed)
+            {
+                Reset();
+                return false;
+            }
+
+            if (speech)
+            {
+                _releaseAt = now + releaseSeconds;
+            }
+
             return speech || now < _releaseAt;
         }
 

@@ -10,7 +10,8 @@ namespace Bun3.Unity.Core.UnifiedToggle
         [Serializable]
         public class BaseOption
         {
-            [HideInInspector] public string key;
+            [HideInInspector]
+            public string key;
         }
     }
 }

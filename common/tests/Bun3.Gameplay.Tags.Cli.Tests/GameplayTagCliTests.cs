@@ -8,8 +8,8 @@ using System.Linq;
 using System.Reflection;
 using System.Security;
 using System.Text;
-using Bun3.Gameplay.TagSource.Tasks;
 using Bun3.Gameplay.Tags.Catalog;
+using Bun3.Gameplay.TagSource.Tasks;
 using NUnit.Framework;
 
 namespace Bun3.Gameplay.Tags.Cli.Tests;
@@ -29,25 +29,45 @@ public sealed class GameplayTagCliTests
     [TearDown]
     public void TearDown()
     {
-        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, true);
+        }
     }
 
     [Test]
     public void Development_compile_reads_fixed_game_source_merges_metadata_and_writes_os_cache()
     {
-        var projectRoot = CreateProject(GameJson(
-            "game.only", "shared.path"));
-        var first = Write("first.json", MetadataJson("package.one", "Package One", "packageJson", "package.one", "shared.path"));
+        var projectRoot = CreateProject(GameJson("game.only", "shared.path"));
+        var first = Write(
+            "first.json",
+            MetadataJson("package.one", "Package One", "packageJson", "package.one", "shared.path")
+        );
         var second = Write("second.json", MetadataJson("native.two", "Native Two", "native", "native.two"));
         var catalogId = "cli-test-" + Guid.NewGuid().ToString("N");
         var output = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Bun3", "GameplayTags", catalogId, "dev", "GameplayTags.catalog");
+            "Bun3",
+            "GameplayTags",
+            catalogId,
+            "dev",
+            "GameplayTags.catalog"
+        );
 
         try
         {
-            var result = Run("compile", "--development", "--catalog-id", catalogId,
-                "--project-root", projectRoot, "--source", second, "--source", first);
+            var result = Run(
+                "compile",
+                "--development",
+                "--catalog-id",
+                catalogId,
+                "--project-root",
+                projectRoot,
+                "--source",
+                second,
+                "--source",
+                first
+            );
 
             Assert.Multiple(() =>
             {
@@ -59,7 +79,10 @@ public sealed class GameplayTagCliTests
         finally
         {
             var catalogDirectory = Path.GetDirectoryName(output)!;
-            if (Directory.Exists(catalogDirectory)) Directory.Delete(catalogDirectory, true);
+            if (Directory.Exists(catalogDirectory))
+            {
+                Directory.Delete(catalogDirectory, true);
+            }
         }
     }
 
@@ -74,8 +97,11 @@ public sealed class GameplayTagCliTests
         {
             var good = Run("compile", "--development", "--catalog-id", catalogId, "--project-root", projectRoot);
             var previous = File.ReadAllBytes(output);
-            File.WriteAllText(Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"),
-                GameJsonWithMissingRedirect(), new UTF8Encoding(false));
+            File.WriteAllText(
+                Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"),
+                GameJsonWithMissingRedirect(),
+                new UTF8Encoding(false)
+            );
 
             var failed = Run("compile", "--development", "--catalog-id", catalogId, "--project-root", projectRoot);
 
@@ -90,7 +116,10 @@ public sealed class GameplayTagCliTests
         finally
         {
             var catalogDirectory = Path.GetDirectoryName(output)!;
-            if (Directory.Exists(catalogDirectory)) Directory.Delete(catalogDirectory, true);
+            if (Directory.Exists(catalogDirectory))
+            {
+                Directory.Delete(catalogDirectory, true);
+            }
         }
     }
 
@@ -101,13 +130,47 @@ public sealed class GameplayTagCliTests
         Directory.CreateDirectory(absentRoot);
         var output = Path.Combine(_root, "published.catalog");
 
-        var missing = Run("compile", "--published", "--catalog-id", "sample", "--catalog-version", "1.0.0",
-            "--project-root", absentRoot, "--output", output);
-        var arbitrary = Run("compile", "--published", "--catalog-id", "sample", "--catalog-version", "1.0.0",
-            "--project-root", absentRoot, "--output", output, "--game-source", Write("other.json", GameJson("wrong.path")));
+        var missing = Run(
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "1.0.0",
+            "--project-root",
+            absentRoot,
+            "--output",
+            output
+        );
+        var arbitrary = Run(
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "1.0.0",
+            "--project-root",
+            absentRoot,
+            "--output",
+            output,
+            "--game-source",
+            Write("other.json", GameJson("wrong.path"))
+        );
         var validRoot = CreateProject(GameJson("state.ready"));
-        var arbitrarySource = Run("compile", "--published", "--catalog-id", "sample", "--catalog-version", "1.0.0",
-            "--project-root", validRoot, "--output", output, "--source", Write("game-as-source.json", GameJson("wrong.path")));
+        var arbitrarySource = Run(
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "1.0.0",
+            "--project-root",
+            validRoot,
+            "--output",
+            output,
+            "--source",
+            Write("game-as-source.json", GameJson("wrong.path"))
+        );
 
         Assert.Multiple(() =>
         {
@@ -126,9 +189,18 @@ public sealed class GameplayTagCliTests
         Directory.CreateDirectory(absentRoot);
         var output = Path.Combine(_root, "published.catalog");
 
-        var result = Run("compile", "--published", "--catalog-id", "sample",
-            "--catalog-version", "0.0.0-dev", "--project-root", absentRoot,
-            "--output", output);
+        var result = Run(
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "0.0.0-dev",
+            "--project-root",
+            absentRoot,
+            "--output",
+            output
+        );
 
         Assert.Multiple(() =>
         {
@@ -143,12 +215,27 @@ public sealed class GameplayTagCliTests
     {
         var projectRoot = CreateProject(GameJson("state.ready"));
         var output = Path.Combine(_root, "published.catalog");
-        var args = new[] { "compile", "--published", "--catalog-id", "sample", "--catalog-version", "1.0.0",
-            "--project-root", projectRoot, "--output", output };
+        var args = new[]
+        {
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "1.0.0",
+            "--project-root",
+            projectRoot,
+            "--output",
+            output,
+        };
         var first = Run(args);
         var original = File.ReadAllBytes(output);
         var identical = Run(args);
-        File.WriteAllText(Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"), GameJson("state.changed"), new UTF8Encoding(false));
+        File.WriteAllText(
+            Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"),
+            GameJson("state.changed"),
+            new UTF8Encoding(false)
+        );
         var changed = Run(args);
 
         Assert.Multiple(() =>
@@ -166,8 +253,18 @@ public sealed class GameplayTagCliTests
     {
         var projectRoot = CreateProject(GameJsonWithRedirect());
         var output = Path.Combine(_root, "inspect.catalog");
-        var compiled = Run("compile", "--published", "--catalog-id", "sample", "--catalog-version", "2.1.0",
-            "--project-root", projectRoot, "--output", output);
+        var compiled = Run(
+            "compile",
+            "--published",
+            "--catalog-id",
+            "sample",
+            "--catalog-version",
+            "2.1.0",
+            "--project-root",
+            projectRoot,
+            "--output",
+            output
+        );
 
         var inspected = Run("inspect", output);
 
@@ -186,7 +283,9 @@ public sealed class GameplayTagCliTests
     [Test]
     public void Extract_native_is_source_order_independent_and_writes_strict_canonical_metadata()
     {
-        var sourceInfo = Write("SourceInfo.cs", """
+        var sourceInfo = Write(
+            "SourceInfo.cs",
+            """
             using Bun3.Gameplay.Tags;
             [assembly: GameplayTagSource("sample.native", "Sample Native")]
             public static class ZTags
@@ -194,8 +293,11 @@ public sealed class GameplayTagCliTests
                 [NativeGameplayTag("Ready")]
                 public const string Ready = "State.Ready";
             }
-            """);
-        var moreTags = Write("MoreTags.cs", """
+            """
+        );
+        var moreTags = Write(
+            "MoreTags.cs",
+            """
             using Bun3.Gameplay.Tags;
             namespace Sample.Native;
 
@@ -204,7 +306,8 @@ public sealed class GameplayTagCliTests
                 [NativeGameplayTag]
                 public const string Jump = "Ability.Jump";
             }
-            """);
+            """
+        );
         var firstOutput = Path.Combine(_root, "first-metadata.json");
         var secondOutput = Path.Combine(_root, "second-metadata.json");
 
@@ -221,8 +324,16 @@ public sealed class GameplayTagCliTests
             Assert.That(document.Descriptor.SourceId, Is.EqualTo("sample.native"));
             Assert.That(document.Descriptor.DisplayName, Is.EqualTo("Sample Native"));
             Assert.That(document.Descriptor.Kind, Is.EqualTo(TagSourceKind.Native));
-            Assert.That(document.Tags.Select(tag => tag.Name), Is.EqualTo(new[] { "ability.jump", "state.ready" }));
-            Assert.That(document.Tags.Select(tag => tag.Comment), Is.EqualTo(new[] { "", "Ready" }));
+            Assert.That(document.Tags.Select(tag => tag.Name), Is.EqualTo(new[]
+            {
+                "ability.jump",
+                "state.ready"
+            }));
+            Assert.That(document.Tags.Select(tag => tag.Comment), Is.EqualTo(new[]
+            {
+                "",
+                "Ready"
+            }));
             Assert.That(document.Redirects, Is.Empty);
         });
     }
@@ -230,7 +341,9 @@ public sealed class GameplayTagCliTests
     [Test]
     public void Invalid_native_declaration_reports_validation_and_preserves_destination()
     {
-        var source = Write("Invalid.cs", """
+        var source = Write(
+            "Invalid.cs",
+            """
             using Bun3.Gameplay.Tags;
             [assembly: GameplayTagSource("sample.native", "Sample Native")]
             public static class Tags
@@ -238,7 +351,8 @@ public sealed class GameplayTagCliTests
                 [NativeGameplayTag]
                 public static readonly string NotConstant = "State.Ready";
             }
-            """);
+            """
+        );
         var output = Write("metadata.json", "previous-good");
 
         var result = Run("extract-native", "--output", output, source);
@@ -254,7 +368,9 @@ public sealed class GameplayTagCliTests
     [Test]
     public void Native_extractor_rejects_the_reserved_game_source_id()
     {
-        var source = Write("ReservedSource.cs", """
+        var source = Write(
+            "ReservedSource.cs",
+            """
             using Bun3.Gameplay.Tags;
             [assembly: GameplayTagSource("game", "Reserved")]
             public static class Tags
@@ -262,10 +378,17 @@ public sealed class GameplayTagCliTests
                 [NativeGameplayTag]
                 public const string Ready = "State.Ready";
             }
-            """);
+            """
+        );
 
         var result = NativeTagMetadataExtractor.Extract(
-            new[] { source }, GetCompilerReferences(), "ReservedNativeSource");
+            new[]
+            {
+                source
+            },
+            GetCompilerReferences(),
+            "ReservedNativeSource"
+        );
 
         Assert.Multiple(() =>
         {
@@ -279,10 +402,18 @@ public sealed class GameplayTagCliTests
     {
         var output = Write("atomic.catalog", "previous-good");
 
-        Assert.Throws<InvalidDataException>(() => AtomicFileWriter.WriteVerified(
-            output,
-            stream => stream.Write(new byte[] { 1, 2, 3 }, 0, 3),
-            _ => throw new InvalidDataException("readback rejected")));
+        Assert.Throws<InvalidDataException>(() =>
+            AtomicFileWriter.WriteVerified(
+                output,
+                stream => stream.Write(new byte[]
+                {
+                    1,
+                    2,
+                    3
+                }, 0, 3),
+                _ => throw new InvalidDataException("readback rejected")
+            )
+        );
 
         Assert.Multiple(() =>
         {
@@ -296,11 +427,17 @@ public sealed class GameplayTagCliTests
     {
         var output = Write("task-metadata.json", "previous-good");
         var method = typeof(ExtractNativeGameplayTagsTask).GetMethod(
-            "WriteAtomically", BindingFlags.Static | BindingFlags.NonPublic);
+            "WriteAtomically",
+            BindingFlags.Static | BindingFlags.NonPublic
+        );
         Exception? readbackError = null;
         try
         {
-            method!.Invoke(null, new object[] { output, "{\"schemaVersion\":1" });
+            method!.Invoke(null, new object[]
+            {
+                output,
+                "{\"schemaVersion\":1"
+            });
         }
         catch (TargetInvocationException exception)
         {
@@ -329,11 +466,17 @@ public sealed class GameplayTagCliTests
             }
             """;
         var method = typeof(ExtractNativeGameplayTagsTask).GetMethod(
-            "WriteAtomically", BindingFlags.Static | BindingFlags.NonPublic);
+            "WriteAtomically",
+            BindingFlags.Static | BindingFlags.NonPublic
+        );
         Exception? readbackError = null;
         try
         {
-            method!.Invoke(null, new object[] { output, invalidMetadata });
+            method!.Invoke(null, new object[]
+            {
+                output,
+                invalidMetadata
+            });
         }
         catch (TargetInvocationException exception)
         {
@@ -353,8 +496,14 @@ public sealed class GameplayTagCliTests
     public void Packaged_target_uses_platform_neutral_metadata_suffix()
     {
         var repositoryRoot = FindRepositoryRoot();
-        var targetsPath = Path.Combine(repositoryRoot, "common", "src", "com.bun3.gameplay", "buildTransitive",
-            "Bun3.Gameplay.NativeTags.targets");
+        var targetsPath = Path.Combine(
+            repositoryRoot,
+            "common",
+            "src",
+            "com.bun3.gameplay",
+            "buildTransitive",
+            "Bun3.Gameplay.NativeTags.targets"
+        );
         var targets = File.ReadAllText(targetsPath);
 
         Assert.Multiple(() =>
@@ -378,11 +527,29 @@ public sealed class GameplayTagCliTests
         var localPackageCache = Path.Combine(_root, "local package cache");
         var localPackageVersion = "0.8.0-local-" + Guid.NewGuid().ToString("N");
         var projectPath = Path.Combine(projectDirectory, "External Native Package.csproj");
-        var gameplayProject = Path.Combine(repositoryRoot, "common", "src", "com.bun3.gameplay", "Bun3.Gameplay.csproj");
-        var rootPackageResult = RunProcess(repositoryRoot, "dotnet", "pack", gameplayProject, "-c", "Release",
-            "-o", localFeed, "-p:PackageVersion=" + localPackageVersion, "-nodeReuse:false");
+        var gameplayProject = Path.Combine(
+            repositoryRoot,
+            "common",
+            "src",
+            "com.bun3.gameplay",
+            "Bun3.Gameplay.csproj"
+        );
+        var rootPackageResult = RunProcess(
+            repositoryRoot,
+            "dotnet",
+            "pack",
+            gameplayProject,
+            "-c",
+            "Release",
+            "-o",
+            localFeed,
+            "-p:PackageVersion=" + localPackageVersion,
+            "-nodeReuse:false"
+        );
         var localPackage = Path.Combine(localFeed, "Bun3.Gameplay." + localPackageVersion + ".nupkg");
-        File.WriteAllText(projectPath, $$"""
+        File.WriteAllText(
+            projectPath,
+            $$"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net10.0</TargetFramework>
@@ -397,8 +564,12 @@ public sealed class GameplayTagCliTests
                 <PackageReference Include="Bun3.Gameplay" Version="{{localPackageVersion}}" />
               </ItemGroup>
             </Project>
-            """, new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(projectDirectory, "Native Tags.cs"), """
+            """,
+            new UTF8Encoding(false)
+        );
+        File.WriteAllText(
+            Path.Combine(projectDirectory, "Native Tags.cs"),
+            """
             using Bun3.Gameplay.Tags;
             [assembly: GameplayTagSource("external.native", "External Native")]
             public static class NativeTags
@@ -406,12 +577,23 @@ public sealed class GameplayTagCliTests
                 [NativeGameplayTag]
                 public const string Ready = "State.Ready";
             }
-            """, new UTF8Encoding(false));
+            """,
+            new UTF8Encoding(false)
+        );
 
         try
         {
-            var result = RunProcess(repositoryRoot, "dotnet", "pack", projectPath, "-c", "Release",
-                "-o", packageOutput, "-nodeReuse:false");
+            var result = RunProcess(
+                repositoryRoot,
+                "dotnet",
+                "pack",
+                projectPath,
+                "-c",
+                "Release",
+                "-o",
+                packageOutput,
+                "-nodeReuse:false"
+            );
             var package = Path.Combine(packageOutput, "External.Native.Package.Fixture.1.0.0.nupkg");
             var tagSourceCount = File.Exists(package)
                 ? CountZipEntries(package, "contentFiles/any/any/Bun3/GameplayTags/TagSource.json")
@@ -422,25 +604,44 @@ public sealed class GameplayTagCliTests
             var escapedMetadata = Directory.Exists(escapedRoot)
                 ? Directory.GetFiles(escapedRoot, "TagSource.json", SearchOption.AllDirectories)
                 : Array.Empty<string>();
-            var generatedImports = string.Join(Environment.NewLine,
-                Directory.GetFiles(projectDirectory, "*.nuget.g.targets", SearchOption.AllDirectories)
-                    .Select(File.ReadAllText));
+            var generatedImports = string.Join(
+                Environment.NewLine,
+                Directory
+                    .GetFiles(projectDirectory, "*.nuget.g.targets", SearchOption.AllDirectories)
+                    .Select(File.ReadAllText)
+            );
 
             Assert.Multiple(() =>
             {
                 Assert.That(rootPackageResult.ExitCode, Is.Zero, rootPackageResult.Output);
-                Assert.That(File.Exists(localPackage), Is.True, "The unique local package must exist before consumer restore.");
+                Assert.That(
+                    File.Exists(localPackage),
+                    Is.True,
+                    "The unique local package must exist before consumer restore."
+                );
                 Assert.That(result.ExitCode, Is.Zero, result.Output);
-                Assert.That(expectedMetadata, Has.Exactly(1).EndsWith("TagSource.json"),
+                Assert.That(
+                    expectedMetadata,
+                    Has.Exactly(1).EndsWith("TagSource.json"),
                     "Metadata must be rooted under the external project intermediate directory.\n"
-                    + result.Output + "\nGenerated imports:\n" + generatedImports);
-                Assert.That(escapedMetadata, Is.Empty, "Metadata must not escape to the pack process working directory.");
+                        + result.Output
+                        + "\nGenerated imports:\n"
+                        + generatedImports
+                );
+                Assert.That(
+                    escapedMetadata,
+                    Is.Empty,
+                    "Metadata must not escape to the pack process working directory."
+                );
                 Assert.That(tagSourceCount, Is.EqualTo(1));
             });
         }
         finally
         {
-            if (Directory.Exists(escapedRoot)) Directory.Delete(escapedRoot, true);
+            if (Directory.Exists(escapedRoot))
+            {
+                Directory.Delete(escapedRoot, true);
+            }
         }
     }
 
@@ -464,8 +665,13 @@ public sealed class GameplayTagCliTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(result, Is.EqualTo(Path.Combine(_root, "Bun3", "GameplayTags", "sample-game", "dev", "GameplayTags.catalog")));
-            Assert.Throws<ArgumentException>(() => Bun3.Gameplay.Tags.TagCatalogDevelopmentPath.Get("../escape", _root));
+            Assert.That(
+                result,
+                Is.EqualTo(Path.Combine(_root, "Bun3", "GameplayTags", "sample-game", "dev", "GameplayTags.catalog"))
+            );
+            Assert.Throws<ArgumentException>(() =>
+                Bun3.Gameplay.Tags.TagCatalogDevelopmentPath.Get("../escape", _root)
+            );
         });
     }
 
@@ -481,7 +687,11 @@ public sealed class GameplayTagCliTests
     {
         var projectRoot = Path.Combine(_root, "Project Root With Spaces");
         Directory.CreateDirectory(Path.Combine(projectRoot, "ProjectSettings"));
-        File.WriteAllText(Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"), gameJson, new UTF8Encoding(false));
+        File.WriteAllText(
+            Path.Combine(projectRoot, "ProjectSettings", "GameplayTags.json"),
+            gameJson,
+            new UTF8Encoding(false)
+        );
         return projectRoot;
     }
 
@@ -496,9 +706,10 @@ public sealed class GameplayTagCliTests
     private static Bun3.Gameplay.Tags.TagCatalog ReadCatalog(string path, string catalogId, string version)
     {
         using var input = File.OpenRead(path);
-        var expectations = version == "0.0.0-dev"
-            ? Bun3.Gameplay.Tags.TagCatalogExpectations.ForDevelopment(catalogId)
-            : throw new InvalidOperationException();
+        var expectations =
+            version == "0.0.0-dev"
+                ? Bun3.Gameplay.Tags.TagCatalogExpectations.ForDevelopment(catalogId)
+                : throw new InvalidOperationException();
         return Bun3.Gameplay.Tags.TagCatalogBinary.Load(input, expectations);
     }
 
@@ -525,7 +736,11 @@ public sealed class GameplayTagCliTests
         return directory?.FullName ?? throw new InvalidOperationException("Repository root was not found.");
     }
 
-    private static (int ExitCode, string Output) RunProcess(string workingDirectory, string fileName, params string[] arguments)
+    private static (int ExitCode, string Output) RunProcess(
+        string workingDirectory,
+        string fileName,
+        params string[] arguments
+    )
     {
         using var process = new Process
         {
@@ -538,7 +753,11 @@ public sealed class GameplayTagCliTests
                 CreateNoWindow = true,
             },
         };
-        foreach (var argument in arguments) process.StartInfo.ArgumentList.Add(argument);
+        foreach (var argument in arguments)
+        {
+            process.StartInfo.ArgumentList.Add(argument);
+        }
+
         process.Start();
         var stdout = process.StandardOutput.ReadToEnd();
         var stderr = process.StandardError.ReadToEnd();
@@ -564,8 +783,13 @@ public sealed class GameplayTagCliTests
         "{\"schemaVersion\":1,\"tags\":[],\"redirects\":[{\"from\":\"state.old\",\"to\":\"state.missing\"}]}";
 
     private static string MetadataJson(string id, string displayName, string kind, params string[] tags) =>
-        "{\"schemaVersion\":1,\"source\":{\"id\":\"" + id + "\",\"displayName\":\"" + displayName
-        + "\",\"kind\":\"" + kind + "\"},\"tags\":["
+        "{\"schemaVersion\":1,\"source\":{\"id\":\""
+        + id
+        + "\",\"displayName\":\""
+        + displayName
+        + "\",\"kind\":\""
+        + kind
+        + "\"},\"tags\":["
         + string.Join(",", tags.Select(tag => "{\"name\":\"" + tag + "\",\"comment\":\"metadata\"}"))
         + "],\"redirects\":[]}";
 }

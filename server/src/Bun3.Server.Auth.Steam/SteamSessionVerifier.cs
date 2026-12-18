@@ -31,7 +31,11 @@ namespace Bun3.Server.Auth.Steam
         /// <summary>Creates the verifier. Missing delegates are rejected immediately (dies at boot).</summary>
         public SteamSessionVerifier(SteamSessionOptions options)
         {
-            if (options is null) throw new ArgumentNullException(nameof(options));
+            if (options is null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
             _beginSession = options.BeginSession
                 ?? throw new ArgumentException("BeginSession delegate is required.", nameof(options));
             _endSession = options.EndSession
@@ -43,11 +47,24 @@ namespace Bun3.Server.Auth.Steam
         public async ValueTask<AuthResult> VerifyAsync(string credential, CancellationToken ct = default)
         {
             if (!TryParseCredential(credential, out var steamId, out var ticket))
-                return SteamAuthResult.Fail(AuthFailure.InvalidCredential, "credential must be \"steamId64:ticketHex\"", 0);
+            {
+                return SteamAuthResult.Fail(
+                    AuthFailure.InvalidCredential,
+                    "credential must be \"steamId64:ticketHex\"",
+                    0
+                );
+            }
 
             var tcs = new TaskCompletionSource<AuthResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             if (!_pending.TryAdd(steamId, tcs))
-                return SteamAuthResult.Fail(AuthFailure.Rejected, "verification already pending for this steamId", 0, steamId: steamId);
+            {
+                return SteamAuthResult.Fail(
+                    AuthFailure.Rejected,
+                    "verification already pending for this steamId",
+                    0,
+                    steamId: steamId
+                );
+            }
 
             int beginResult;
             try
@@ -63,23 +80,38 @@ namespace Bun3.Server.Auth.Steam
             if (beginResult != 0)
             {
                 if (!_pending.TryRemove(steamId, out _))
-                    return await tcs.Task.ConfigureAwait(false);   // the callback won the race
+                {
+                    return await tcs.Task.ConfigureAwait(false); // the callback won the race
+                }
+
                 _endSession(steamId);
-                return SteamAuthResult.Fail(AuthFailure.Rejected, "BeginAuthSession failed", beginResult, steamId: steamId);
+                return SteamAuthResult.Fail(
+                    AuthFailure.Rejected,
+                    "BeginAuthSession failed",
+                    beginResult,
+                    steamId: steamId
+                );
             }
 
             var delay = Task.Delay(_timeout, ct);
             var completed = await Task.WhenAny(tcs.Task, delay).ConfigureAwait(false);
             if (completed == tcs.Task)
+            {
                 return await tcs.Task.ConfigureAwait(false);
+            }
 
             // Timeout or external cancellation — the race with the callback is decided by the pending removal.
             if (!_pending.TryRemove(steamId, out _))
-                return await tcs.Task.ConfigureAwait(false);   // the callback won the race
+            {
+                return await tcs.Task.ConfigureAwait(false); // the callback won the race
+            }
 
             _endSession(steamId);
             if (ct.IsCancellationRequested)
-                await delay.ConfigureAwait(false);   // propagates OperationCanceledException (infrastructure cancellation)
+            {
+                await delay.ConfigureAwait(false); // propagates OperationCanceledException (infrastructure cancellation)
+            }
+
             return SteamAuthResult.Fail(AuthFailure.Timeout, "auth callback not received", 0, steamId: steamId);
         }
 
@@ -97,22 +129,30 @@ namespace Bun3.Server.Auth.Steam
                 }
                 else
                 {
-                    _endSession(steamId);   // failure cleanup contract
-                    result = SteamAuthResult.Fail(MapFailure(authSessionResponse), "auth session rejected", authSessionResponse, steamId: steamId);
+                    _endSession(steamId); // failure cleanup contract
+                    result = SteamAuthResult.Fail(
+                        MapFailure(authSessionResponse),
+                        "auth session rejected",
+                        authSessionResponse,
+                        steamId: steamId
+                    );
                 }
+
                 tcs.TrySetResult(result);
                 return;
             }
 
             if (authSessionResponse != 0)
+            {
                 SessionInvalidated?.Invoke(steamId, authSessionResponse);
+            }
         }
 
         /// <summary>Closes the auth session — the game calls this when a successfully verified player leaves (OnRetiredAsync etc.).</summary>
         public void EndSession(ulong steamId) => _endSession(steamId);
 
         private static AuthFailure MapFailure(int authSessionResponse) =>
-            authSessionResponse == 3 || authSessionResponse == 9   // VACBanned / PublisherIssuedBan
+            authSessionResponse == 3 || authSessionResponse == 9 // VACBanned / PublisherIssuedBan
                 ? AuthFailure.Banned
                 : AuthFailure.Rejected;
 
@@ -120,22 +160,44 @@ namespace Bun3.Server.Auth.Steam
         {
             steamId = 0;
             ticket = Array.Empty<byte>();
-            if (string.IsNullOrEmpty(credential)) return false;
+            if (string.IsNullOrEmpty(credential))
+            {
+                return false;
+            }
 
             var separator = credential.IndexOf(':');
-            if (separator <= 0 || separator == credential.Length - 1) return false;
-
-            if (!ulong.TryParse(credential.Substring(0, separator), NumberStyles.None, CultureInfo.InvariantCulture, out steamId)
-                || steamId == 0)
+            if (separator <= 0 || separator == credential.Length - 1)
+            {
                 return false;
+            }
+
+            if (
+                !ulong.TryParse(
+                    credential.Substring(0, separator),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out steamId
+                )
+                || steamId == 0
+            )
+            {
+                return false;
+            }
 
             var hex = credential.Substring(separator + 1);
-            if (hex.Length % 2 != 0) return false;
+            if (hex.Length % 2 != 0)
+            {
+                return false;
+            }
 
             var bytes = new byte[hex.Length / 2];
             for (var i = 0; i < bytes.Length; i++)
             {
-                if (!Uri.IsHexDigit(hex[i * 2]) || !Uri.IsHexDigit(hex[i * 2 + 1])) return false;
+                if (!Uri.IsHexDigit(hex[i * 2]) || !Uri.IsHexDigit(hex[i * 2 + 1]))
+                {
+                    return false;
+                }
+
                 bytes[i] = (byte)((Uri.FromHex(hex[i * 2]) << 4) | Uri.FromHex(hex[i * 2 + 1]));
             }
 

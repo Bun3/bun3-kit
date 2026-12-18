@@ -36,10 +36,13 @@ namespace Bun3.Common.Tests
                 expected.Add(value);
                 queue.Enqueue(value, value);
             }
+
             expected.Sort();
 
             foreach (var value in expected)
+            {
                 Assert.That(queue.Dequeue(), Is.EqualTo(value));
+            }
         }
 
         [Test]
@@ -50,8 +53,18 @@ namespace Bun3.Common.Tests
             queue.Enqueue("y", 1);
             queue.Enqueue("z", 1);
 
-            var results = new List<string> { queue.Dequeue(), queue.Dequeue(), queue.Dequeue() };
-            Assert.That(results, Is.EquivalentTo(new[] { "x", "y", "z" }));
+            var results = new List<string>
+            {
+                queue.Dequeue(),
+                queue.Dequeue(),
+                queue.Dequeue()
+            };
+            Assert.That(results, Is.EquivalentTo(new[]
+            {
+                "x",
+                "y",
+                "z"
+            }));
         }
 
         [Test]
@@ -117,8 +130,9 @@ namespace Bun3.Common.Tests
         [Test]
         public void Constructor_NegativeCapacity_Throws()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => new Bun3.Common.Collections.PriorityQueue<string, int>(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new Bun3.Common.Collections.PriorityQueue<string, int>(-1)
+            );
         }
     }
 }

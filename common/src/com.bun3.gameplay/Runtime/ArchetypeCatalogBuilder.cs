@@ -17,8 +17,16 @@ namespace Bun3.Gameplay
         /// <param name="def">Archetype definition.</param>
         public void Add(ArchetypeDef def)
         {
-            if (def is null) throw new ArgumentNullException(nameof(def));
-            if (_built) throw new InvalidOperationException("Cannot add after Build.");
+            if (def is null)
+            {
+                throw new ArgumentNullException(nameof(def));
+            }
+
+            if (_built)
+            {
+                throw new InvalidOperationException("Cannot add after Build.");
+            }
+
             _defs.Add(def);
         }
 
@@ -30,8 +38,16 @@ namespace Bun3.Gameplay
         /// <exception cref="InvalidOperationException">Thrown on the first invalid definition.</exception>
         public ArchetypeCatalog Build(AttributeRegistry attributes, AbilityCatalog abilities)
         {
-            if (attributes is null) throw new ArgumentNullException(nameof(attributes));
-            if (abilities is null) throw new ArgumentNullException(nameof(abilities));
+            if (attributes is null)
+            {
+                throw new ArgumentNullException(nameof(attributes));
+            }
+
+            if (abilities is null)
+            {
+                throw new ArgumentNullException(nameof(abilities));
+            }
+
             _built = true;
 
             var nameToId = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -40,9 +56,14 @@ namespace Bun3.Gameplay
             {
                 var def = _defs[i];
                 if (string.IsNullOrEmpty(def.Name))
+                {
                     throw new InvalidOperationException($"Archetype at index {i} has an empty name.");
+                }
+
                 if (nameToId.ContainsKey(def.Name))
+                {
                     throw new InvalidOperationException($"Archetype '{def.Name}' is defined more than once.");
+                }
 
                 compiled[i] = Compile(def, attributes, abilities);
                 nameToId.Add(def.Name, i);
@@ -51,7 +72,11 @@ namespace Bun3.Gameplay
             return new ArchetypeCatalog(compiled, nameToId);
         }
 
-        private static CompiledArchetype Compile(ArchetypeDef def, AttributeRegistry attributes, AbilityCatalog abilities)
+        private static CompiledArchetype Compile(
+            ArchetypeDef def,
+            AttributeRegistry attributes,
+            AbilityCatalog abilities
+        )
         {
             var owner = $"Archetype '{def.Name}'";
 
@@ -59,11 +84,17 @@ namespace Bun3.Gameplay
             foreach (var attribute in def.Attributes)
             {
                 if (!attributes.Contains(attribute.AttributeId))
-                    throw new InvalidOperationException($"{owner}: references unregistered attribute {attribute.AttributeId}.");
+                {
+                    throw new InvalidOperationException(
+                        $"{owner}: references unregistered attribute {attribute.AttributeId}."
+                    );
+                }
+
                 if (bases.ContainsKey(attribute.AttributeId))
                 {
                     throw new InvalidOperationException(
-                        $"{owner}: declares attribute '{attributes.GetName(attribute.AttributeId)}' more than once.");
+                        $"{owner}: declares attribute '{attributes.GetName(attribute.AttributeId)}' more than once."
+                    );
                 }
 
                 bases.Add(attribute.AttributeId, attribute.Base);
@@ -76,7 +107,11 @@ namespace Bun3.Gameplay
             var written = 0;
             foreach (var id in attributes.EvaluationOrder)
             {
-                if (!bases.TryGetValue(id, out var value)) continue;
+                if (!bases.TryGetValue(id, out var value))
+                {
+                    continue;
+                }
+
                 attributeIds[written] = id;
                 baseValues[written] = value;
                 written++;
@@ -98,20 +133,30 @@ namespace Bun3.Gameplay
             {
                 var entry = def.Abilities[i];
                 if (!abilities.TryGetId(entry.AbilityName, out var abilityId))
+                {
                     throw new InvalidOperationException($"{owner}: grants unknown ability '{entry.AbilityName}'.");
+                }
+
                 if (Array.IndexOf(abilityIds, abilityId, 0, i) >= 0)
-                    throw new InvalidOperationException($"{owner}: grants ability '{entry.AbilityName}' more than once.");
+                {
+                    throw new InvalidOperationException(
+                        $"{owner}: grants ability '{entry.AbilityName}' more than once."
+                    );
+                }
+
                 if (entry.Level < 1)
                 {
                     throw new InvalidOperationException(
-                        $"{owner}: ability '{entry.AbilityName}' level {entry.Level} must be at least 1.");
+                        $"{owner}: ability '{entry.AbilityName}' level {entry.Level} must be at least 1."
+                    );
                 }
 
                 var maxLevel = abilities.GetAbility(abilityId).MaxLevel;
                 if (maxLevel > 0 && entry.Level > maxLevel)
                 {
                     throw new InvalidOperationException(
-                        $"{owner}: ability '{entry.AbilityName}' level {entry.Level} exceeds MaxLevel ({maxLevel}).");
+                        $"{owner}: ability '{entry.AbilityName}' level {entry.Level} exceeds MaxLevel ({maxLevel})."
+                    );
                 }
 
                 abilityIds[i] = abilityId;

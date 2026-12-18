@@ -24,11 +24,23 @@ namespace Bun3.Gameplay.TagSource.Tasks
         public static NativeTagExtractionResult Extract(
             IReadOnlyList<string> sourceFiles,
             IReadOnlyList<string> referencePaths,
-            string assemblyName)
+            string assemblyName
+        )
         {
-            if (sourceFiles is null) throw new ArgumentNullException(nameof(sourceFiles));
-            if (referencePaths is null) throw new ArgumentNullException(nameof(referencePaths));
-            if (string.IsNullOrWhiteSpace(assemblyName)) throw new ArgumentException("Assembly name cannot be empty.", nameof(assemblyName));
+            if (sourceFiles is null)
+            {
+                throw new ArgumentNullException(nameof(sourceFiles));
+            }
+
+            if (referencePaths is null)
+            {
+                throw new ArgumentNullException(nameof(referencePaths));
+            }
+
+            if (string.IsNullOrWhiteSpace(assemblyName))
+            {
+                throw new ArgumentException("Assembly name cannot be empty.", nameof(assemblyName));
+            }
 
             var diagnostics = new List<string>();
             var trees = new List<SyntaxTree>(sourceFiles.Count);
@@ -36,7 +48,11 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 LanguageVersion.Latest,
                 DocumentationMode.None,
                 SourceCodeKind.Regular,
-                new[] { "BUN3_GAMEPLAY_TAGS_AUTHORING" });
+                new[]
+                {
+                    "BUN3_GAMEPLAY_TAGS_AUTHORING"
+                }
+            );
             foreach (var path in sourceFiles.OrderBy(value => value, StringComparer.Ordinal))
             {
                 var text = File.ReadAllText(path, new UTF8Encoding(false, true));
@@ -47,31 +63,56 @@ namespace Bun3.Gameplay.TagSource.Tasks
             var seenReferences = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var path in referencePaths.OrderBy(value => value, StringComparer.Ordinal))
             {
-                if (string.IsNullOrWhiteSpace(path)) continue;
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    continue;
+                }
+
                 var fullPath = Path.GetFullPath(path);
-                if (seenReferences.Add(fullPath)) references.Add(MetadataReference.CreateFromFile(fullPath));
+                if (seenReferences.Add(fullPath))
+                {
+                    references.Add(MetadataReference.CreateFromFile(fullPath));
+                }
             }
 
             var compilation = CSharpCompilation.Create(
                 assemblyName,
                 trees,
                 references,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true));
-            foreach (var diagnostic in compilation.GetDiagnostics()
-                         .Where(value => value.Severity == DiagnosticSeverity.Error)
-                         .OrderBy(FormatDiagnostic, StringComparer.Ordinal))
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true)
+            );
+            foreach (
+                var diagnostic in compilation
+                    .GetDiagnostics()
+                    .Where(value => value.Severity == DiagnosticSeverity.Error)
+                    .OrderBy(FormatDiagnostic, StringComparer.Ordinal)
+            )
             {
                 diagnostics.Add(FormatDiagnostic(diagnostic));
             }
 
             var sourceAttributeType = compilation.GetTypeByMetadataName(SourceAttributeName);
             var tagAttributeType = compilation.GetTypeByMetadataName(TagAttributeName);
-            if (sourceAttributeType is null) diagnostics.Add("B3TAG3001: GameplayTagSourceAttribute reference not found.");
-            if (tagAttributeType is null) diagnostics.Add("B3TAG3001: NativeGameplayTagAttribute reference not found.");
-            if (diagnostics.Count != 0) return NativeTagExtractionResult.Failure(diagnostics);
+            if (sourceAttributeType is null)
+            {
+                diagnostics.Add("B3TAG3001: GameplayTagSourceAttribute reference not found.");
+            }
 
-            var sourceAttributes = compilation.Assembly.GetAttributes()
-                .Where(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, sourceAttributeType))
+            if (tagAttributeType is null)
+            {
+                diagnostics.Add("B3TAG3001: NativeGameplayTagAttribute reference not found.");
+            }
+
+            if (diagnostics.Count != 0)
+            {
+                return NativeTagExtractionResult.Failure(diagnostics);
+            }
+
+            var sourceAttributes = compilation
+                .Assembly.GetAttributes()
+                .Where(attribute =>
+                    SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, sourceAttributeType)
+                )
                 .ToArray();
             if (sourceAttributes.Length != 1)
             {
@@ -80,11 +121,13 @@ namespace Bun3.Gameplay.TagSource.Tasks
             }
 
             var sourceAttribute = sourceAttributes[0];
-            if (!TryGetStringArgument(sourceAttribute, 0, out var sourceId)
+            if (
+                !TryGetStringArgument(sourceAttribute, 0, out var sourceId)
                 || !TryGetStringArgument(sourceAttribute, 1, out var displayName)
                 || !IsValidSourceId(sourceId)
                 || string.Equals(sourceId, "game", StringComparison.Ordinal)
-                || string.IsNullOrWhiteSpace(displayName))
+                || string.IsNullOrWhiteSpace(displayName)
+            )
             {
                 diagnostics.Add("B3TAG3003: Invalid GameplayTagSource source ID or display name: " + sourceId);
                 return NativeTagExtractionResult.Failure(diagnostics);
@@ -114,7 +157,8 @@ namespace Bun3.Gameplay.TagSource.Tasks
             INamespaceSymbol namespaceSymbol,
             INamedTypeSymbol tagAttributeType,
             List<TagRow> rows,
-            List<string> diagnostics)
+            List<string> diagnostics
+        )
         {
             foreach (var childNamespace in namespaceSymbol.GetNamespaceMembers())
             {
@@ -131,26 +175,46 @@ namespace Bun3.Gameplay.TagSource.Tasks
             INamedTypeSymbol type,
             INamedTypeSymbol tagAttributeType,
             List<TagRow> rows,
-            List<string> diagnostics)
+            List<string> diagnostics
+        )
         {
-            foreach (var nested in type.GetTypeMembers()) CollectFields(nested, tagAttributeType, rows, diagnostics);
+            foreach (var nested in type.GetTypeMembers())
+            {
+                CollectFields(nested, tagAttributeType, rows, diagnostics);
+            }
+
             foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
             {
-                var attributes = field.GetAttributes()
-                    .Where(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, tagAttributeType))
+                var attributes = field
+                    .GetAttributes()
+                    .Where(attribute =>
+                        SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, tagAttributeType)
+                    )
                     .ToArray();
-                if (attributes.Length == 0) continue;
-                var location = FormatLocation(field.Locations.FirstOrDefault());
-                if (attributes.Length != 1)
+                if (attributes.Length == 0)
                 {
-                    diagnostics.Add(location + " B3TAG3004: Exactly one NativeGameplayTag attribute per field is required.");
                     continue;
                 }
 
-                if (!field.IsConst || field.DeclaredAccessibility != Accessibility.Public
-                    || field.Type.SpecialType != SpecialType.System_String || field.ConstantValue is not string value)
+                var location = FormatLocation(field.Locations.FirstOrDefault());
+                if (attributes.Length != 1)
                 {
-                    diagnostics.Add(location + " B3TAG3004: NativeGameplayTag may annotate only public const string fields.");
+                    diagnostics.Add(
+                        location + " B3TAG3004: Exactly one NativeGameplayTag attribute per field is required."
+                    );
+                    continue;
+                }
+
+                if (
+                    !field.IsConst
+                    || field.DeclaredAccessibility != Accessibility.Public
+                    || field.Type.SpecialType != SpecialType.System_String
+                    || field.ConstantValue is not string value
+                )
+                {
+                    diagnostics.Add(
+                        location + " B3TAG3004: NativeGameplayTag may annotate only public const string fields."
+                    );
                     continue;
                 }
 
@@ -161,8 +225,10 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 }
 
                 var comment = string.Empty;
-                if (attributes[0].ConstructorArguments.Length == 1
-                    && attributes[0].ConstructorArguments[0].Value is string providedComment)
+                if (
+                    attributes[0].ConstructorArguments.Length == 1
+                    && attributes[0].ConstructorArguments[0].Value is string providedComment
+                )
                 {
                     comment = providedComment;
                 }
@@ -218,14 +284,22 @@ namespace Bun3.Gameplay.TagSource.Tasks
         private static bool TryGetStringArgument(AttributeData attribute, int index, out string? value)
         {
             value = null;
-            if (attribute.ConstructorArguments.Length <= index) return false;
+            if (attribute.ConstructorArguments.Length <= index)
+            {
+                return false;
+            }
+
             value = attribute.ConstructorArguments[index].Value as string;
             return value is not null;
         }
 
         private static bool IsValidSourceId(string? value)
         {
-            if (string.IsNullOrEmpty(value)) return false;
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
             var separator = true;
             foreach (var character in value!)
             {
@@ -249,7 +323,11 @@ namespace Bun3.Gameplay.TagSource.Tasks
         private static bool TryFoldTagName(string value, out string canonical)
         {
             canonical = string.Empty;
-            if (value.Length == 0 || value.Length > 255) return false;
+            if (value.Length == 0 || value.Length > 255)
+            {
+                return false;
+            }
+
             var characters = value.ToCharArray();
             var depth = 1;
             var segmentLength = 0;
@@ -258,18 +336,39 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 var character = characters[index];
                 if (character == '.')
                 {
-                    if (segmentLength == 0 || ++depth > 16) return false;
+                    if (segmentLength == 0 || ++depth > 16)
+                    {
+                        return false;
+                    }
+
                     segmentLength = 0;
                     continue;
                 }
 
-                if (!((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z')
-                    || (character >= '0' && character <= '9'))) return false;
-                if (character >= 'A' && character <= 'Z') characters[index] = (char)(character + 32);
+                if (
+                    !(
+                        (character >= 'a' && character <= 'z')
+                        || (character >= 'A' && character <= 'Z')
+                        || (character >= '0' && character <= '9')
+                    )
+                )
+                {
+                    return false;
+                }
+
+                if (character >= 'A' && character <= 'Z')
+                {
+                    characters[index] = (char)(character + 32);
+                }
+
                 segmentLength++;
             }
 
-            if (segmentLength == 0) return false;
+            if (segmentLength == 0)
+            {
+                return false;
+            }
+
             canonical = new string(characters);
             return true;
         }
@@ -277,14 +376,27 @@ namespace Bun3.Gameplay.TagSource.Tasks
         private static string FormatDiagnostic(Diagnostic diagnostic)
         {
             var location = FormatLocation(diagnostic.Location);
-            return location + " " + diagnostic.Id + ": " + diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+            return location
+                + " "
+                + diagnostic.Id
+                + ": "
+                + diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         private static string FormatLocation(Location? location)
         {
-            if (location is null || !location.IsInSource) return "<unknown>";
+            if (location is null || !location.IsInSource)
+            {
+                return "<unknown>";
+            }
+
             var span = location.GetLineSpan();
-            return span.Path + "(" + (span.StartLinePosition.Line + 1) + "," + (span.StartLinePosition.Character + 1) + ")";
+            return span.Path
+                + "("
+                + (span.StartLinePosition.Line + 1)
+                + ","
+                + (span.StartLinePosition.Character + 1)
+                + ")";
         }
 
         private sealed class TagRow
@@ -295,8 +407,15 @@ namespace Bun3.Gameplay.TagSource.Tasks
                 Comment = comment;
             }
 
-            internal string Name { get; }
-            internal string Comment { get; }
+            internal string Name
+            {
+                get;
+            }
+
+            internal string Comment
+            {
+                get;
+            }
         }
     }
 
@@ -311,13 +430,22 @@ namespace Bun3.Gameplay.TagSource.Tasks
         }
 
         /// <summary>Whether extraction succeeded.</summary>
-        public bool Succeeded { get; }
+        public bool Succeeded
+        {
+            get;
+        }
 
         /// <summary>Strict source metadata JSON when successful.</summary>
-        public string MetadataJson { get; }
+        public string MetadataJson
+        {
+            get;
+        }
 
         /// <summary>Deterministic diagnostics when failed.</summary>
-        public IReadOnlyList<string> Diagnostics { get; }
+        public IReadOnlyList<string> Diagnostics
+        {
+            get;
+        }
 
         internal static NativeTagExtractionResult Success(string json) =>
             new NativeTagExtractionResult(true, json, Array.Empty<string>());

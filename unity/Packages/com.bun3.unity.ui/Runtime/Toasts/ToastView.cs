@@ -16,8 +16,7 @@ namespace Bun3.Unity.UI.Toasts
         protected internal abstract void OnData(TData data);
 
         /// <summary>Waits out the hold time. Default is an unscaled delay — override for tests/special effects.</summary>
-        protected internal virtual UniTask WaitAsync(float duration, CancellationToken cancellationToken)
-            => UniTask.Delay(TimeSpan.FromSeconds(duration), ignoreTimeScale: true,
-                cancellationToken: cancellationToken);
+        protected internal virtual UniTask WaitAsync(float duration, CancellationToken cancellationToken) =>
+            UniTask.Delay(TimeSpan.FromSeconds(duration), ignoreTimeScale: true, cancellationToken: cancellationToken);
     }
 }

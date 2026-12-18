@@ -21,7 +21,10 @@ namespace Bun3.Server.Rpc
         private int _disconnectSent;
 
         /// <summary>Creates a messaging session bound to the given connection.</summary>
-        protected RpcSession(IConnection connection) : base(connection) { }
+        protected RpcSession(IConnection connection)
+            : base(connection)
+        {
+        }
 
         /// <summary>Messaging default: a handler exception replies status=2 and keeps the session. Games may override.</summary>
         protected override ErrorDecision OnHandlerError(Exception ex) => ErrorDecision.Continue;
@@ -41,11 +44,12 @@ namespace Bun3.Server.Rpc
 
         /// <summary>Invokes a registered request handler. Overrides may enclose its asynchronous work.</summary>
         protected internal virtual ValueTask<(int Status, IMessage? Response)> InvokeRequestAsync(
-            IMessage request, RpcRequestHandler handler) => handler(this, request);
+            IMessage request,
+            RpcRequestHandler handler
+        ) => handler(this, request);
 
         /// <summary>Server push. update must be a case type of the game's Update oneof.</summary>
-        public virtual ValueTask SendUpdateAsync(IMessage update) =>
-            RequireRuntime().SendUpdateAsync(this, update);
+        public virtual ValueTask SendUpdateAsync(IMessage update) => RequireRuntime().SendUpdateAsync(this, update);
 
         /// <summary>Encodes a validated update as a complete packet for deferred delivery.</summary>
         protected byte[] EncodeUpdate(IMessage update) => RequireRuntime().EncodeUpdate(update);
@@ -56,7 +60,7 @@ namespace Bun3.Server.Rpc
         {
             if (reasonCode == DisconnectCode.None)
             {
-                Kick();   // 0 never goes on the wire — treated as a reasonless kick (does not consume the one-shot guard)
+                Kick(); // 0 never goes on the wire — treated as a reasonless kick (does not consume the one-shot guard)
                 return;
             }
 
@@ -74,7 +78,13 @@ namespace Bun3.Server.Rpc
         {
             try
             {
-                var control = new Control { Disconnect = new Disconnect { Code = reasonCode } };
+                var control = new Control
+                {
+                    Disconnect = new Disconnect
+                    {
+                        Code = reasonCode
+                    }
+                };
                 var send = SendAsync(PacketWriter.Wrap(Channels.Control, control)).AsTask();
                 await Task.WhenAny(send, Task.Delay(TimeSpan.FromSeconds(1))).ConfigureAwait(false);
             }
@@ -124,8 +134,10 @@ namespace Bun3.Server.Rpc
         internal ErrorDecision RaiseHandlerError(Exception ex) => OnHandlerError(ex);
 
         private IRpcRuntime RequireRuntime() =>
-            _runtime ?? throw new InvalidOperationException(
-                "Runtime not attached — RpcSession must be created through RpcServer.");
+            _runtime
+            ?? throw new InvalidOperationException(
+                "Runtime not attached — RpcSession must be created through RpcServer."
+            );
 
         private void StartIdleWatchdog()
         {
@@ -150,8 +162,8 @@ namespace Bun3.Server.Rpc
                     var last = new DateTime(Volatile.Read(ref _lastReceivedTicksUtc), DateTimeKind.Utc);
                     if (DateTime.UtcNow - last > timeout)
                     {
-                        RequireRuntime().Logger.LogInformation(
-                            "Session {SessionId}: idle for {Timeout}; kicking.", Id, timeout);
+                        RequireRuntime()
+                            .Logger.LogInformation("Session {SessionId}: idle for {Timeout}; kicking.", Id, timeout);
                         Kick(DisconnectCode.IdleKick);
                         return;
                     }

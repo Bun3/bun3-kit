@@ -19,14 +19,15 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
         private static ReorderableList CreateList(SerializedProperty arrayProp)
         {
             var list = new ReorderableList(
-                arrayProp.serializedObject, arrayProp,
+                arrayProp.serializedObject,
+                arrayProp,
                 draggable: false,
                 displayHeader: true,
                 displayAddButton: false,
-                displayRemoveButton: false);
+                displayRemoveButton: false
+            );
 
-            list.drawHeaderCallback = rect =>
-                EditorGUI.LabelField(rect, "Options");
+            list.drawHeaderCallback = rect => EditorGUI.LabelField(rect, "Options");
 
             // Draw only elem.option, not the array element itself:
             //   - hides the element context menu (Duplicate/Delete)
@@ -34,31 +35,43 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             list.drawElementCallback = (rect, index, _, _) =>
             {
                 var sp = list.serializedProperty;
-                if (sp == null || index >= sp.arraySize) return;
+                if (sp == null || index >= sp.arraySize)
+                {
+                    return;
+                }
 
                 var elem = sp.GetArrayElementAtIndex(index);
                 var keyProp = elem.FindPropertyRelative("key");
                 var optionProp = elem.FindPropertyRelative("option");
-                var elementLabel = keyProp != null && keyProp.propertyType == SerializedPropertyType.String
-                    ? new GUIContent(keyProp.stringValue)
-                    : new GUIContent($"Element {index}");
+                var elementLabel =
+                    keyProp != null && keyProp.propertyType == SerializedPropertyType.String
+                        ? new GUIContent(keyProp.stringValue)
+                        : new GUIContent($"Element {index}");
 
                 if (optionProp != null)
+                {
                     EditorGUI.PropertyField(rect, optionProp, elementLabel, true);
+                }
                 else
+                {
                     EditorGUI.LabelField(rect, elementLabel, new GUIContent("(missing 'option' field)"));
+                }
             };
 
             list.elementHeightCallback = i =>
             {
                 var sp = list.serializedProperty;
-                if (sp == null || i >= sp.arraySize) return EditorGUIUtility.singleLineHeight;
+                if (sp == null || i >= sp.arraySize)
+                {
+                    return EditorGUIUtility.singleLineHeight;
+                }
 
                 var elem = sp.GetArrayElementAtIndex(i);
                 var optionProp = elem.FindPropertyRelative("option");
-                var h = optionProp != null
-                    ? EditorGUI.GetPropertyHeight(optionProp, true)
-                    : EditorGUIUtility.singleLineHeight;
+                var h =
+                    optionProp != null
+                        ? EditorGUI.GetPropertyHeight(optionProp, true)
+                        : EditorGUIUtility.singleLineHeight;
                 return h + EditorGUIUtility.standardVerticalSpacing;
             };
 
@@ -74,7 +87,10 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
             // Right after a SerializeReference type change the children tree can appear empty
             // for one frame. Returning 0 would let the outer list cache zero height (invisible
             // until re-folded), so return single-line height until the next frame measures correctly.
-            if (!iter.NextVisible(true)) return EditorGUIUtility.singleLineHeight;
+            if (!iter.NextVisible(true))
+            {
+                return EditorGUIUtility.singleLineHeight;
+            }
 
             while (!SerializedProperty.EqualContents(iter, end))
             {
@@ -84,11 +100,13 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
                 }
                 else
                 {
-                    total += EditorGUI.GetPropertyHeight(iter, true)
-                             + EditorGUIUtility.standardVerticalSpacing;
+                    total += EditorGUI.GetPropertyHeight(iter, true) + EditorGUIUtility.standardVerticalSpacing;
                 }
 
-                if (!iter.NextVisible(false)) break;
+                if (!iter.NextVisible(false))
+                {
+                    break;
+                }
             }
 
             return total > 0f ? total : EditorGUIUtility.singleLineHeight;
@@ -124,7 +142,10 @@ namespace Bun3.Unity.Core.Editor.UnifiedToggle
                     y += h + EditorGUIUtility.standardVerticalSpacing;
                 }
 
-                if (!iter.NextVisible(false)) break;
+                if (!iter.NextVisible(false))
+                {
+                    break;
+                }
             }
 
             EditorGUI.EndProperty();

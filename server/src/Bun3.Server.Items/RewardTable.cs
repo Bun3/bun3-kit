@@ -25,7 +25,11 @@ namespace Bun3.Server.Items
 
             if (minAmount <= 0 || maxAmount < minAmount)
             {
-                throw new ArgumentOutOfRangeException(nameof(minAmount), $"{minAmount}~{maxAmount}", "Invalid amount range.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(minAmount),
+                    $"{minAmount}~{maxAmount}",
+                    "Invalid amount range."
+                );
             }
 
             Item = item;
@@ -35,16 +39,28 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Item to grant.</summary>
-        public ItemId Item { get; }
+        public ItemId Item
+        {
+            get;
+        }
 
         /// <summary>Weighted-draw weight.</summary>
-        public int Weight { get; }
+        public int Weight
+        {
+            get;
+        }
 
         /// <summary>Amount roll lower bound.</summary>
-        public long MinAmount { get; }
+        public long MinAmount
+        {
+            get;
+        }
 
         /// <summary>Amount roll upper bound.</summary>
-        public long MaxAmount { get; }
+        public long MaxAmount
+        {
+            get;
+        }
     }
 
     /// <summary>Reward group — a trigger probability (permyriad) and a grant mode (all / weighted single).</summary>
@@ -62,7 +78,11 @@ namespace Bun3.Server.Items
         {
             if (probabilityPermyriad < 0 || probabilityPermyriad > 10000)
             {
-                throw new ArgumentOutOfRangeException(nameof(probabilityPermyriad), probabilityPermyriad, "Permyriad must be 0–10000.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(probabilityPermyriad),
+                    probabilityPermyriad,
+                    "Permyriad must be 0–10000."
+                );
             }
 
             if (entries == null)
@@ -88,12 +108,21 @@ namespace Bun3.Server.Items
         }
 
         /// <summary>Trigger probability in permyriad.</summary>
-        public int ProbabilityPermyriad { get; }
+        public int ProbabilityPermyriad
+        {
+            get;
+        }
 
         /// <summary>Whether every entry is granted (false = one weighted draw).</summary>
-        public bool GrantAll { get; }
+        public bool GrantAll
+        {
+            get;
+        }
 
-        internal long TotalWeight { get; }
+        internal long TotalWeight
+        {
+            get;
+        }
 
         /// <summary>Entry list.</summary>
         public ReadOnlySpan<RewardEntry> Entries => _entries;

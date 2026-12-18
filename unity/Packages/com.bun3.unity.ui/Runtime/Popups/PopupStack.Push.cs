@@ -27,8 +27,7 @@ namespace Bun3.Unity.UI.Popups
         /// Opens a popup. Fire-and-forget: does not wait for loading or the open transition.
         /// Factory exceptions surface via the UniTask unobserved-exception handler.
         /// </summary>
-        public void Push(PopupKey key, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore)
+        public void Push(PopupKey key, int layer = 0, PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore)
         {
             ThrowIfDisposed();
             PushAsync(key, layer, duplicate).Forget();
@@ -39,8 +38,12 @@ namespace Bun3.Unity.UI.Popups
         /// (Named separately so the x in <c>Push(key, x)</c> can never be mistaken for layer —
         /// int data is carried safely.)
         /// </summary>
-        public void PushWithArg<TArg>(PopupKey key, TArg arg, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore)
+        public void PushWithArg<TArg>(
+            PopupKey key,
+            TArg arg,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
         {
             ThrowIfDisposed();
             PushWithArgAsync(key, arg, layer, duplicate).Forget();
@@ -55,8 +58,11 @@ namespace Bun3.Unity.UI.Popups
         /// returned null, or a <see cref="Clear"/> canceled it mid-flight. (A close deferred during
         /// opening may have already closed it — check <see cref="Popup.Phase"/> before further use.)
         /// </returns>
-        public async UniTask<Popup> PushAsync(PopupKey key, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore)
+        public async UniTask<Popup> PushAsync(
+            PopupKey key,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
         {
             ThrowIfDisposed();
 
@@ -81,8 +87,12 @@ namespace Bun3.Unity.UI.Popups
         /// synchronously just to initialize it.
         /// </summary>
         /// <returns>Same as <see cref="PushAsync(PopupKey,int,PopupDuplicatePolicy)"/>.</returns>
-        public async UniTask<Popup> PushWithArgAsync<TArg>(PopupKey key, TArg arg, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore)
+        public async UniTask<Popup> PushWithArgAsync<TArg>(
+            PopupKey key,
+            TArg arg,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
         {
             ThrowIfDisposed();
 
@@ -104,24 +114,40 @@ namespace Bun3.Unity.UI.Popups
         // popupName is for variants that open different prefabs with the same class — null uses the class name as the key.
 
         /// <summary>Opens using the type as the key. Fire-and-forget.</summary>
-        public void Push<TPopup>(string popupName = null, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
-            => Push(PopupKey.Of<TPopup>(popupName), layer, duplicate);
+        public void Push<TPopup>(
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup => Push(PopupKey.Of<TPopup>(popupName), layer, duplicate);
 
         /// <summary>Opens using the type as the key and returns the <b>typed instance</b> after the open completes (no casting).</summary>
-        public async UniTask<TPopup> PushAsync<TPopup>(string popupName = null, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
-            => CastOrNull<TPopup>(await PushAsync(PopupKey.Of<TPopup>(popupName), layer, duplicate));
+        public async UniTask<TPopup> PushAsync<TPopup>(
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup =>
+            CastOrNull<TPopup>(await PushAsync(PopupKey.Of<TPopup>(popupName), layer, duplicate));
 
         /// <summary>Opens using the type as the key, with initial data. Fire-and-forget.</summary>
-        public void PushWithArg<TPopup, TArg>(TArg arg, string popupName = null, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
-            => PushWithArg(PopupKey.Of<TPopup>(popupName), arg, layer, duplicate);
+        public void PushWithArg<TPopup, TArg>(
+            TArg arg,
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup => PushWithArg(PopupKey.Of<TPopup>(popupName), arg, layer, duplicate);
 
         /// <summary>Opens using the type as the key, with initial data, and returns the typed instance.</summary>
-        public async UniTask<TPopup> PushWithArgAsync<TPopup, TArg>(TArg arg, string popupName = null,
-            int layer = 0, PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
-            => CastOrNull<TPopup>(await PushWithArgAsync(PopupKey.Of<TPopup>(popupName), arg, layer, duplicate));
+        public async UniTask<TPopup> PushWithArgAsync<TPopup, TArg>(
+            TArg arg,
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup =>
+            CastOrNull<TPopup>(await PushWithArgAsync(PopupKey.Of<TPopup>(popupName), arg, layer, duplicate));
 
         // ── configure channel ──
         // Runs the game popup's fluent setter chain "after async loading, before the open transition" —
@@ -129,8 +155,13 @@ namespace Bun3.Unity.UI.Popups
         // (Low-frequency dialog path — closure/carrier allocation OK.)
 
         /// <summary>Opens with a configure chain. Fire-and-forget.</summary>
-        public void Push<TPopup>(Action<TPopup> configure, string popupName = null, int layer = 0,
-            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
+        public void Push<TPopup>(
+            Action<TPopup> configure,
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup
         {
             ThrowIfDisposed();
             PushAsync(configure, popupName, layer, duplicate).Forget();
@@ -142,13 +173,20 @@ namespace Bun3.Unity.UI.Popups
         /// <see cref="PopupDuplicatePolicy.Focus"/> it is re-applied to the existing instance;
         /// with <see cref="PopupDuplicatePolicy.Queue"/> it is held until display time.
         /// </summary>
-        public async UniTask<TPopup> PushAsync<TPopup>(Action<TPopup> configure, string popupName = null,
-            int layer = 0, PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore) where TPopup : Popup
+        public async UniTask<TPopup> PushAsync<TPopup>(
+            Action<TPopup> configure,
+            string popupName = null,
+            int layer = 0,
+            PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore
+        )
+            where TPopup : Popup
         {
             ThrowIfDisposed();
 
             if (configure == null)
+            {
                 throw new ArgumentNullException(nameof(configure));
+            }
 
             var key = PopupKey.Of<TPopup>(popupName);
             var carrier = new PopupConfigureArg<TPopup>(configure);
@@ -171,15 +209,17 @@ namespace Bun3.Unity.UI.Popups
         /// Opens a result popup with a configure chain and waits for the result:
         /// <c>await PushForResultAsync&lt;AlertPopup, bool&gt;(p =&gt; p.SetTitle("...").SetDesc("..."))</c>.
         /// </summary>
-        public async UniTask<TResult> PushForResultAsync<TPopup, TResult>(Action<TPopup> configure,
-            string popupName = null, int layer = 0,
+        public async UniTask<TResult> PushForResultAsync<TPopup, TResult>(
+            Action<TPopup> configure,
+            string popupName = null,
+            int layer = 0,
             PopupDuplicatePolicy duplicate = PopupDuplicatePolicy.Ignore,
-            TResult defaultResult = default) where TPopup : Popup<TResult>
+            TResult defaultResult = default
+        )
+            where TPopup : Popup<TResult>
         {
             var popup = await PushAsync(configure, popupName, layer, duplicate);
-            return popup == null
-                ? defaultResult
-                : await popup.WaitForResultAsync(defaultResult);
+            return popup == null ? defaultResult : await popup.WaitForResultAsync(defaultResult);
         }
 
         private Popup FocusExisting(PopupKey key, IQueuedPopupArg carrier)
@@ -202,7 +242,9 @@ namespace Bun3.Unity.UI.Popups
         private DuplicateDecision ResolveDuplicate(PopupKey key, PopupDuplicatePolicy duplicate)
         {
             if (!IsOpen(key) && !IsLoading(key))
+            {
                 return DuplicateDecision.Proceed;
+            }
 
             switch (duplicate)
             {
@@ -230,12 +272,17 @@ namespace Bun3.Unity.UI.Popups
             {
                 // Only a loading instance exists — nothing to touch. Surface the loss if an arg was carried.
                 if (hasArg)
+                {
                     Debug.LogWarning($"Focus target popup ({key.Name}) is still loading; dropping the arg.");
+                }
+
                 return null;
             }
 
             if (hasArg)
+            {
                 DeliverArg(popup, arg);
+            }
 
             _stack.Remove(popup);
             InsertSorted(popup, popup.Layer); // To the top of its layer.
@@ -288,9 +335,13 @@ namespace Bun3.Unity.UI.Popups
                 try
                 {
                     if (argMode == ArgMode.Typed)
+                    {
                         DeliverArg(popup, arg);
+                    }
                     else
+                    {
                         ((IQueuedPopupArg)(object)arg).Deliver(popup);
+                    }
                 }
                 catch
                 {
@@ -318,19 +369,24 @@ namespace Bun3.Unity.UI.Popups
             }
 
             if (popup.Stack != this || popup.Phase != PopupPhase.Opening)
+            {
                 return null; // Cleared during the open transition — never hand out a released instance.
+            }
 
             popup.SetPhase(PopupPhase.Open);
             popup.OnOpenCompleted(token);
 
             if (popup.CloseRequested && !popup.IsCloseBlocked)
+            {
                 await CloseAsync(popup);
+            }
 
             return popup;
         }
 
         /// <summary>Carrier that holds a configure chain until display time. (Low-frequency — allocation OK.)</summary>
-        private sealed class PopupConfigureArg<TPopup> : IQueuedPopupArg where TPopup : Popup
+        private sealed class PopupConfigureArg<TPopup> : IQueuedPopupArg
+            where TPopup : Popup
         {
             private readonly Action<TPopup> _configure;
 
@@ -339,26 +395,37 @@ namespace Bun3.Unity.UI.Popups
             public void Deliver(Popup popup)
             {
                 if (popup is TPopup typed)
+                {
                     _configure(typed);
+                }
                 else
+                {
                     Debug.LogError(
                         $"Instance for key {popup.Key.Name} is {popup.GetType().Name}; cannot apply the {typeof(TPopup).Name} configure chain.",
-                        popup);
+                        popup
+                    );
+                }
             }
         }
 
-        private static TPopup CastOrNull<TPopup>(Popup popup) where TPopup : Popup
+        private static TPopup CastOrNull<TPopup>(Popup popup)
+            where TPopup : Popup
         {
             if (popup == null)
+            {
                 return null;
+            }
 
             if (popup is TPopup typed)
+            {
                 return typed;
+            }
 
             // Game wiring error (key name vs. prefab type mismatch) — low-frequency path, string allocation OK.
             Debug.LogError(
                 $"Instance for key {popup.Key.Name} is {popup.GetType().Name}; cannot open as {typeof(TPopup).Name}.",
-                popup);
+                popup
+            );
             return null;
         }
     }

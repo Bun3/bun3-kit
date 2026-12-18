@@ -11,7 +11,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_WhilePlaying_CrossfadesOnOtherChannel()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(SoundSystemMusicTests.Def(withIntro: false));
             yield return null;
             var first = sys.ActiveMusic;
@@ -28,15 +31,18 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_DuringCrossfade_StealsFadingOutChannel()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             var a = SoundSystemMusicTests.Def(withIntro: false);
             var b = SoundSystemMusicTests.Def(withIntro: false);
             var c = SoundSystemMusicTests.Def(withIntro: false);
             sys.PlayMusic(a);
             yield return null;
-            sys.PlayMusic(b, fade: 1f);           // A fading out, B fading in
-            var fadingOut = 1 - sys.ActiveMusic;   // A's channel
-            sys.PlayMusic(c, fade: 1f);            // steal: C takes A's channel, B fades out
+            sys.PlayMusic(b, fade: 1f); // A fading out, B fading in
+            var fadingOut = 1 - sys.ActiveMusic; // A's channel
+            sys.PlayMusic(c, fade: 1f); // steal: C takes A's channel, B fades out
             Assert.That(sys.ActiveMusic, Is.EqualTo(fadingOut));
             Assert.That(sys.MusicChannels[sys.ActiveMusic].Def, Is.SameAs(c));
             Assert.That(sys.MusicChannels[1 - sys.ActiveMusic].State, Is.EqualTo(MusicState.FadingOut));
@@ -45,7 +51,10 @@ namespace Bun3.Unity.Audio.Tests
         [UnityTest]
         public IEnumerator PlayMusic_ZeroFade_SwapsInstantly()
         {
-            using var sys = new SoundSystem(new SoundSystemConfig { SfxVoices = 2 });
+            using var sys = new SoundSystem(new SoundSystemConfig
+            {
+                SfxVoices = 2
+            });
             sys.PlayMusic(SoundSystemMusicTests.Def(withIntro: false));
             yield return null;
             var first = sys.ActiveMusic;

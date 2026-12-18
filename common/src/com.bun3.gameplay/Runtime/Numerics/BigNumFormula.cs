@@ -45,8 +45,7 @@ namespace Bun3.Gameplay.Numerics
         /// <param name="formula">Formula text to check.</param>
         /// <param name="error">Error message on failure; <see langword="null"/> on success.</param>
         /// <returns><see langword="true"/> when the grammar is valid.</returns>
-        public static bool TryValidate(string formula, out string? error) =>
-            TryCompile(formula, out _, out error);
+        public static bool TryValidate(string formula, out string? error) => TryCompile(formula, out _, out error);
 
         /// <summary>Compiles and evaluates in one shot. Prefer <see cref="TryCompile"/> when evaluating
         /// the same formula more than once.</summary>
@@ -90,9 +89,17 @@ namespace Bun3.Gameplay.Numerics
             {
                 stackDepth = 0;
                 SkipWhitespace();
-                if (!TryParseAdd()) return false;
+                if (!TryParseAdd())
+                {
+                    return false;
+                }
+
                 SkipWhitespace();
-                if (_pos != _text.Length) return false;
+                if (_pos != _text.Length)
+                {
+                    return false;
+                }
+
                 stackDepth = _maxDepth;
                 return true;
             }
@@ -103,7 +110,10 @@ namespace Bun3.Gameplay.Numerics
                 if (op == FormulaOp.Literal || op == FormulaOp.Variable)
                 {
                     _depth++;
-                    if (_depth > _maxDepth) _maxDepth = _depth;
+                    if (_depth > _maxDepth)
+                    {
+                        _maxDepth = _depth;
+                    }
                 }
                 else if (op != FormulaOp.Negate && op != FormulaOp.Power)
                 {
@@ -113,34 +123,54 @@ namespace Bun3.Gameplay.Numerics
 
             private bool TryParseAdd()
             {
-                if (!TryParseMul()) return false;
+                if (!TryParseMul())
+                {
+                    return false;
+                }
 
                 while (true)
                 {
                     SkipWhitespace();
-                    if (_pos >= _text.Length || (_text[_pos] != '+' && _text[_pos] != '-')) return true;
+                    if (_pos >= _text.Length || (_text[_pos] != '+' && _text[_pos] != '-'))
+                    {
+                        return true;
+                    }
 
                     var op = _text[_pos];
                     _pos++;
                     SkipWhitespace();
-                    if (!TryParseMul()) return false;
+                    if (!TryParseMul())
+                    {
+                        return false;
+                    }
+
                     Push(op == '+' ? FormulaOp.Add : FormulaOp.Subtract, BigNum.Zero, 0);
                 }
             }
 
             private bool TryParseMul()
             {
-                if (!TryParseUnary()) return false;
+                if (!TryParseUnary())
+                {
+                    return false;
+                }
 
                 while (true)
                 {
                     SkipWhitespace();
-                    if (_pos >= _text.Length || (_text[_pos] != '*' && _text[_pos] != '/')) return true;
+                    if (_pos >= _text.Length || (_text[_pos] != '*' && _text[_pos] != '/'))
+                    {
+                        return true;
+                    }
 
                     var op = _text[_pos];
                     _pos++;
                     SkipWhitespace();
-                    if (!TryParseUnary()) return false;
+                    if (!TryParseUnary())
+                    {
+                        return false;
+                    }
+
                     Push(op == '*' ? FormulaOp.Multiply : FormulaOp.Divide, BigNum.Zero, 0);
                 }
             }
@@ -152,7 +182,11 @@ namespace Bun3.Gameplay.Numerics
                 {
                     _pos++;
                     SkipWhitespace();
-                    if (!TryParseUnary()) return false;
+                    if (!TryParseUnary())
+                    {
+                        return false;
+                    }
+
                     Push(FormulaOp.Negate, BigNum.Zero, 0);
                     return true;
                 }
@@ -162,19 +196,35 @@ namespace Bun3.Gameplay.Numerics
 
             private bool TryParsePow()
             {
-                if (!TryParsePrimary()) return false;
+                if (!TryParsePrimary())
+                {
+                    return false;
+                }
 
                 SkipWhitespace();
-                if (_pos >= _text.Length || _text[_pos] != '^') return true;
+                if (_pos >= _text.Length || _text[_pos] != '^')
+                {
+                    return true;
+                }
 
                 _pos++;
                 SkipWhitespace();
                 var digitsStart = _pos;
-                while (_pos < _text.Length && IsAsciiDigit(_text[_pos])) _pos++;
-                if (_pos == digitsStart) return false;   // exponent must be an integer literal (no variables, fractions, signs)
+                while (_pos < _text.Length && IsAsciiDigit(_text[_pos]))
+                {
+                    _pos++;
+                }
 
-                if (!int.TryParse(_text.Substring(digitsStart, _pos - digitsStart), out var exponent)
-                    || exponent < 0 || exponent > 64)
+                if (_pos == digitsStart)
+                {
+                    return false; // exponent must be an integer literal (no variables, fractions, signs)
+                }
+
+                if (
+                    !int.TryParse(_text.Substring(digitsStart, _pos - digitsStart), out var exponent)
+                    || exponent < 0
+                    || exponent > 64
+                )
                 {
                     return false;
                 }
@@ -186,14 +236,25 @@ namespace Bun3.Gameplay.Numerics
             private bool TryParsePrimary()
             {
                 SkipWhitespace();
-                if (_pos >= _text.Length) return false;
+                if (_pos >= _text.Length)
+                {
+                    return false;
+                }
 
                 if (_text[_pos] == '(')
                 {
                     _pos++;
-                    if (!TryParseAdd()) return false;
+                    if (!TryParseAdd())
+                    {
+                        return false;
+                    }
+
                     SkipWhitespace();
-                    if (_pos >= _text.Length || _text[_pos] != ')') return false;
+                    if (_pos >= _text.Length || _text[_pos] != ')')
+                    {
+                        return false;
+                    }
+
                     _pos++;
                     return true;
                 }
@@ -212,34 +273,65 @@ namespace Bun3.Gameplay.Numerics
             private bool TryParseLiteral()
             {
                 var start = _pos;
-                if (_pos >= _text.Length || !IsAsciiDigit(_text[_pos])) return false;
+                if (_pos >= _text.Length || !IsAsciiDigit(_text[_pos]))
+                {
+                    return false;
+                }
 
-                while (_pos < _text.Length && IsAsciiDigit(_text[_pos])) _pos++;
-
-                if (_pos < _text.Length && _text[_pos] == '.'
-                    && _pos + 1 < _text.Length && IsAsciiDigit(_text[_pos + 1]))
+                while (_pos < _text.Length && IsAsciiDigit(_text[_pos]))
                 {
                     _pos++;
-                    while (_pos < _text.Length && IsAsciiDigit(_text[_pos])) _pos++;
+                }
+
+                if (
+                    _pos < _text.Length
+                    && _text[_pos] == '.'
+                    && _pos + 1 < _text.Length
+                    && IsAsciiDigit(_text[_pos + 1])
+                )
+                {
+                    _pos++;
+                    while (_pos < _text.Length && IsAsciiDigit(_text[_pos]))
+                    {
+                        _pos++;
+                    }
                 }
 
                 if (_pos < _text.Length && (_text[_pos] == 'e' || _text[_pos] == 'E'))
                 {
                     var expScan = _pos + 1;
-                    if (expScan < _text.Length && (_text[expScan] == '+' || _text[expScan] == '-')) expScan++;
+                    if (expScan < _text.Length && (_text[expScan] == '+' || _text[expScan] == '-'))
+                    {
+                        expScan++;
+                    }
+
                     var expDigitsStart = expScan;
-                    while (expScan < _text.Length && IsAsciiDigit(_text[expScan])) expScan++;
-                    if (expScan > expDigitsStart) _pos = expScan;
+                    while (expScan < _text.Length && IsAsciiDigit(_text[expScan]))
+                    {
+                        expScan++;
+                    }
+
+                    if (expScan > expDigitsStart)
+                    {
+                        _pos = expScan;
+                    }
                 }
 
-                if (!BigNum.TryParse(_text.Substring(start, _pos - start), out var parsed)) return false;
+                if (!BigNum.TryParse(_text.Substring(start, _pos - start), out var parsed))
+                {
+                    return false;
+                }
+
                 Push(FormulaOp.Literal, parsed, 0);
                 return true;
             }
 
             private void SkipWhitespace()
             {
-                while (_pos < _text.Length && _text[_pos] == ' ') _pos++;
+                while (_pos < _text.Length && _text[_pos] == ' ')
+                {
+                    _pos++;
+                }
             }
 
             private static bool IsAsciiDigit(char c) => c >= '0' && c <= '9';

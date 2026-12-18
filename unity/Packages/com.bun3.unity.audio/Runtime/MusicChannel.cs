@@ -47,8 +47,7 @@ namespace Bun3.Unity.Audio
     internal static class MusicMath
     {
         /// <summary>Exact clip length in seconds from sample count (float clip.length loses precision).</summary>
-        public static double ClipSeconds(AudioClip clip)
-            => (double)clip.samples / clip.frequency;
+        public static double ClipSeconds(AudioClip clip) => (double)clip.samples / clip.frequency;
 
         /// <summary>Seconds of playback left given the current playhead; clamps at zero.</summary>
         public static double RemainingSeconds(int timeSamples, int totalSamples, int frequency)

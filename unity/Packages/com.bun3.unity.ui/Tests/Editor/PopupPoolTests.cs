@@ -130,7 +130,9 @@ namespace Bun3.Unity.UI.Editor.Tests
                 Stack.Push("p3", layer: 0);
 
                 foreach (var popup in Created)
+                {
                     popup.transform.SetParent(parent, false);
+                }
 
                 using var arranger = new PopupSiblingArranger(Stack);
                 arranger.Arrange();

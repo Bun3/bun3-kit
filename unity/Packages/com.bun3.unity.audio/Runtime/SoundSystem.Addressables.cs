@@ -41,6 +41,7 @@ namespace Bun3.Unity.Audio
             {
                 throw new ObjectDisposedException(nameof(SoundSystem));
             }
+
             if (def == null || def.AddressableClips == null || def.AddressableClips.Length == 0 || IsPreloaded(def))
             {
                 return;
@@ -68,7 +69,9 @@ namespace Bun3.Unity.Audio
                     if (handle.Status != AsyncOperationStatus.Succeeded)
                     {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
-                        Debug.LogWarning($"SoundSystem.PreloadAsync: failed to load an AddressableClip on '{def.name}'; preload skipped.");
+                        Debug.LogWarning(
+                            $"SoundSystem.PreloadAsync: failed to load an AddressableClip on '{def.name}'; preload skipped."
+                        );
 #endif
                         return;
                     }
@@ -119,7 +122,9 @@ namespace Bun3.Unity.Audio
             {
                 if (Table.Slots[i].State != VoiceState.Idle && ReferenceEquals(Table.Slots[i].Def, def))
                 {
-                    Debug.LogWarning($"SoundSystem.ReleasePreloaded: '{def.name}' has an active voice; releasing while voices of this def are playing may unload their clip and cut them off (packed builds), stop them first.");
+                    Debug.LogWarning(
+                        $"SoundSystem.ReleasePreloaded: '{def.name}' has an active voice; releasing while voices of this def are playing may unload their clip and cut them off (packed builds), stop them first."
+                    );
                     break;
                 }
             }
@@ -137,11 +142,13 @@ namespace Bun3.Unity.Audio
             {
                 return;
             }
+
             foreach (var pair in _preloaded)
             {
                 ReleaseHandles(pair.Value, pair.Value.Length);
                 pair.Key.RuntimeClips = null;
             }
+
             _preloaded.Clear();
         }
 

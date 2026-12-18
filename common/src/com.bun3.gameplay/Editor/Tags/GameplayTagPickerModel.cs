@@ -16,20 +16,34 @@ namespace Bun3.Gameplay.Editor.Tags
             _rows = CreateRows(snapshot);
         }
 
-        internal GameplayTagWorkspaceSnapshot Snapshot { get; }
+        internal GameplayTagWorkspaceSnapshot Snapshot
+        {
+            get;
+        }
+
         internal IReadOnlyList<GameplayTagPickerRow> Rows => _rows;
 
         internal IReadOnlyList<GameplayTagPickerRow> Filter(string search)
         {
-            if (search is null) throw new ArgumentNullException(nameof(search));
-            if (search.Length == 0) return _rows;
+            if (search is null)
+            {
+                throw new ArgumentNullException(nameof(search));
+            }
+
+            if (search.Length == 0)
+            {
+                return _rows;
+            }
 
             var included = new bool[_rows.Length + 1];
             var directMatches = new bool[_rows.Length + 1];
             for (var rowIndex = 0; rowIndex < _rows.Length; rowIndex++)
             {
                 var row = _rows[rowIndex];
-                if (row.CanonicalPath.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (row.CanonicalPath.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
 
                 directMatches[row.Id] = true;
                 for (var current = row.Id; current != 0; current = _rows[current - 1].ParentId)
@@ -42,7 +56,10 @@ namespace Bun3.Gameplay.Editor.Tags
             for (var rowIndex = 0; rowIndex < _rows.Length; rowIndex++)
             {
                 var row = _rows[rowIndex];
-                if (included[row.Id]) results.Add(row.WithDirectMatch(directMatches[row.Id]));
+                if (included[row.Id])
+                {
+                    results.Add(row.WithDirectMatch(directMatches[row.Id]));
+                }
             }
 
             return results;
@@ -64,7 +81,8 @@ namespace Bun3.Gameplay.Editor.Tags
                     GetDisplaySegment(path),
                     contributions.Count,
                     FormatSourceDetails(contributions),
-                    isDirectMatch: false);
+                    isDirectMatch: false
+                );
             }
 
             return rows;
@@ -81,15 +99,22 @@ namespace Bun3.Gameplay.Editor.Tags
             var builder = new StringBuilder();
             for (var index = 0; index < contributions.Count; index++)
             {
-                if (index > 0) builder.Append('\n');
+                if (index > 0)
+                {
+                    builder.Append('\n');
+                }
+
                 var contribution = contributions[index];
-                builder.Append(contribution.SourceId)
+                builder
+                    .Append(contribution.SourceId)
                     .Append(" (")
                     .Append(contribution.DisplayName)
                     .Append("): ")
-                    .Append(contribution.Comment.Length > 0
-                        ? contribution.Comment
-                        : contribution.IsExplicit ? "explicit (no comment)" : "implicit");
+                    .Append(
+                        contribution.Comment.Length > 0 ? contribution.Comment
+                        : contribution.IsExplicit ? "explicit (no comment)"
+                        : "implicit"
+                    );
             }
 
             return builder.ToString();

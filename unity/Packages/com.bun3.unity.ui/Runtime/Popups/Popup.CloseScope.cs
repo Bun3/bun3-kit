@@ -24,8 +24,7 @@ namespace Bun3.Unity.UI.Popups
         /// using (BlockClose())
         ///     await PlaySequenceAsync(ct);
         /// </code></example>
-        public PopupCloseScope BlockClose()
-            => new(this, AcquireCloseScope());
+        public PopupCloseScope BlockClose() => new(this, AcquireCloseScope());
 
         /// <summary>Holds a close lock until the task finishes. The lock is released even on exception.</summary>
         public async UniTask BlockCloseWhile(UniTask task)
@@ -63,14 +62,18 @@ namespace Bun3.Unity.UI.Popups
         /// Hook point for game presentation such as raycast blocking or a loading spinner.
         /// Default does nothing.
         /// </summary>
-        protected virtual void OnCloseBlockedChanged(bool blocked) { }
+        protected virtual void OnCloseBlockedChanged(bool blocked)
+        {
+        }
 
         /// <returns>Generation token to match on release — incremented per Detach to invalidate previous-session scopes.</returns>
         internal int AcquireCloseScope()
         {
             _closeScopeCount++;
             if (_closeScopeCount == 1)
+            {
                 OnCloseBlockedChanged(true);
+            }
 
             return _closeScopeVersion;
         }
@@ -79,16 +82,22 @@ namespace Bun3.Unity.UI.Popups
         {
             // A late release from a guard acquired before Detach must not corrupt the new session's count.
             if (version != _closeScopeVersion || _closeScopeCount == 0)
+            {
                 return;
+            }
 
             _closeScopeCount--;
             if (_closeScopeCount > 0)
+            {
                 return;
+            }
 
             OnCloseBlockedChanged(false);
 
             if (CloseRequested && Phase == PopupPhase.Open)
+            {
                 Stack?.Close(this);
+            }
         }
     }
 }

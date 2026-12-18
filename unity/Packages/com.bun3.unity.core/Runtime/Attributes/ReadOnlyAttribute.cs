@@ -2,5 +2,7 @@ using UnityEngine;
 
 namespace Bun3.Unity.Core.Attributes
 {
-    public sealed class ReadOnlyAttribute : PropertyAttribute { }
+    public sealed class ReadOnlyAttribute : PropertyAttribute
+    {
+    }
 }

@@ -10,33 +10,49 @@ namespace Bun3.Gameplay.Effects
     public sealed partial class EffectPipeline
     {
         private static bool EvaluateConditions(
-            CompiledCondition[] conditions, EffectTarget target, EffectTarget? source, bool hasSource,
-            BigNum eventMagnitude)
+            CompiledCondition[] conditions,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            BigNum eventMagnitude
+        )
         {
             for (var i = 0; i < conditions.Length; i++)
             {
                 if (!EvaluateCondition(conditions[i], target, source, hasSource, eventMagnitude))
+                {
                     return false;
+                }
             }
 
             return true;
         }
 
         private static bool EvaluateCondition(
-            CompiledCondition condition, EffectTarget target, EffectTarget? source, bool hasSource,
-            BigNum eventMagnitude)
+            CompiledCondition condition,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            BigNum eventMagnitude
+        )
         {
             var left = EvaluateOperand(condition.Left, target, source, hasSource, eventMagnitude);
             var right = EvaluateOperand(condition.Right, target, source, hasSource, eventMagnitude);
             var cmp = left.CompareTo(right);
             switch (condition.Op)
             {
-                case ComparisonOp.Equal: return cmp == 0;
-                case ComparisonOp.NotEqual: return cmp != 0;
-                case ComparisonOp.Less: return cmp < 0;
-                case ComparisonOp.LessOrEqual: return cmp <= 0;
-                case ComparisonOp.Greater: return cmp > 0;
-                default: return cmp >= 0;   // GreaterOrEqual
+                case ComparisonOp.Equal:
+                    return cmp == 0;
+                case ComparisonOp.NotEqual:
+                    return cmp != 0;
+                case ComparisonOp.Less:
+                    return cmp < 0;
+                case ComparisonOp.LessOrEqual:
+                    return cmp <= 0;
+                case ComparisonOp.Greater:
+                    return cmp > 0;
+                default:
+                    return cmp >= 0; // GreaterOrEqual
             }
         }
 
@@ -44,7 +60,12 @@ namespace Bun3.Gameplay.Effects
         // (0 when source unresolved); EventMagnitude → the triggering event's magnitude × factor (0 when
         // there is no event context, e.g. outside the one-hop effect an OnEvent chain applies directly).
         private static BigNum EvaluateOperand(
-            Operand operand, EffectTarget target, EffectTarget? source, bool hasSource, BigNum eventMagnitude)
+            Operand operand,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            BigNum eventMagnitude
+        )
         {
             switch (operand.Kind)
             {
@@ -54,28 +75,73 @@ namespace Bun3.Gameplay.Effects
                     return target.Attributes.GetCurrent(operand.AttributeId) * operand.Value;
                 case OperandKind.EventMagnitude:
                     return eventMagnitude * operand.Value;
-                default:   // SourceAttribute
+                default: // SourceAttribute
                     return hasSource ? source!.Attributes.GetCurrent(operand.AttributeId) * operand.Value : BigNum.Zero;
             }
         }
 
         private BigNum EvaluateMagnitude(
-            CompiledModifier modifier, EffectTarget target, EffectTarget? source, bool hasSource, int level, int stack,
-            BigNum eventMagnitude) =>
+            CompiledModifier modifier,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            int level,
+            int stack,
+            BigNum eventMagnitude
+        ) =>
             EvaluateMagnitudeCore(
-                modifier.Base, modifier.PerLevel, modifier.Calc, modifier.ByLevel, modifier.Tail, modifier.Increment,
-                target, source, hasSource, level, stack, eventMagnitude);
+                modifier.Base,
+                modifier.PerLevel,
+                modifier.Calc,
+                modifier.ByLevel,
+                modifier.Tail,
+                modifier.Increment,
+                target,
+                source,
+                hasSource,
+                level,
+                stack,
+                eventMagnitude
+            );
 
         private BigNum EvaluateMagnitude(
-            CompiledMagnitude magnitude, EffectTarget target, EffectTarget? source, bool hasSource, int level, int stack,
-            BigNum eventMagnitude) =>
+            CompiledMagnitude magnitude,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            int level,
+            int stack,
+            BigNum eventMagnitude
+        ) =>
             EvaluateMagnitudeCore(
-                magnitude.Base, magnitude.PerLevel, magnitude.Calc, magnitude.ByLevel, magnitude.Tail, magnitude.Increment,
-                target, source, hasSource, level, stack, eventMagnitude);
+                magnitude.Base,
+                magnitude.PerLevel,
+                magnitude.Calc,
+                magnitude.ByLevel,
+                magnitude.Tail,
+                magnitude.Increment,
+                target,
+                source,
+                hasSource,
+                level,
+                stack,
+                eventMagnitude
+            );
 
         private BigNum EvaluateMagnitudeCore(
-            Operand? @base, Operand? perLevel, IMagnitudeCalc? calc, BigNum[]? byLevel, LevelTail tail, BigNum increment,
-            EffectTarget target, EffectTarget? source, bool hasSource, int level, int stack, BigNum eventMagnitude)
+            Operand? @base,
+            Operand? perLevel,
+            IMagnitudeCalc? calc,
+            BigNum[]? byLevel,
+            LevelTail tail,
+            BigNum increment,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            int level,
+            int stack,
+            BigNum eventMagnitude
+        )
         {
             if (calc != null)
             {
@@ -116,25 +182,48 @@ namespace Bun3.Gameplay.Effects
         // before truncation/clamping. Shared by CreateInstance (new instances) and MergeReapply's
         // Refresh/ExtendCapped (new-duration recomputation).
         private BigNum ComputeScaledDuration(
-            CompiledEffect effect, EffectTarget target, EffectTarget? source, bool hasSource, int level, int stack,
-            BigNum eventMagnitude)
+            CompiledEffect effect,
+            EffectTarget target,
+            EffectTarget? source,
+            bool hasSource,
+            int level,
+            int stack,
+            BigNum eventMagnitude
+        )
         {
-            var baseDuration = effect.DurationPerLevel != null
-                ? EvaluateByLevel(effect.DurationPerLevel, LevelTail.Clamp, BigNum.Zero, level)
-                : (BigNum)effect.DurationTicks;
+            var baseDuration =
+                effect.DurationPerLevel != null
+                    ? EvaluateByLevel(effect.DurationPerLevel, LevelTail.Clamp, BigNum.Zero, level)
+                    : (BigNum)effect.DurationTicks;
 
-            if (effect.DurationScale == null) return baseDuration;
+            if (effect.DurationScale == null)
+            {
+                return baseDuration;
+            }
 
-            return baseDuration * EvaluateMagnitude(effect.DurationScale, target, source, hasSource, level, stack, eventMagnitude);
+            return baseDuration
+                * EvaluateMagnitude(effect.DurationScale, target, source, hasSource, level, stack, eventMagnitude);
         }
 
         // "New duration" used by merges (Refresh/ExtendCapped) — DR applies only to the new-instance
         // path, so it is not composed here. Clamps to a minimum of 1 tick after truncation.
         private int ComputeMergedDurationTicks(
-            CompiledEffect effect, EffectTarget target, EffectInstance instance, BigNum eventMagnitude)
+            CompiledEffect effect,
+            EffectTarget target,
+            EffectInstance instance,
+            BigNum eventMagnitude
+        )
         {
             var hasSource = _resolver.TryResolve(instance.Source, out var source) && source is not null;
-            var value = ComputeScaledDuration(effect, target, source, hasSource, instance.Level, instance.Stack, eventMagnitude);
+            var value = ComputeScaledDuration(
+                effect,
+                target,
+                source,
+                hasSource,
+                instance.Level,
+                instance.Stack,
+                eventMagnitude
+            );
             var ticks = ToTicksFloor(value);
             return ticks <= 0 ? 1 : ticks;
         }
@@ -144,7 +233,10 @@ namespace Bun3.Gameplay.Effects
         // int.MaxValue instead of looping forever.
         private static int ToTicksFloor(BigNum value)
         {
-            if (value.Sign <= 0) return 0;
+            if (value.Sign <= 0)
+            {
+                return 0;
+            }
 
             var mantissa = value.Mantissa;
             if (value.Exponent >= 0)
@@ -152,14 +244,21 @@ namespace Bun3.Gameplay.Effects
                 var steps = value.Exponent > 10 ? 10 : value.Exponent;
                 for (var i = 0; i < steps; i++)
                 {
-                    if (mantissa > int.MaxValue) return int.MaxValue;
+                    if (mantissa > int.MaxValue)
+                    {
+                        return int.MaxValue;
+                    }
+
                     mantissa *= 10;
                 }
             }
             else
             {
                 var steps = -value.Exponent > 19 ? 19 : -value.Exponent;
-                for (var i = 0; i < steps; i++) mantissa /= 10;
+                for (var i = 0; i < steps; i++)
+                {
+                    mantissa /= 10;
+                }
             }
 
             return mantissa > int.MaxValue ? int.MaxValue : (int)mantissa;

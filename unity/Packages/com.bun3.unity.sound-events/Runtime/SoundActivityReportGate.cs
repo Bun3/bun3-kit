@@ -21,7 +21,10 @@ namespace Bun3.Unity.SoundEvents
         public SoundActivityReportGate(double minimumInterval)
         {
             if (double.IsNaN(minimumInterval) || double.IsInfinity(minimumInterval) || minimumInterval < 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(minimumInterval));
+            }
+
             _minimumInterval = minimumInterval;
         }
 
@@ -29,13 +32,28 @@ namespace Bun3.Unity.SoundEvents
         public bool TryAccept(ulong sequence, double now, bool bypassInterval = false)
         {
             if (double.IsNaN(now) || double.IsInfinity(now) || now < 0 || now < _lastTime)
+            {
                 throw new ArgumentOutOfRangeException(nameof(now));
+            }
+
             _lastTime = now;
-            if (_hasSequence && sequence <= _lastSequence) return false;
+            if (_hasSequence && sequence <= _lastSequence)
+            {
+                return false;
+            }
+
             _hasSequence = true;
             _lastSequence = sequence;
-            if (bypassInterval) return true;
-            if (now - _lastAdmittedTime < _minimumInterval) return false;
+            if (bypassInterval)
+            {
+                return true;
+            }
+
+            if (now - _lastAdmittedTime < _minimumInterval)
+            {
+                return false;
+            }
+
             _lastAdmittedTime = now;
             return true;
         }

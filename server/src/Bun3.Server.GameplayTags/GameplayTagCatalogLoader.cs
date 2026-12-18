@@ -10,9 +10,7 @@ namespace Bun3.Server.GameplayTags
         private readonly GameplayTagCatalogOptions _options;
         private readonly ILogger<GameplayTagCatalogLoader> _logger;
 
-        internal GameplayTagCatalogLoader(
-            GameplayTagCatalogOptions options,
-            ILogger<GameplayTagCatalogLoader> logger)
+        internal GameplayTagCatalogLoader(GameplayTagCatalogOptions options, ILogger<GameplayTagCatalogLoader> logger)
         {
             _options = options;
             _logger = logger;
@@ -20,12 +18,14 @@ namespace Bun3.Server.GameplayTags
 
         internal TagCatalog Load()
         {
-            var expectations = _options.Mode == GameplayTagCatalogMode.LocalDevelopment
-                ? TagCatalogExpectations.ForDevelopment(_options.CatalogId)
-                : TagCatalogExpectations.ForPublished(
-                    _options.CatalogId,
-                    _options.CatalogVersion,
-                    Convert.FromHexString(_options.ExpectedFingerprint));
+            var expectations =
+                _options.Mode == GameplayTagCatalogMode.LocalDevelopment
+                    ? TagCatalogExpectations.ForDevelopment(_options.CatalogId)
+                    : TagCatalogExpectations.ForPublished(
+                        _options.CatalogId,
+                        _options.CatalogVersion,
+                        Convert.FromHexString(_options.ExpectedFingerprint)
+                    );
             var path = GameplayTagCatalogPathResolver.Resolve(_options);
             if (!File.Exists(path))
             {
@@ -38,7 +38,8 @@ namespace Bun3.Server.GameplayTags
                 "GameplayTag catalog {CatalogId} {CatalogVersion} {Fingerprint} loaded",
                 catalog.CatalogId,
                 catalog.CatalogVersion,
-                Convert.ToHexString(catalog.Fingerprint).ToLowerInvariant());
+                Convert.ToHexString(catalog.Fingerprint).ToLowerInvariant()
+            );
             return catalog;
         }
     }

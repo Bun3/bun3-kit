@@ -15,10 +15,18 @@ namespace Bun3.Server.Players
     public abstract partial class Player
     {
         /// <summary>Opaque identity key (recommended convention "provider:subject"). Set at SignIn.</summary>
-        public string AccountKey { get; internal set; } = "";
+        public string AccountKey
+        {
+            get;
+            internal set;
+        } = "";
 
         /// <summary>Current session while connected; null during grace.</summary>
-        public RpcSession? CurrentSession { get; internal set; }
+        public RpcSession? CurrentSession
+        {
+            get;
+            internal set;
+        }
 
         /// <summary>Whether a session is currently attached.</summary>
         public bool IsConnected => CurrentSession != null;
@@ -43,19 +51,29 @@ namespace Bun3.Server.Players
         public ValueTask<bool> PushUpdateAsync(IMessage update)
         {
             var session = CurrentSession;
-            if (session == null) return new ValueTask<bool>(false);
+            if (session == null)
+            {
+                return new ValueTask<bool>(false);
+            }
+
             var send = session.SendUpdateAsync(update);
-            if (send.IsCompletedSuccessfully) { send.GetAwaiter().GetResult(); return new ValueTask<bool>(true); }
+            if (send.IsCompletedSuccessfully)
+            {
+                send.GetAwaiter().GetResult();
+                return new ValueTask<bool>(true);
+            }
+
             return AwaitUpdateAsync(send);
         }
+
         private static async ValueTask<bool> AwaitUpdateAsync(ValueTask send)
         {
             await send.ConfigureAwait(false);
             return true;
         }
 
-        internal long LastTickAtTicksUtc;    // PlayerTicker only — reset on Attach
-        internal long NextSaveAtTicksUtc;    // PlayerTicker only — re-armed on Attach
+        internal long LastTickAtTicksUtc; // PlayerTicker only — reset on Attach
+        internal long NextSaveAtTicksUtc; // PlayerTicker only — re-armed on Attach
 
         // PlayerTicker-only tick work cache — recreated only on session rebinding to avoid a per-tick closure allocation.
         // Read and written only on the tick loop thread.
@@ -83,6 +101,7 @@ namespace Bun3.Server.Players
         public bool IsDirty => Volatile.Read(ref _dirtyVersion) != Volatile.Read(ref _savedVersion);
 
         internal int CaptureDirtyVersion() => Volatile.Read(ref _dirtyVersion);
+
         internal void CompleteSave(int capturedVersion) => Volatile.Write(ref _savedVersion, capturedVersion);
 
         internal async ValueTask TrySaveAsync(ILogger logger)

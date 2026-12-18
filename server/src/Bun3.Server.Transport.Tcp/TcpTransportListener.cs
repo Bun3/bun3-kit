@@ -76,7 +76,7 @@ namespace Bun3.Server.Transport.Tcp
         private async Task AcceptLoopAsync(IConnectionHandler handler)
         {
             var listener = _listener!;
-            var counted = new CountingHandler(this, handler);   // Reclaims the active connection count in OnClosed.
+            var counted = new CountingHandler(this, handler); // Reclaims the active connection count in OnClosed.
             while (true)
             {
                 TcpClient client;
@@ -104,18 +104,25 @@ namespace Bun3.Server.Transport.Tcp
                 }
 
                 // Connection cap — the accept loop is single-threaded, so check-then-increment has no race.
-                if (_options.MaxConnections > 0
-                    && Volatile.Read(ref _activeConnections) >= _options.MaxConnections)
+                if (_options.MaxConnections > 0 && Volatile.Read(ref _activeConnections) >= _options.MaxConnections)
                 {
                     if (!_capacityLogged)
                     {
-                        _capacityLogged = true;   // Warn once per time the cap is hit — a rejection burst must not flood the log.
+                        _capacityLogged = true; // Warn once per time the cap is hit — a rejection burst must not flood the log.
                         _logger.LogWarning(
                             "Connection limit {MaxConnections} reached; rejecting new connections.",
-                            _options.MaxConnections);
+                            _options.MaxConnections
+                        );
                     }
 
-                    try { client.Close(); } catch { }
+                    try
+                    {
+                        client.Close();
+                    }
+                    catch
+                    {
+                    }
+
                     continue;
                 }
 
@@ -124,7 +131,12 @@ namespace Bun3.Server.Transport.Tcp
                 {
                     client.NoDelay = true;
                     var connection = new TcpConnection(
-                        Interlocked.Increment(ref _nextConnectionId), client, _options, counted, _logger);
+                        Interlocked.Increment(ref _nextConnectionId),
+                        client,
+                        _options,
+                        counted,
+                        _logger
+                    );
 
                     // Contract: the receive loop starts after OnConnected so no OnPacket/OnClosed
                     // occurs before OnConnected returns. The loop swallows exceptions internally,
@@ -132,11 +144,18 @@ namespace Bun3.Server.Transport.Tcp
                     // and log it.
                     counted.OnConnected(connection);
                     var connectionId = connection.Id;
-                    _ = Task.Run(connection.RunReceiveLoopAsync).ContinueWith(
-                        t => _logger.LogError(t.Exception, "Connection {ConnectionId}: receive loop faulted.", connectionId),
-                        CancellationToken.None,
-                        TaskContinuationOptions.OnlyOnFaulted,
-                        TaskScheduler.Default);
+                    _ = Task.Run(connection.RunReceiveLoopAsync)
+                        .ContinueWith(
+                            t =>
+                                _logger.LogError(
+                                    t.Exception,
+                                    "Connection {ConnectionId}: receive loop faulted.",
+                                    connectionId
+                                ),
+                            CancellationToken.None,
+                            TaskContinuationOptions.OnlyOnFaulted,
+                            TaskScheduler.Default
+                        );
                 }
                 catch (Exception ex)
                 {
@@ -146,7 +165,13 @@ namespace Bun3.Server.Transport.Tcp
                     // reclaim the count here.
                     OnConnectionClosed();
                     _logger.LogError(ex, "Connection setup failed; closing client.");
-                    try { client.Close(); } catch { }
+                    try
+                    {
+                        client.Close();
+                    }
+                    catch
+                    {
+                    }
                 }
             }
         }
@@ -154,7 +179,7 @@ namespace Bun3.Server.Transport.Tcp
         private void OnConnectionClosed()
         {
             Interlocked.Decrement(ref _activeConnections);
-            _capacityLogged = false;   // Warn again the next time the cap is reached.
+            _capacityLogged = false; // Warn again the next time the cap is reached.
         }
 
         private sealed class CountingHandler : IConnectionHandler

@@ -50,8 +50,10 @@ public class ItemCatalogTests
 
         Assert.That(() => builder.Register("gold", new TestDef("Duplicate")), Throws.TypeOf<ItemCatalogException>());
         Assert.That(() => builder.Register("  ", new TestDef("Blank")), Throws.ArgumentException);
-        Assert.That(() => builder.Register("x", new TestDef("x"), maxCount: -1),
-            Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(
+            () => builder.Register("x", new TestDef("x"), maxCount: -1),
+            Throws.TypeOf<ArgumentOutOfRangeException>()
+        );
     }
 
     [Test]
@@ -85,20 +87,22 @@ public class ItemCatalogTests
         Assert.That(catalog.TryGetExternalId(gold, out _), Is.False);
         Assert.That(catalog.TryGetByExternalId(9999, out var missing), Is.False);
         Assert.That(missing, Is.EqualTo(ItemId.None));
-        Assert.That(() => catalog.TryGetExternalId(ItemId.None, out _),
-            Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(() => catalog.TryGetExternalId(ItemId.None, out _), Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 
     [Test]
     public void Register_rejects_duplicate_and_reserved_external_id()
     {
-        var builder = new ItemCatalogBuilder<TestDef>()
-            .Register("a", new TestDef("a"), externalId: 7);
+        var builder = new ItemCatalogBuilder<TestDef>().Register("a", new TestDef("a"), externalId: 7);
 
-        Assert.That(() => builder.Register("b", new TestDef("b"), externalId: 7),
-            Throws.TypeOf<ItemCatalogException>());
-        Assert.That(() => builder.Register("c", new TestDef("c"), externalId: long.MinValue),
-            Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(
+            () => builder.Register("b", new TestDef("b"), externalId: 7),
+            Throws.TypeOf<ItemCatalogException>()
+        );
+        Assert.That(
+            () => builder.Register("c", new TestDef("c"), externalId: long.MinValue),
+            Throws.TypeOf<ArgumentOutOfRangeException>()
+        );
     }
 
     [Test]
@@ -110,7 +114,8 @@ public class ItemCatalogTests
 
         Assert.That(() => byName.Get("Gold"), Throws.InvalidOperationException, "no queries before Build");
 
-        builder.Register("gold", new TestDef("Gold"))
+        builder
+            .Register("gold", new TestDef("Gold"))
             .Register("gold2", new TestDef("Gold"))
             .Register("gem", new TestDef("Gem"))
             .Build();

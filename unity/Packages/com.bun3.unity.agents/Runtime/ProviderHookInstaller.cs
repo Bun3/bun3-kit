@@ -26,7 +26,9 @@ namespace Bun3.Unity.Agents
             foreach (var def in ProviderRegistry.All)
             {
                 if (def.InstallsHooks && !IsDisabled(def.provider))
+                {
                     TryInstall(def);
+                }
             }
         }
 #endif
@@ -38,12 +40,18 @@ namespace Bun3.Unity.Agents
             var script = string.IsNullOrEmpty(def.hooks.script) ? GenericScript : def.hooks.script;
             var scriptDest = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "bun3-agents", "hooks", script);
+                "bun3-agents",
+                "hooks",
+                script
+            );
             try
             {
                 var content = ResolveScript(def, script);
                 if (content == null)
+                {
                     return false;
+                }
+
                 return Install(def, ExpandHome(def.hooks.settingsPath), content, scriptDest);
             }
             catch (Exception e)
@@ -62,43 +70,59 @@ namespace Bun3.Unity.Agents
             {
                 var beside = Path.Combine(def.SourceDir, script);
                 if (File.Exists(beside))
+                {
                     return File.ReadAllText(beside);
+                }
             }
 
             var streaming = Path.Combine(Application.streamingAssetsPath, "hooks", script);
             if (File.Exists(streaming))
+            {
                 return File.ReadAllText(streaming);
+            }
 
             var bundled = Resources.Load<TextAsset>("Bun3AgentHooks/" + script);
             return bundled != null ? bundled.text : null;
         }
 
-        private static string CodexOriginalPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "bun3-agents", "hooks", "codex-notify-original.json");
+        private static string CodexOriginalPath =>
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "bun3-agents",
+                "hooks",
+                "codex-notify-original.json"
+            );
 
         /// <summary>Codex has one notify slot in config.toml, not hook events; a foreign
         /// occupant is captured so the wrapper script chains it instead of evicting it.</summary>
         private static bool InstallCodexNotify(string settingsPath, string scriptDest)
         {
             var existing = File.Exists(settingsPath) ? File.ReadAllText(settingsPath) : "";
-            var ourLine = "\"powershell\", \"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", \""
-                          + scriptDest.Replace("\\", "/") + "\"";
+            var ourLine =
+                "\"powershell\", \"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", \""
+                + scriptDest.Replace("\\", "/")
+                + "\"";
             var patched = CodexNotifyPatch.Install(existing, ourLine, CommandMarker);
             if (patched == null)
+            {
                 return false;
+            }
 
             if (patched.PreviousCommand is { Length: > 0 })
             {
-                File.WriteAllText(CodexOriginalPath,
-                    Newtonsoft.Json.JsonConvert.SerializeObject(patched.PreviousCommand));
+                File.WriteAllText(
+                    CodexOriginalPath,
+                    Newtonsoft.Json.JsonConvert.SerializeObject(patched.PreviousCommand)
+                );
             }
 
             if (!string.IsNullOrEmpty(existing))
             {
                 var backupPath = settingsPath + ".bun3-agents.bak";
                 if (!File.Exists(backupPath))
+                {
                     File.Copy(settingsPath, backupPath);
+                }
             }
 
             File.WriteAllText(settingsPath, patched.Toml);
@@ -119,13 +143,18 @@ namespace Bun3.Unity.Agents
             var launcher = Resources.Load<TextAsset>("Bun3AgentHooks/" + CodexLauncher);
             var launcherDest = Path.Combine(Path.GetDirectoryName(scriptDest), CodexLauncher);
             if (launcher != null)
+            {
                 File.WriteAllText(launcherDest, launcher.text);
+            }
 
             var existing = File.Exists(settingsPath) ? File.ReadAllText(settingsPath) : "";
 
             string[] previous = null;
             if (File.Exists(CodexOriginalPath))
+            {
                 previous = Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(File.ReadAllText(CodexOriginalPath));
+            }
+
             var withoutNotify = CodexNotifyPatch.Remove(existing, CommandMarker, previous);
             if (withoutNotify != null)
             {
@@ -146,15 +175,21 @@ namespace Bun3.Unity.Agents
             var launcherCommand = $"powershell -NoProfile -ExecutionPolicy Bypass -File \"{launcherDest}\"";
             var entries = new List<(string evt, string matcher, string command)>();
             foreach (var rule in def.hooks.events)
+            {
                 entries.Add((rule.@event, rule.matcher, launcherCommand));
+            }
 
             var merged = CodexHooksPatch.Install(existing, entries, CommandMarker);
             if (merged == null && withoutNotify == null && !migratedDirect)
+            {
                 return false; // already installed
+            }
 
             var backupPath = settingsPath + ".bun3-agents.bak";
             if (File.Exists(settingsPath) && !File.Exists(backupPath))
+            {
                 File.Copy(settingsPath, backupPath);
+            }
 
             File.WriteAllText(settingsPath, merged ?? existing);
             Debug.Log($"[ProviderHookInstaller] codex hooks installed into {settingsPath}");
@@ -166,7 +201,9 @@ namespace Bun3.Unity.Agents
         public static bool Uninstall(string settingsPath)
         {
             if (!File.Exists(settingsPath))
+            {
                 return false;
+            }
 
             var content = File.ReadAllText(settingsPath);
             string removed;
@@ -175,7 +212,12 @@ namespace Bun3.Unity.Agents
                 var withoutHooks = CodexHooksPatch.Remove(content, CommandMarker);
                 string[] previous = null;
                 if (File.Exists(CodexOriginalPath))
-                    previous = Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(File.ReadAllText(CodexOriginalPath));
+                {
+                    previous = Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(
+                        File.ReadAllText(CodexOriginalPath)
+                    );
+                }
+
                 var withoutNotify = CodexNotifyPatch.Remove(withoutHooks ?? content, CommandMarker, previous);
                 removed = withoutNotify ?? withoutHooks;
             }
@@ -185,7 +227,10 @@ namespace Bun3.Unity.Agents
             }
 
             if (removed == null)
+            {
                 return false;
+            }
+
             File.WriteAllText(settingsPath, removed);
             return true;
         }
@@ -209,9 +254,14 @@ namespace Bun3.Unity.Agents
             var current = PlayerPrefs.GetString(DisabledKey, "");
             var token = provider + ";";
             if (disabled && !current.Contains(token))
+            {
                 PlayerPrefs.SetString(DisabledKey, current + token);
+            }
             else if (!disabled)
+            {
                 PlayerPrefs.SetString(DisabledKey, current.Replace(token, ""));
+            }
+
             PlayerPrefs.Save();
         }
 
@@ -223,16 +273,30 @@ namespace Bun3.Unity.Agents
         /// <summary>Hook entries a manifest's rule produces. A custom script gets the raw
         /// command (it reads the CLI's own payload); the generic beat writer gets
         /// -Provider/-State arguments per event.</summary>
-        public static List<(string evt, string matcher, string command)> BuildEntries(ProviderDef def, string scriptDest)
+        public static List<(string evt, string matcher, string command)> BuildEntries(
+            ProviderDef def,
+            string scriptDest
+        )
         {
             var raw = !string.IsNullOrEmpty(def.hooks.script);
             var baseCommand = $"powershell -NoProfile -ExecutionPolicy Bypass -File \"{scriptDest}\"";
             if (raw && !string.IsNullOrEmpty(def.hooks.scriptArgs))
+            {
                 baseCommand += " " + def.hooks.scriptArgs;
+            }
+
             var entries = new List<(string, string, string)>();
             foreach (var rule in def.hooks.events)
-                entries.Add((rule.@event, rule.matcher,
-                    raw ? baseCommand : $"{baseCommand} -Provider {def.provider} -State {rule.state}"));
+            {
+                entries.Add(
+                    (
+                        rule.@event,
+                        rule.matcher,
+                        raw ? baseCommand : $"{baseCommand} -Provider {def.provider} -State {rule.state}"
+                    )
+                );
+            }
+
             return entries;
         }
 
@@ -241,29 +305,41 @@ namespace Bun3.Unity.Agents
         {
             // target CLI absent on this machine
             if (!Directory.Exists(Path.GetDirectoryName(settingsPath)) || scriptContent == null)
+            {
                 return false;
+            }
 
             Directory.CreateDirectory(Path.GetDirectoryName(scriptDest));
             File.WriteAllText(scriptDest, scriptContent);
 
             if (def.hooks.schema == "codex-notify")
+            {
                 return InstallCodexNotify(settingsPath, scriptDest);
+            }
+
             if (def.hooks.schema == "codex-toml")
+            {
                 return InstallCodexToml(def, settingsPath, scriptDest);
+            }
 
             var existing = File.Exists(settingsPath) ? File.ReadAllText(settingsPath) : null;
             var entries = BuildEntries(def, scriptDest);
-            var merged = def.hooks.schema == "cursor"
-                ? HookSettingsMerger.MergeCursor(existing, entries)
-                : HookSettingsMerger.Merge(existing, entries);
+            var merged =
+                def.hooks.schema == "cursor"
+                    ? HookSettingsMerger.MergeCursor(existing, entries)
+                    : HookSettingsMerger.Merge(existing, entries);
             if (merged == null)
+            {
                 return false; // already installed
+            }
 
             if (existing != null)
             {
                 var backupPath = settingsPath + ".bun3-agents.bak";
                 if (!File.Exists(backupPath))
+                {
                     File.Copy(settingsPath, backupPath);
+                }
             }
 
             File.WriteAllText(settingsPath, merged);

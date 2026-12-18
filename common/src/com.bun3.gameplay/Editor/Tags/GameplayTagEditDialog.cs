@@ -14,9 +14,15 @@ namespace Bun3.Gameplay.Editor.Tags
             InitialValue = initialValue;
         }
 
-        internal string ParentPath { get; }
+        internal string ParentPath
+        {
+            get;
+        }
 
-        internal string InitialValue { get; }
+        internal string InitialValue
+        {
+            get;
+        }
     }
 
     internal readonly struct GameplayTagTextEditResult
@@ -27,12 +33,17 @@ namespace Bun3.Gameplay.Editor.Tags
             Value = value;
         }
 
-        internal bool Accepted { get; }
+        internal bool Accepted
+        {
+            get;
+        }
 
-        internal string Value { get; }
+        internal string Value
+        {
+            get;
+        }
 
-        internal static GameplayTagTextEditResult Cancelled =>
-            new GameplayTagTextEditResult(false, string.Empty);
+        internal static GameplayTagTextEditResult Cancelled => new GameplayTagTextEditResult(false, string.Empty);
 
         internal static GameplayTagTextEditResult Accept(string value) =>
             new GameplayTagTextEditResult(true, value ?? string.Empty);
@@ -55,23 +66,29 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <summary>Splits the full path into a read-only parent and an editable last segment.</summary>
         internal static GameplayTagTextEditRequest CreateRenameRequest(string path)
         {
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
 
             var canonical = GameplayTagCatalogEditSession.Canonicalize(path, nameof(path));
             var separator = canonical.LastIndexOf('.');
             return separator < 0
                 ? new GameplayTagTextEditRequest(string.Empty, canonical)
-                : new GameplayTagTextEditRequest(
-                    canonical.Substring(0, separator),
-                    canonical.Substring(separator + 1));
+                : new GameplayTagTextEditRequest(canonical.Substring(0, separator), canonical.Substring(separator + 1));
         }
 
         internal static string FormatShadowedRenameWarning(GameplayTagRenameResult result)
         {
-            if (result is null) throw new ArgumentNullException(nameof(result));
+            if (result is null)
+            {
+                throw new ArgumentNullException(nameof(result));
+            }
+
             var message = new StringBuilder(
                 "The renamed old paths remain active because another Tag Source still declares them. "
-                + "Their redirects are shadowed until those declarations are removed:");
+                    + "Their redirects are shadowed until those declarations are removed:"
+            );
             for (var index = 0; index < result.ShadowedOldPaths.Count; index++)
             {
                 message.Append(Environment.NewLine);
@@ -84,12 +101,17 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal static void ShowShadowedRenameWarning(GameplayTagRenameResult result)
         {
-            if (result is null) throw new ArgumentNullException(nameof(result));
-            if (result.ShadowedOldPaths.Count == 0) return;
-            EditorUtility.DisplayDialog(
-                "Gameplay Tag Rename Warning",
-                FormatShadowedRenameWarning(result),
-                "OK");
+            if (result is null)
+            {
+                throw new ArgumentNullException(nameof(result));
+            }
+
+            if (result.ShadowedOldPaths.Count == 0)
+            {
+                return;
+            }
+
+            EditorUtility.DisplayDialog("Gameplay Tag Rename Warning", FormatShadowedRenameWarning(result), "OK");
         }
 
         /// <summary>Opens a rename modal editing only the last segment and returns the result.</summary>
@@ -101,13 +123,17 @@ namespace Bun3.Gameplay.Editor.Tags
                 "Tag Name",
                 CreateRenameRequest(path),
                 multiline: false,
-                requireValue: true);
+                requireValue: true
+            );
         }
 
         /// <summary>Opens a comment-editing modal showing the full path read-only and returns the result.</summary>
         internal static GameplayTagTextEditResult ShowComment(string path, string comment)
         {
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
 
             return Show(
                 "Edit Gameplay Tag Comment",
@@ -115,7 +141,8 @@ namespace Bun3.Gameplay.Editor.Tags
                 "Comment",
                 new GameplayTagTextEditRequest(path, comment ?? string.Empty),
                 multiline: true,
-                requireValue: false);
+                requireValue: false
+            );
         }
 
         private static GameplayTagTextEditResult Show(
@@ -124,7 +151,8 @@ namespace Bun3.Gameplay.Editor.Tags
             string valueLabel,
             GameplayTagTextEditRequest request,
             bool multiline,
-            bool requireValue)
+            bool requireValue
+        )
         {
             _result = GameplayTagTextEditResult.Cancelled;
             var dialog = CreateInstance<GameplayTagEditDialog>();
@@ -142,8 +170,7 @@ namespace Bun3.Gameplay.Editor.Tags
 
         private void OnGUI()
         {
-            if (Event.current.type == EventType.KeyDown
-                && Event.current.keyCode == KeyCode.Escape)
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {
                 Cancel();
                 return;
@@ -189,7 +216,11 @@ namespace Bun3.Gameplay.Editor.Tags
                 return;
             }
 
-            if (!accepted) return;
+            if (!accepted)
+            {
+                return;
+            }
+
             _result = GameplayTagTextEditResult.Accept(_value);
             Close();
             GUIUtility.ExitGUI();

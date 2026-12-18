@@ -41,6 +41,7 @@ namespace Bun3.Unity.Window
                 {
                     _taskbarHwnd = Win32Native.FindWindow("Shell_TrayWnd", null);
                 }
+
                 return _hwnd;
             }
         }

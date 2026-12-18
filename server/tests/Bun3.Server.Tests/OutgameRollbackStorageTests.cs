@@ -8,11 +8,16 @@ namespace Bun3.Server.Tests;
 [TestFixture]
 public class OutgameRollbackStorageTests
 {
-    private sealed class ItemState { public int Level; }
+    private sealed class ItemState
+    {
+        public int Level;
+    }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Achievement_constructor_allocates_only_the_required_state_array_as_catalog_grows(bool inactiveTransaction)
+    public void Achievement_constructor_allocates_only_the_required_state_array_as_catalog_grows(
+        bool inactiveTransaction
+    )
     {
         const int small = 64;
         const int large = 4096;
@@ -45,8 +50,11 @@ public class OutgameRollbackStorageTests
         var flagGrowth = (afterLargeFlags - afterSmallFlags) - (afterSmallFlags - beforeFlags);
 
         var observedGrowth = (largeBytes - smallBytes) / repetitions;
-        Assert.That(observedGrowth, Is.LessThanOrEqualTo(stateGrowth + flagGrowth / 2),
-            "A dormant manager should not allocate a second catalog-sized rollback array.");
+        Assert.That(
+            observedGrowth,
+            Is.LessThanOrEqualTo(stateGrowth + flagGrowth / 2),
+            "A dormant manager should not allocate a second catalog-sized rollback array."
+        );
     }
 
     [Test]
@@ -57,8 +65,13 @@ public class OutgameRollbackStorageTests
         var transaction = new Transaction();
         var dirty = 0;
         long next = 0;
-        var inventory = new ItemInventory<ItemState>(catalog, () => ++next, _ => new ItemState(),
-            onDirty: () => dirty++, transaction: transaction);
+        var inventory = new ItemInventory<ItemState>(
+            catalog,
+            () => ++next,
+            _ => new ItemState(),
+            onDirty: () => dirty++,
+            transaction: transaction
+        );
         inventory.TryAdd(item, 1);
         var instances = new List<ItemInstance<ItemState>>();
         inventory.CollectInstances(item, instances);
@@ -66,13 +79,19 @@ public class OutgameRollbackStorageTests
 
         for (var i = 0; i < 100; i++)
         {
-            using (transaction.Begin()) { }
+            using (transaction.Begin())
+            {
+            }
         }
+
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++)
         {
-            using (transaction.Begin()) { }
+            using (transaction.Begin())
+            {
+            }
         }
+
         var emptyBytes = GC.GetAllocatedBytesForCurrentThread() - before;
 
         var beforeDirty = dirty;
@@ -80,6 +99,7 @@ public class OutgameRollbackStorageTests
         {
             scope.State.Level++;
         }
+
         Assert.That(emptyBytes, Is.Zero);
         Assert.That(dirty, Is.EqualTo(beforeDirty + 1));
         Assert.That(instance.State.Level, Is.EqualTo(1));
@@ -87,7 +107,9 @@ public class OutgameRollbackStorageTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Ordinary_item_and_achievement_mutations_stay_allocation_free_and_notify_immediately(bool inactiveTransaction)
+    public void Ordinary_item_and_achievement_mutations_stay_allocation_free_and_notify_immediately(
+        bool inactiveTransaction
+    )
     {
         var transaction = inactiveTransaction ? new Transaction() : null;
         var itemCatalog = new ItemCatalogBuilder<string>().Register("gold", "Gold").Build();
@@ -97,27 +119,41 @@ public class OutgameRollbackStorageTests
         Func<long> issueId = () => ++next;
         Func<ItemId, int> createState = _ => 0;
         Action itemNotification = () => itemDirty++;
-        var inventory = new ItemInventory<int>(itemCatalog, issueId, createState,
-            onDirty: itemNotification, transaction: transaction);
+        var inventory = new ItemInventory<int>(
+            itemCatalog,
+            issueId,
+            createState,
+            onDirty: itemNotification,
+            transaction: transaction
+        );
         var achievementCatalog = new AchievementCatalog<AchievementDefinition>(
-            new[] { new AchievementDefinition("progress", long.MaxValue) });
+            new[]
+            {
+                new AchievementDefinition("progress", long.MaxValue)
+            }
+        );
         var achievementId = achievementCatalog.GetRequired("progress");
         var achievementDirty = 0;
         Action achievementNotification = () => achievementDirty++;
-        var achievements = new AchievementManager<AchievementDefinition>(achievementCatalog,
-            onDirty: achievementNotification, transaction: transaction);
+        var achievements = new AchievementManager<AchievementDefinition>(
+            achievementCatalog,
+            onDirty: achievementNotification,
+            transaction: transaction
+        );
 
         for (var i = 0; i < 100; i++)
         {
             inventory.TryAdd(gold, 1);
             achievements.Increase(achievementId, 1);
         }
+
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++)
         {
             inventory.TryAdd(gold, 1);
             achievements.Increase(achievementId, 1);
         }
+
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.That(allocated, Is.Zero);
@@ -140,9 +176,16 @@ public class OutgameRollbackStorageTests
         inventory.CollectInstances(sword, instances);
         var instance = instances[0];
 
-        using (transaction.Begin()) { }
+        using (transaction.Begin())
+        {
+        }
+
         var before = GC.GetAllocatedBytesForCurrentThread();
-        using (transaction.Begin()) instance.Flags = 1;
+        using (transaction.Begin())
+        {
+            instance.Flags = 1;
+        }
+
         var firstMutationBytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.That(instance.Flags, Is.Zero);
 
@@ -152,11 +195,16 @@ public class OutgameRollbackStorageTests
             instance.Flags = 1;
             scope.Commit();
         }
+
         var afterCommitBytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.That(instance.Flags, Is.EqualTo(1));
 
         before = GC.GetAllocatedBytesForCurrentThread();
-        using (transaction.Begin()) instance.Flags = 2;
+        using (transaction.Begin())
+        {
+            instance.Flags = 2;
+        }
+
         var afterRollbackBytes = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.That(firstMutationBytes, Is.GreaterThan(0));
@@ -168,17 +216,27 @@ public class OutgameRollbackStorageTests
     private static AchievementCatalog<AchievementDefinition> Catalog(int count)
     {
         var definitions = new AchievementDefinition[count];
-        for (var i = 0; i < count; i++) definitions[i] = new AchievementDefinition(i.ToString(), 1);
+        for (var i = 0; i < count; i++)
+        {
+            definitions[i] = new AchievementDefinition(i.ToString(), 1);
+        }
+
         return new AchievementCatalog<AchievementDefinition>(definitions);
     }
 
-    private static long MeasureConstructors(AchievementCatalog<AchievementDefinition> catalog,
-        Transaction? transaction, int repetitions)
+    private static long MeasureConstructors(
+        AchievementCatalog<AchievementDefinition> catalog,
+        Transaction? transaction,
+        int repetitions
+    )
     {
         var before = GC.GetAllocatedBytesForCurrentThread();
         AchievementManager<AchievementDefinition>? last = null;
         for (var i = 0; i < repetitions; i++)
+        {
             last = new AchievementManager<AchievementDefinition>(catalog, transaction: transaction);
+        }
+
         GC.KeepAlive(last);
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }

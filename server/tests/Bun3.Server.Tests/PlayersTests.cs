@@ -19,7 +19,9 @@ public class PlayersTests
         public readonly List<bool> AttachedReconnectFlags = new();
         public int DetachedCalls;
         public readonly TaskCompletionSource<bool> Detached = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public readonly TaskCompletionSource<bool> Retired = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<PlayerReleaseReason> _released =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _retirementCalls;
 
         protected internal override ValueTask OnAttachedAsync(bool isReconnect)
         {
@@ -36,14 +38,29 @@ public class PlayersTests
 
         protected internal override ValueTask OnRetiredAsync()
         {
-            Retired.TrySetResult(true);
+            _retirementCalls++;
             return default;
+        }
+
+        protected internal override ValueTask OnReleasedAsync(PlayerReleaseReason reason)
+        {
+            _released.TrySetResult(reason);
+            return default;
+        }
+
+        public async Task AssertRetiredAsync()
+        {
+            Assert.That(await _released.Task.WaitAsync(Timeout), Is.EqualTo(PlayerReleaseReason.Retired));
+            Assert.That(_retirementCalls, Is.EqualTo(1));
         }
     }
 
     private sealed class TestPlayersSession : PlayerSession<TestPlayer>
     {
-        public TestPlayersSession(IConnection connection) : base(connection) { }
+        public TestPlayersSession(IConnection connection)
+            : base(connection)
+        {
+        }
     }
 
     private sealed class Harness
@@ -55,41 +72,61 @@ public class PlayersTests
 
         public Harness(PlayersOptions? options = null)
         {
-            Registry = new PlayerRegistry<TestPlayer>(key =>
-            {
-                Interlocked.Increment(ref LoaderCalls);
-                return new ValueTask<TestPlayer>(new TestPlayer());
-            }, options);
+            Registry = new PlayerRegistry<TestPlayer>(
+                key =>
+                {
+                    Interlocked.Increment(ref LoaderCalls);
+                    return new ValueTask<TestPlayer>(new TestPlayer());
+                },
+                options
+            );
 
             var config = new PlayersConfig<TestPlayersSession>();
-            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(async (s, req) =>
-            {
-                try
+            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(
+                async (s, req) =>
                 {
-                    var result = await s.SignInAsync($"guest:{req.DeviceId}");
-                    if (req.DeviceId == "double")
+                    try
                     {
-                        await s.SignInAsync($"guest:{req.DeviceId}");   // double SignIn -> throws -> status 2
+                        var result = await s.SignInAsync($"guest:{req.DeviceId}");
+                        if (req.DeviceId == "double")
+                        {
+                            await s.SignInAsync($"guest:{req.DeviceId}"); // double SignIn -> throws -> status 2
+                        }
+
+                        return new LoginResponse
+                        {
+                            Gold = result.Player.Gold,
+                            IsReconnect = result.IsReconnect
+                        };
                     }
-                    return new LoginResponse { Gold = result.Player.Gold, IsReconnect = result.IsReconnect };
+                    catch (DuplicateLoginException)
+                    {
+                        return Reply.Fail(-77); // for the RejectNew policy test
+                    }
                 }
-                catch (DuplicateLoginException)
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                (s, req) =>
                 {
-                    return Reply.Fail(-77);   // for the RejectNew policy test
+                    s.Player!.Gold += req.Amount;
+                    return new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse
+                    {
+                        Gold = s.Player.Gold
+                    });
                 }
-            });
-            config.OnRequest<AddGoldRequest, AddGoldResponse>((s, req) =>
-            {
-                s.Player!.Gold += req.Amount;
-                return new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse { Gold = s.Player.Gold });
-            });
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((s, req) =>
-                new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse { Gold = s.Player!.Gold }));
+            );
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (s, req) => new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse
+                {
+                    Gold = s.Player!.Gold
+                })
+            );
 
             Server = new RpcServer<TestPlayersSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
                 Transport,
                 Registry.Wrap(config, conn => new TestPlayersSession(conn)),
-                config.Rpc);
+                config.Rpc
+            );
         }
     }
 
@@ -103,7 +140,17 @@ public class PlayersTests
     }
 
     private static Task<PlayersResponse> LoginAsync(FakeConnection conn, string device, long requestId = 1) =>
-        RoundtripAsync(conn, new PlayersRequest { RequestId = requestId, Login = new LoginRequest { DeviceId = device } });
+        RoundtripAsync(
+            conn,
+            new PlayersRequest
+            {
+                RequestId = requestId,
+                Login = new LoginRequest
+                {
+                    DeviceId = device
+                },
+            }
+        );
 
     [Test]
     public async Task New_sign_in_loads_player_once()
@@ -129,12 +176,23 @@ public class PlayersTests
         await h.Server.StartAsync();
         var conn = h.Transport.Connect(1);
 
-        var gated = await RoundtripAsync(conn, new PlayersRequest { RequestId = 1, GetGold = new GetGoldRequest() });
+        var gated = await RoundtripAsync(conn, new PlayersRequest
+        {
+            RequestId = 1,
+            GetGold = new GetGoldRequest()
+        });
         Assert.That(gated.Status, Is.EqualTo(RpcStatus.Unauthenticated));
         Assert.That(conn.IsOpen, Is.True);
 
         await LoginAsync(conn, "a", 2);
-        var afterLogin = await RoundtripAsync(conn, new PlayersRequest { RequestId = 3, GetGold = new GetGoldRequest() });
+        var afterLogin = await RoundtripAsync(
+            conn,
+            new PlayersRequest
+            {
+                RequestId = 3,
+                GetGold = new GetGoldRequest()
+            }
+        );
         Assert.That(afterLogin.Status, Is.EqualTo(RpcStatus.Ok));
         Assert.That(afterLogin.GetGold.Gold, Is.EqualTo(100));
         await h.Server.StopAsync();
@@ -147,7 +205,17 @@ public class PlayersTests
         await h.Server.StartAsync();
         var conn1 = h.Transport.Connect(1);
         await LoginAsync(conn1, "a");
-        var added = await RoundtripAsync(conn1, new PlayersRequest { RequestId = 2, AddGold = new AddGoldRequest { Amount = 5 } });
+        var added = await RoundtripAsync(
+            conn1,
+            new PlayersRequest
+            {
+                RequestId = 2,
+                AddGold = new AddGoldRequest
+                {
+                    Amount = 5
+                },
+            }
+        );
         Assert.That(added.AddGold.Gold, Is.EqualTo(105));
         var player = h.Registry.TryGet("guest:a")!;
 
@@ -160,7 +228,11 @@ public class PlayersTests
         Assert.That(relogin.Login.IsReconnect, Is.True);
         Assert.That(relogin.Login.Gold, Is.EqualTo(105));
         Assert.That(h.LoaderCalls, Is.EqualTo(1));
-        Assert.That(player.AttachedReconnectFlags, Is.EqualTo(new[] { false, true }));
+        Assert.That(player.AttachedReconnectFlags, Is.EqualTo(new[]
+        {
+            false,
+            true
+        }));
         Assert.That(player.DetachedCalls, Is.EqualTo(1));
         await h.Server.StopAsync();
     }
@@ -168,14 +240,17 @@ public class PlayersTests
     [Test]
     public async Task Grace_expiry_retires_and_next_login_reloads()
     {
-        var h = new Harness(new PlayersOptions { GracePeriod = TimeSpan.FromMilliseconds(200) });
+        var h = new Harness(new PlayersOptions
+        {
+            GracePeriod = TimeSpan.FromMilliseconds(200)
+        });
         await h.Server.StartAsync();
         var conn1 = h.Transport.Connect(1);
         await LoginAsync(conn1, "a");
         var player = h.Registry.TryGet("guest:a")!;
 
         conn1.Close();
-        await player.Retired.Task.WaitAsync(Timeout);
+        await player.AssertRetiredAsync();
         Assert.That(h.Registry.TryGet("guest:a"), Is.Null);
 
         var conn2 = h.Transport.Connect(2);
@@ -188,7 +263,10 @@ public class PlayersTests
     [Test]
     public async Task Zero_grace_retires_immediately_on_disconnect()
     {
-        var h = new Harness(new PlayersOptions { GracePeriod = TimeSpan.Zero });
+        var h = new Harness(new PlayersOptions
+        {
+            GracePeriod = TimeSpan.Zero
+        });
         await h.Server.StartAsync();
         var conn = h.Transport.Connect(1);
         await LoginAsync(conn, "a");
@@ -196,7 +274,7 @@ public class PlayersTests
 
         conn.Close();
 
-        await player.Retired.Task.WaitAsync(Timeout);
+        await player.AssertRetiredAsync();
         Assert.That(h.Registry.TryGet("guest:a"), Is.Null);
         await h.Server.StopAsync();
     }
@@ -208,7 +286,17 @@ public class PlayersTests
         await h.Server.StartAsync();
         var connA = h.Transport.Connect(1);
         await LoginAsync(connA, "a");
-        await RoundtripAsync(connA, new PlayersRequest { RequestId = 2, AddGold = new AddGoldRequest { Amount = 5 } });
+        await RoundtripAsync(
+            connA,
+            new PlayersRequest
+            {
+                RequestId = 2,
+                AddGold = new AddGoldRequest
+                {
+                    Amount = 5
+                },
+            }
+        );
         var player = h.Registry.TryGet("guest:a")!;
         var sessionA = h.Server.Sessions.Single();
 
@@ -216,9 +304,9 @@ public class PlayersTests
         var loginB = await LoginAsync(connB, "a");
 
         Assert.That(loginB.Login.IsReconnect, Is.True);
-        Assert.That(loginB.Login.Gold, Is.EqualTo(105));   // same Player
-        Assert.That(connA.IsOpen, Is.False);               // old connection kicked
-        Assert.That(sessionA.Player, Is.Null);             // old session deauthorized immediately — the gate blocks queued leftovers
+        Assert.That(loginB.Login.Gold, Is.EqualTo(105)); // same Player
+        Assert.That(connA.IsOpen, Is.False); // old connection kicked
+        Assert.That(sessionA.Player, Is.Null); // old session deauthorized immediately — the gate blocks queued leftovers
         Assert.That(h.LoaderCalls, Is.EqualTo(1));
         Assert.That(ReferenceEquals(h.Registry.TryGet("guest:a"), player), Is.True);
         await h.Server.StopAsync();
@@ -227,7 +315,10 @@ public class PlayersTests
     [Test]
     public async Task Duplicate_login_reject_policy_fails_new_and_keeps_old()
     {
-        var h = new Harness(new PlayersOptions { DuplicatePolicy = DuplicateLoginPolicy.RejectNew });
+        var h = new Harness(new PlayersOptions
+        {
+            DuplicatePolicy = DuplicateLoginPolicy.RejectNew
+        });
         await h.Server.StartAsync();
         var connA = h.Transport.Connect(1);
         await LoginAsync(connA, "a");
@@ -235,7 +326,7 @@ public class PlayersTests
         var connB = h.Transport.Connect(2);
         var loginB = await LoginAsync(connB, "a");
 
-        Assert.That(loginB.Status, Is.EqualTo(-77));   // handler catches DuplicateLoginException and converts it
+        Assert.That(loginB.Status, Is.EqualTo(-77)); // handler catches DuplicateLoginException and converts it
         Assert.That(connA.IsOpen, Is.True);
         await h.Server.StopAsync();
     }
@@ -257,12 +348,20 @@ public class PlayersTests
         Assert.That(h.LoaderCalls, Is.EqualTo(1));
 
         // exactly one connection survives
-        for (var i = 0; i < 100 && connA.IsOpen && connB.IsOpen; i++) await Task.Delay(20);
+        for (var i = 0; i < 100 && connA.IsOpen && connB.IsOpen; i++)
+        {
+            await Task.Delay(20);
+        }
+
         Assert.That(connA.IsOpen ^ connB.IsOpen, Is.True);
 
         // the survivor works normally
         var survivor = connA.IsOpen ? connA : connB;
-        var gold = await RoundtripAsync(survivor, new PlayersRequest { RequestId = 9, GetGold = new GetGoldRequest() });
+        var gold = await RoundtripAsync(survivor, new PlayersRequest
+        {
+            RequestId = 9,
+            GetGold = new GetGoldRequest()
+        });
         Assert.That(gold.Status, Is.EqualTo(RpcStatus.Ok));
         await h.Server.StopAsync();
     }
@@ -270,7 +369,19 @@ public class PlayersTests
     /// <summary>Lenient login that ends with whichever comes first: a response, or connection close (response lost).</summary>
     private static async Task<PlayersResponse?> TryLoginAsync(FakeConnection conn, string device)
     {
-        conn.ReceivePacket(Wrap(Channels.Request, new PlayersRequest { RequestId = 1, Login = new LoginRequest { DeviceId = device } }));
+        conn.ReceivePacket(
+            Wrap(
+                Channels.Request,
+                new PlayersRequest
+                {
+                    RequestId = 1,
+                    Login = new LoginRequest
+                    {
+                        DeviceId = device
+                    },
+                }
+            )
+        );
         var deadline = DateTime.UtcNow + Timeout;
         while (DateTime.UtcNow < deadline)
         {
@@ -283,12 +394,15 @@ public class PlayersTests
                 await conn.SentSignal.WaitAsync(Timeout);
                 return PlayersResponse.Parser.ParseFrom(packet.AsSpan(1).ToArray());
             }
+
             if (!conn.IsOpen)
             {
-                return null;   // response lost to the kick — legal
+                return null; // response lost to the kick — legal
             }
+
             await Task.Delay(10);
         }
+
         throw new TimeoutException("neither a login response nor a close arrived");
     }
 
@@ -319,8 +433,8 @@ public class PlayersTests
 
         await h.Registry.RetireAllAsync();
 
-        await playerA.Retired.Task.WaitAsync(Timeout);
-        await playerB.Retired.Task.WaitAsync(Timeout);
+        await playerA.AssertRetiredAsync();
+        await playerB.AssertRetiredAsync();
         Assert.That(h.Registry.Players, Is.Empty);
         await h.Server.StopAsync();
     }
@@ -334,7 +448,10 @@ public class PlayersTests
         await LoginAsync(conn, "a");
         var player = h.Registry.TryGet("guest:a")!;
 
-        Assert.That(await player.PushUpdateAsync(new NoticeUpdate { Text = "hi" }), Is.True);
+        Assert.That(await player.PushUpdateAsync(new NoticeUpdate
+        {
+            Text = "hi"
+        }), Is.True);
         await conn.SentSignal.WaitAsync(Timeout);
         Assert.That(conn.SentPackets.TryDequeue(out var packet), Is.True);
         Assert.That(packet![0], Is.EqualTo(Channels.Update));
@@ -342,7 +459,10 @@ public class PlayersTests
 
         conn.Close();
         await player.Detached.Task.WaitAsync(Timeout);
-        Assert.That(await player.PushUpdateAsync(new NoticeUpdate { Text = "gone" }), Is.False);
+        Assert.That(await player.PushUpdateAsync(new NoticeUpdate
+        {
+            Text = "gone"
+        }), Is.False);
         await h.Server.StopAsync();
     }
 }

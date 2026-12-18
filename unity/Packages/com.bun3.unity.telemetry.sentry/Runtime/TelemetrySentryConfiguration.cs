@@ -8,8 +8,11 @@ namespace Bun3.Unity.Telemetry.Sentry
     {
         internal const int MaxBreadcrumbCount = 100;
 
-        public bool Enabled, Debug;
-        public string Dsn, Environment, Release;
+        public bool Enabled,
+            Debug;
+        public string Dsn,
+            Environment,
+            Release;
         public int MaxBreadcrumbs;
     }
 
@@ -25,7 +28,11 @@ namespace Bun3.Unity.Telemetry.Sentry
             try
             {
                 var building = Application.isEditor && !Application.isPlaying;
-                if (!building) SentryGate.Register(Consent);
+                if (!building)
+                {
+                    SentryGate.Register(Consent);
+                }
+
                 var s = Settings(Environment(building), SentryGate.Consent, building, Application.version);
                 options.Enabled = s.Enabled;
                 options.Dsn = s.Dsn;
@@ -42,7 +49,11 @@ namespace Bun3.Unity.Telemetry.Sentry
                 options.AutoSessionTracking = false;
                 options.AttachScreenshot = false;
                 options.AttachViewHierarchy = false;
-                foreach (LogType t in Enum.GetValues(typeof(LogType))) options.AddBreadcrumbsForLogType[t] = false;
+                foreach (LogType t in Enum.GetValues(typeof(LogType)))
+                {
+                    options.AddBreadcrumbsForLogType[t] = false;
+                }
+
                 options.SetBeforeSend(SentryGate.BeforeSend);
                 options.SetBeforeBreadcrumb(SentryGate.BeforeBreadcrumb);
             }
@@ -63,7 +74,12 @@ namespace Bun3.Unity.Telemetry.Sentry
         /// </summary>
         protected abstract bool Consent();
 
-        internal static SentrySettings Settings(TelemetryEnvironmentOptions env, bool consent, bool building, string version)
+        internal static SentrySettings Settings(
+            TelemetryEnvironmentOptions env,
+            bool consent,
+            bool building,
+            string version
+        )
         {
             var o = env?.Get<SentrySinkOptions>();
             return new SentrySettings

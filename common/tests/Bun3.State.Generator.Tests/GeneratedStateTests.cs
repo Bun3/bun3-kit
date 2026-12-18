@@ -5,7 +5,8 @@ namespace Bun3.State.Generator.Tests
 {
     public class GeneratedStateTests
     {
-        internal const string Schema = @"
+        internal const string Schema =
+            @"
 using Bun3.State;
 namespace Fixtures {
 public class ExistingBase { public int ExistingMethod() => 42; }
@@ -47,9 +48,19 @@ public class ExistingBase { public int ExistingMethod() => 42; }
 
         internal sealed class Owner : IStateOwner
         {
-            internal StateJournal Journal { get; } = new StateJournal();
-            internal int Changes { get; private set; }
+            internal StateJournal Journal
+            {
+                get;
+            } = new StateJournal();
+
+            internal int Changes
+            {
+                get;
+                private set;
+            }
+
             public StateJournal BeforeChange() => Journal;
+
             public void OnChanged() => Changes++;
         }
 
@@ -85,7 +96,10 @@ public class ExistingBase { public int ExistingMethod() => 42; }
             var binding = new StateBinding(owner);
             var failure = attach
                 ? Assert.Throws<InvalidOperationException>(() => binding.AttachRoot((ITrackedState)root))
-                : Assert.Throws<InvalidOperationException>(() => { var ignored = root.A; });
+                : Assert.Throws<InvalidOperationException>(() =>
+                {
+                    var ignored = root.A;
+                });
             Assert.That(failure!.Message, Does.Contain("shared nodes"));
             Assert.That(binding.Root, Is.Null);
             dynamic shared = assembly.GetType("Fixtures.Initial")!.GetField("Shared")!.GetValue(null)!;
@@ -99,18 +113,33 @@ public class ExistingBase { public int ExistingMethod() => 42; }
         private static string EqualitySchema(bool throws, bool inherited, bool duplicate)
         {
             var type = inherited ? "EqualityBase" : "Child";
-            var operators = "public static bool operator ==(" + type + "? a, " + type + "? b) => " +
-                (throws ? "throw new System.InvalidOperationException(\"equality invoked\")" : "true") + ";" +
-                "public static bool operator !=(" + type + "? a, " + type + "? b) => " +
-                (throws ? "throw new System.InvalidOperationException(\"equality invoked\")" : "false") + ";" +
-                "public override bool Equals(object? other) => ReferenceEquals(this, other); public override int GetHashCode() => 0;";
-            return "using Bun3.State; namespace Fixtures { " +
-                (inherited ? "public class EqualityBase { " + operators + " }" : "") +
-                "[TrackedState] public sealed partial class Child " + (inherited ? ": EqualityBase" : "") +
-                " { [Tracked] private int _value = 1; " + (inherited ? "" : operators) + " }" +
-                "public static class Initial { public static readonly Child Shared = new Child(); }" +
-                "[TrackedState] public sealed partial class Root { [Tracked] private Child _a = " +
-                (duplicate ? "Initial.Shared; [Tracked] private Child _b = Initial.Shared;" : "new Child();") + " } }";
+            var operators =
+                "public static bool operator ==("
+                + type
+                + "? a, "
+                + type
+                + "? b) => "
+                + (throws ? "throw new System.InvalidOperationException(\"equality invoked\")" : "true")
+                + ";"
+                + "public static bool operator !=("
+                + type
+                + "? a, "
+                + type
+                + "? b) => "
+                + (throws ? "throw new System.InvalidOperationException(\"equality invoked\")" : "false")
+                + ";"
+                + "public override bool Equals(object? other) => ReferenceEquals(this, other); public override int GetHashCode() => 0;";
+            return "using Bun3.State; namespace Fixtures { "
+                + (inherited ? "public class EqualityBase { " + operators + " }" : "")
+                + "[TrackedState] public sealed partial class Child "
+                + (inherited ? ": EqualityBase" : "")
+                + " { [Tracked] private int _value = 1; "
+                + (inherited ? "" : operators)
+                + " }"
+                + "public static class Initial { public static readonly Child Shared = new Child(); }"
+                + "[TrackedState] public sealed partial class Root { [Tracked] private Child _a = "
+                + (duplicate ? "Initial.Shared; [Tracked] private Child _b = Initial.Shared;" : "new Child();")
+                + " } }";
         }
 
         [TestCase("value", "Value")]
@@ -118,7 +147,10 @@ public class ExistingBase { public int ExistingMethod() => 42; }
         [TestCase("tracking", "Tracking")]
         public void Backing_fields_matching_generated_locals_mutate_notify_and_restore(string field, string property)
         {
-            var source = "using Bun3.State; namespace Fixtures { [TrackedState] public sealed partial class Root { [Tracked] private int " + field + " = 1; } }";
+            var source =
+                "using Bun3.State; namespace Fixtures { [TrackedState] public sealed partial class Root { [Tracked] private int "
+                + field
+                + " = 1; } }";
             var assembly = GeneratorCompilation.Emit(source);
             var type = assembly.GetType("Fixtures.Root")!;
             var root = (ITrackedState)Activator.CreateInstance(type)!;
@@ -141,7 +173,10 @@ public class ExistingBase { public int ExistingMethod() => 42; }
             var field = list
                 ? "[Tracked] private readonly TrackedList<Child> visitor = new TrackedList<Child> { new Child() };"
                 : "[Tracked] private Child visitor = new Child();";
-            var source = "using Bun3.State; namespace Fixtures { [TrackedState] public sealed partial class Root { " + field + " } [TrackedState] public sealed partial class Child { [Tracked] private int _amount = 1; } }";
+            var source =
+                "using Bun3.State; namespace Fixtures { [TrackedState] public sealed partial class Root { "
+                + field
+                + " } [TrackedState] public sealed partial class Child { [Tracked] private int _amount = 1; } }";
             var assembly = GeneratorCompilation.Emit(source);
             dynamic root = Activator.CreateInstance(assembly.GetType("Fixtures.Root")!)!;
             var owner = new Owner();
@@ -150,13 +185,24 @@ public class ExistingBase { public int ExistingMethod() => 42; }
             original.Amount = 5;
             Assert.That(owner.Changes, Is.EqualTo(1));
             dynamic replacement = Activator.CreateInstance(assembly.GetType("Fixtures.Child")!)!;
-            if (list) root.Visitor.Add(replacement);
-            else root.Visitor = replacement;
+            if (list)
+            {
+                root.Visitor.Add(replacement);
+            }
+            else
+            {
+                root.Visitor = replacement;
+            }
+
             Assert.That(owner.Changes, Is.EqualTo(2));
             owner.Journal.Rollback();
             Assert.That((object)(list ? root.Visitor[0] : root.Visitor), Is.SameAs((object)original));
             Assert.That((int)original.Amount, Is.EqualTo(1));
-            if (list) Assert.That((int)root.Visitor.Count, Is.EqualTo(1));
+            if (list)
+            {
+                Assert.That((int)root.Visitor.Count, Is.EqualTo(1));
+            }
+
             Assert.That(owner.Changes, Is.EqualTo(2));
         }
 
@@ -178,7 +224,8 @@ public class ExistingBase { public int ExistingMethod() => 42; }
         [TestCase(true)]
         public void Duplicate_initial_graph_is_rejected_atomically_by_getter_and_attachment(bool attach)
         {
-            const string source = @"
+            const string source =
+                @"
 using Bun3.State;
 namespace Fixtures {
 [TrackedState] public sealed partial class Child { [Tracked] private int _value; }
@@ -193,8 +240,18 @@ public static class Initial { public static Child Shared = new Child(); }
             dynamic child = assembly.GetType("Fixtures.Initial")!.GetField("Shared")!.GetValue(null)!;
             var owner = new Owner();
             var binding = new StateBinding(owner);
-            if (attach) Assert.Throws<InvalidOperationException>(() => binding.AttachRoot((ITrackedState)root));
-            else Assert.Throws<InvalidOperationException>(() => { var ignored = root.A; });
+            if (attach)
+            {
+                Assert.Throws<InvalidOperationException>(() => binding.AttachRoot((ITrackedState)root));
+            }
+            else
+            {
+                Assert.Throws<InvalidOperationException>(() =>
+                {
+                    var ignored = root.A;
+                });
+            }
+
             Assert.That(binding.Root, Is.Null);
             Assert.That(owner.Changes, Is.Zero);
             // Failure must leave the first visited child available for independent attachment.
@@ -208,7 +265,8 @@ public static class Initial { public static Child Shared = new Child(); }
         [Test]
         public void Initial_cycle_is_rejected_without_claiming_earlier_sibling()
         {
-            const string source = @"
+            const string source =
+                @"
 using Bun3.State;
 namespace Fixtures {
 public static class Initial { public static Child Shared = new Child(); public static Root? Current; }
@@ -222,11 +280,16 @@ public static class Initial { public static Child Shared = new Child(); public s
             var assembly = GeneratorCompilation.Emit(source);
             dynamic root = Activator.CreateInstance(assembly.GetType("Fixtures.Root")!)!;
             // Reflection constructs an invalid initial graph, not a supported mutation path.
-            root.GetType().GetField("_z", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(root, root);
+            root.GetType()
+                .GetField("_z", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(root, root);
             var owner = new Owner();
             var binding = new StateBinding(owner);
             Assert.Throws<InvalidOperationException>(() => binding.AttachRoot((ITrackedState)root));
-            Assert.Throws<InvalidOperationException>(() => { var ignored = root.A; });
+            Assert.Throws<InvalidOperationException>(() =>
+            {
+                var ignored = root.A;
+            });
             var child = (ITrackedState)assembly.GetType("Fixtures.Initial")!.GetField("Shared")!.GetValue(null)!;
             binding.AttachRoot(child);
             Assert.That(owner.Changes, Is.Zero);
@@ -235,7 +298,8 @@ public static class Initial { public static Child Shared = new Child(); public s
         [Test]
         public void Nullable_reference_and_value_slots_restore_without_public_callbacks()
         {
-            const string source = @"
+            const string source =
+                @"
 using Bun3.State;
 namespace Fixtures {
 [TrackedState] public sealed partial class Root {
@@ -267,7 +331,8 @@ namespace Fixtures {
         [Test]
         public void Readonly_initial_list_is_owned_before_attachment()
         {
-            const string source = @"
+            const string source =
+                @"
 using Bun3.State;
 namespace Fixtures {
 public static class Initial { public static readonly TrackedList<int> Shared = new TrackedList<int>(); }
@@ -279,7 +344,10 @@ public static class Initial { public static readonly TrackedList<int> Shared = n
             dynamic first = Activator.CreateInstance(assembly.GetType("Fixtures.Root")!)!;
             dynamic second = Activator.CreateInstance(assembly.GetType("Fixtures.Root")!)!;
             var list = (TrackedList<int>)first.Values;
-            Assert.Throws<InvalidOperationException>(() => { var ignored = second.Values; });
+            Assert.Throws<InvalidOperationException>(() =>
+            {
+                var ignored = second.Values;
+            });
             var owner = new Owner();
             new StateBinding(owner).AttachRoot((ITrackedState)first);
             list.Add(3);
@@ -291,7 +359,8 @@ public static class Initial { public static readonly TrackedList<int> Shared = n
         [Test]
         public void Slots_follow_ordinal_field_names_across_partial_files_and_callbacks_are_explicit()
         {
-            const string source = @"
+            const string source =
+                @"
 using Bun3.State;
 namespace Fixtures {
 [TrackedState] public sealed partial class Root { [Tracked] private int _z; }

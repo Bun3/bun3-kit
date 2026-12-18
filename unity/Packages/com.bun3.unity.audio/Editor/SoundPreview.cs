@@ -24,14 +24,23 @@ namespace Bun3.Unity.Audio.Editor
         public static void Play(SoundDef def)
         {
             var clip = PickClip(def);
-            if (clip == null) return;
+            if (clip == null)
+            {
+                return;
+            }
+
             if (_source == null)
             {
-                var host = EditorUtility.CreateGameObjectWithHideFlags("Bun3 Sound Preview", HideFlags.HideAndDontSave, typeof(AudioSource));
+                var host = EditorUtility.CreateGameObjectWithHideFlags(
+                    "Bun3 Sound Preview",
+                    HideFlags.HideAndDontSave,
+                    typeof(AudioSource)
+                );
                 _source = host.GetComponent<AudioSource>();
                 _source.playOnAwake = false;
                 _source.ignoreListenerPause = true;
             }
+
             _source.clip = clip;
             _source.volume = def.EffectiveVolume.Roll(Rng);
             _source.pitch = def.EffectivePitch.Roll(Rng);
@@ -41,7 +50,11 @@ namespace Bun3.Unity.Audio.Editor
         /// <summary>Stops the preview.</summary>
         public static void Stop()
         {
-            if (_source != null) Object.DestroyImmediate(_source.gameObject);
+            if (_source != null)
+            {
+                Object.DestroyImmediate(_source.gameObject);
+            }
+
             _source = null;
         }
 
@@ -50,12 +63,26 @@ namespace Bun3.Unity.Audio.Editor
             var clips = def != null ? def.Clips : null;
             var count = 0;
             if (clips != null)
+            {
                 foreach (var clip in clips)
-                    if (clip != null) count++;
-            if (count == 0) return null;
+                {
+                    if (clip != null)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            if (count == 0)
+            {
+                return null;
+            }
+
             int index;
-            do index = Rng.Next(clips.Length);
-            while (clips[index] == null || (count > 1 && def == _lastDef && index == _lastClip));
+            do
+            {
+                index = Rng.Next(clips.Length);
+            } while (clips[index] == null || (count > 1 && def == _lastDef && index == _lastClip));
             _lastDef = def;
             _lastClip = index;
             return clips[index];

@@ -16,7 +16,8 @@ public class InProcessTransportTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     private static async Task<(InProcessTransport transport, RecordingHandler serverHandler)> StartTransportAsync(
-        int maxQueuedPackets = 256)
+        int maxQueuedPackets = 256
+    )
     {
         var serverHandler = new RecordingHandler();
         var transport = new InProcessTransport(maxQueuedPackets);
@@ -45,7 +46,8 @@ public class InProcessTransportTests
     {
         var transport = new InProcessTransport();
         Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await transport.Connector.ConnectAsync(new RecordingHandler()));
+            await transport.Connector.ConnectAsync(new RecordingHandler())
+        );
     }
 
     [Test]
@@ -55,7 +57,8 @@ public class InProcessTransportTests
         await transport.Listener.StopAsync();
 
         Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await transport.Connector.ConnectAsync(new RecordingHandler()));
+            await transport.Connector.ConnectAsync(new RecordingHandler())
+        );
     }
 
     [Test]
@@ -103,14 +106,24 @@ public class InProcessTransportTests
     {
         var (transport, serverHandler) = await StartTransportAsync();
         var clientConn = await transport.Connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout);
-        var buffer = new byte[] { 1, 2, 3 };
+        var buffer = new byte[]
+        {
+            1,
+            2,
+            3
+        };
 
         await clientConn.SendAsync(buffer);
         await serverHandler.PacketSignal.WaitAsync(Timeout);
         buffer[0] = 99; // sender reuses the buffer
 
         Assert.That(serverHandler.Packets.TryDequeue(out var received), Is.True);
-        Assert.That(received, Is.EqualTo(new byte[] { 1, 2, 3 })); // received packet is unaffected
+        Assert.That(received, Is.EqualTo(new byte[]
+        {
+            1,
+            2,
+            3
+        })); // received packet is unaffected
         Assert.That(received, Is.Not.SameAs(buffer));
         clientConn.Close();
     }
@@ -160,7 +173,10 @@ public class InProcessTransportTests
         var clientConn = await transport.Connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout);
         for (byte i = 0; i < 5; i++)
         {
-            await clientConn.SendAsync(new[] { i });
+            await clientConn.SendAsync(new[]
+            {
+                i
+            });
         }
 
         clientConn.Close();
@@ -171,7 +187,10 @@ public class InProcessTransportTests
         for (byte i = 0; i < 5; i++)
         {
             Assert.That(serverHandler.Packets.TryDequeue(out var p), Is.True);
-            Assert.That(p, Is.EqualTo(new[] { i }));
+            Assert.That(p, Is.EqualTo(new[]
+            {
+                i
+            }));
         }
     }
 
@@ -182,14 +201,24 @@ public class InProcessTransportTests
         var clientConn = await transport.Connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout);
 
         var canceled = new CancellationToken(canceled: true);
-        Assert.CatchAsync<OperationCanceledException>(
-            async () => await clientConn.SendAsync(new byte[] { 1 }, canceled));
+        Assert.CatchAsync<OperationCanceledException>(async () =>
+            await clientConn.SendAsync(new byte[]
+            {
+                1
+            }, canceled)
+        );
         Assert.That(clientConn.IsOpen, Is.True); // cancellation does not close the connection
 
-        await clientConn.SendAsync(new byte[] { 2 }); // subsequent sends work normally
+        await clientConn.SendAsync(new byte[]
+        {
+            2
+        }); // subsequent sends work normally
         await serverHandler.PacketSignal.WaitAsync(Timeout);
         Assert.That(serverHandler.Packets.TryDequeue(out var received), Is.True);
-        Assert.That(received, Is.EqualTo(new byte[] { 2 }));
+        Assert.That(received, Is.EqualTo(new byte[]
+        {
+            2
+        }));
         clientConn.Close();
     }
 
@@ -204,7 +233,10 @@ public class InProcessTransportTests
         await clientHandler.Closed.Task.WaitAsync(Timeout);
         await serverHandler.Closed.Task.WaitAsync(Timeout);
 
-        Assert.DoesNotThrowAsync(async () => await clientConn.SendAsync(new byte[] { 1 }));
+        Assert.DoesNotThrowAsync(async () => await clientConn.SendAsync(new byte[]
+        {
+            1
+        }));
         Assert.That(serverHandler.Packets, Is.Empty);
     }
 
@@ -221,7 +253,13 @@ public class InProcessTransportTests
         await serverHandler.ConnectedSignal.WaitAsync(Timeout);
         await serverHandler.ConnectedSignal.WaitAsync(Timeout);
         var serverIds = serverHandler.ConnectionIds.ToArray();
-        var allIds = new[] { c1.Id, c2.Id, serverIds[0], serverIds[1] };
+        var allIds = new[]
+        {
+            c1.Id,
+            c2.Id,
+            serverIds[0],
+            serverIds[1]
+        };
         Assert.That(allIds, Is.Unique); // all 4 client/server endpoints have distinct ids
         c1.Close();
         c2.Close();
@@ -233,7 +271,8 @@ public class InProcessTransportTests
         var (transport, serverHandler) = await StartTransportAsync();
 
         Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await transport.Connector.ConnectAsync(new ThrowingConnectHandler()).AsTask().WaitAsync(Timeout));
+            await transport.Connector.ConnectAsync(new ThrowingConnectHandler()).AsTask().WaitAsync(Timeout)
+        );
 
         // server-side close notification proves the pair was cleaned up (same as TcpConnector contract)
         await serverHandler.Connected.Task.WaitAsync(Timeout);
@@ -271,7 +310,10 @@ public class InProcessTransportTests
         var clientHandler = new RecordingHandler();
         var clientConn = await transport.Connector.ConnectAsync(clientHandler).AsTask().WaitAsync(Timeout);
 
-        await clientConn.SendAsync(new byte[] { 1 });
+        await clientConn.SendAsync(new byte[]
+        {
+            1
+        });
 
         var error = await serverHandler.Closed.Task.WaitAsync(Timeout);
         Assert.That(error, Is.InstanceOf<InvalidOperationException>()); // same as Tcp receive loop
@@ -287,11 +329,23 @@ public class InProcessTransportTests
         var clientConn = await transport.Connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout);
 
         // pump dequeues 1 and blocks + inbox holds 2 = 3 go through immediately, 4th waits for a slot
-        await clientConn.SendAsync(new byte[] { 1 }).AsTask().WaitAsync(Timeout);
+        await clientConn.SendAsync(new byte[]
+        {
+            1
+        }).AsTask().WaitAsync(Timeout);
         await serverHandler.Entered.Task.WaitAsync(Timeout); // confirm pump is blocked in OnPacket
-        await clientConn.SendAsync(new byte[] { 2 }).AsTask().WaitAsync(Timeout);
-        await clientConn.SendAsync(new byte[] { 3 }).AsTask().WaitAsync(Timeout);
-        var blocked = clientConn.SendAsync(new byte[] { 4 }).AsTask();
+        await clientConn.SendAsync(new byte[]
+        {
+            2
+        }).AsTask().WaitAsync(Timeout);
+        await clientConn.SendAsync(new byte[]
+        {
+            3
+        }).AsTask().WaitAsync(Timeout);
+        var blocked = clientConn.SendAsync(new byte[]
+        {
+            4
+        }).AsTask();
 
         await Task.Delay(200);
         Assert.That(blocked.IsCompleted, Is.False); // waiting due to backpressure
@@ -311,11 +365,23 @@ public class InProcessTransportTests
         await transport.Listener.StartAsync(serverHandler);
         var clientConn = await transport.Connector.ConnectAsync(new RecordingHandler()).AsTask().WaitAsync(Timeout);
 
-        await clientConn.SendAsync(new byte[] { 1 }).AsTask().WaitAsync(Timeout);
+        await clientConn.SendAsync(new byte[]
+        {
+            1
+        }).AsTask().WaitAsync(Timeout);
         await serverHandler.Entered.Task.WaitAsync(Timeout);
-        await clientConn.SendAsync(new byte[] { 2 }).AsTask().WaitAsync(Timeout);
-        await clientConn.SendAsync(new byte[] { 3 }).AsTask().WaitAsync(Timeout);
-        var blocked = clientConn.SendAsync(new byte[] { 4 }).AsTask();
+        await clientConn.SendAsync(new byte[]
+        {
+            2
+        }).AsTask().WaitAsync(Timeout);
+        await clientConn.SendAsync(new byte[]
+        {
+            3
+        }).AsTask().WaitAsync(Timeout);
+        var blocked = clientConn.SendAsync(new byte[]
+        {
+            4
+        }).AsTask();
         await Task.Delay(100);
         Assert.That(blocked.IsCompleted, Is.False);
 
@@ -334,25 +400,37 @@ public class InProcessTransportTests
     private sealed class ThrowingConnectHandler : IConnectionHandler
     {
         public void OnConnected(IConnection connection) => throw new InvalidOperationException("reject");
-        public void OnPacket(IConnection connection, byte[] packet) { }
-        public void OnClosed(IConnection connection, Exception? error) { }
+
+        public void OnPacket(IConnection connection, byte[] packet)
+        {
+        }
+
+        public void OnClosed(IConnection connection, Exception? error)
+        {
+        }
     }
 
     private sealed class ThrowOnPacketHandler : IConnectionHandler
     {
-        public readonly TaskCompletionSource<Exception?> Closed =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Closed = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
-        public void OnConnected(IConnection connection) { }
+        public void OnConnected(IConnection connection)
+        {
+        }
+
         public void OnPacket(IConnection connection, byte[] packet) => throw new InvalidOperationException("boom");
+
         public void OnClosed(IConnection connection, Exception? error) => Closed.TrySetResult(error);
     }
 
     private sealed class BlockingPacketHandler : IConnectionHandler
     {
         public readonly TaskCompletionSource Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public readonly TaskCompletionSource<Exception?> Closed =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource<Exception?> Closed = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         public readonly SemaphoreSlim Unblock = new(0);
         public IConnection? Connection;
         private int _packetCount;
@@ -380,7 +458,10 @@ public class InProcessTransportTests
         public int ClosedCount => Volatile.Read(ref _closedCount);
 
         public void OnConnected(IConnection connection) => Connection = connection;
-        public void OnPacket(IConnection connection, byte[] packet) { }
+
+        public void OnPacket(IConnection connection, byte[] packet)
+        {
+        }
 
         public void OnClosed(IConnection connection, Exception? error)
         {

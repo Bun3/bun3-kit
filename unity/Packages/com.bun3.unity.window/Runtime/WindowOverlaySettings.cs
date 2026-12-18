@@ -16,11 +16,15 @@ namespace Bun3.Unity.Window
 
         [Header("Window (build only)")]
         [SerializeField]
-        [Tooltip("Size the window to its monitor's work area (excludes the taskbar) on startup - the standard desktop-overlay shape. Win32 resize only; Screen.SetResolution would wipe DWM transparency.")]
+        [Tooltip(
+            "Size the window to its monitor's work area (excludes the taskbar) on startup - the standard desktop-overlay shape. Win32 resize only; Screen.SetResolution would wipe DWM transparency."
+        )]
         private bool _fitToWorkArea;
 
         [SerializeField]
-        [Tooltip("Keep Input System devices alive without window focus. An overlay almost never has focus, and without this the mouse freezes - starving pointer-driven click-through and UI clicks.")]
+        [Tooltip(
+            "Keep Input System devices alive without window focus. An overlay almost never has focus, and without this the mouse freezes - starving pointer-driven click-through and UI clicks."
+        )]
         private bool _backgroundInput = true;
 
         [Header("Always On Top")]
@@ -34,7 +38,9 @@ namespace Bun3.Unity.Window
         private float _enforceInterval = 0.25f;
 
         [SerializeField]
-        [Tooltip("Freeze all window writes while another app confines the cursor (games locking the mouse) - any SetWindowPos/style write breaks their confinement. Normal behavior resumes when the clip ends.")]
+        [Tooltip(
+            "Freeze all window writes while another app confines the cursor (games locking the mouse) - any SetWindowPos/style write breaks their confinement. Normal behavior resumes when the clip ends."
+        )]
         private bool _yieldToCursorClip = true;
 
         [Header("Transparency (build only)")]
@@ -61,14 +67,23 @@ namespace Bun3.Unity.Window
         private IPointerHitTest _hitTest = new EventSystemHitTest();
 
         public bool FitToWorkArea => _fitToWorkArea;
+
         public bool BackgroundInput => _backgroundInput;
+
         public bool AlwaysOnTopEnabled => _alwaysOnTop;
+
         public float EnforceInterval => _enforceInterval;
+
         public bool YieldToCursorClip => _yieldToCursorClip;
+
         public bool TransparencyEnabled => _transparency;
+
         public TransparencyPreference PreferredMethod => _preferredMethod;
+
         public Color ColorKey => _colorKey;
+
         public bool AutoClickThrough => _autoClickThrough;
+
         public IPointerHitTest HitTest => _hitTest;
     }
 }

@@ -38,10 +38,11 @@ namespace Bun3.Gameplay.Tests
         public void Raw_index_constructor_is_not_public()
         {
             Assert.That(
-                typeof(GameplayTag).GetConstructors()
-                    .Any(c => c.GetParameters().Length == 1
-                        && c.GetParameters()[0].ParameterType == typeof(ushort)),
-                Is.False);
+                typeof(GameplayTag)
+                    .GetConstructors()
+                    .Any(c => c.GetParameters().Length == 1 && c.GetParameters()[0].ParameterType == typeof(ushort)),
+                Is.False
+            );
         }
     }
 }

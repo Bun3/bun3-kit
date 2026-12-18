@@ -15,7 +15,10 @@ namespace Bun3.Unity.Audio.Editor
 
         private void OnDisable()
         {
-            foreach (var profile in _profiles) profile?.Dispose();
+            foreach (var profile in _profiles)
+            {
+                profile?.Dispose();
+            }
         }
 
         private void DrawGroup(SoundProfileGroup group)
@@ -24,10 +27,13 @@ namespace Bun3.Unity.Audio.Editor
             EditorGUILayout.LabelField(group.ToString(), EditorStyles.boldLabel);
             var reference = serializedObject.FindProperty(SoundDefOverrides.ProfilePropertyPath(group));
             var profile = ProfileObject(group, reference.objectReferenceValue);
-            SoundOverrideGUI.ProfileField(EditorGUILayout.GetControlRect(), reference, GUI.enabled,
-                () => SoundDefOverrides.UseLocal(serializedObject, group));
+            SoundOverrideGUI.ProfileField(EditorGUILayout.GetControlRect(), reference, GUI.enabled, () =>
+                SoundDefOverrides.UseLocal(serializedObject, group)
+            );
             foreach (var field in SoundDefOverrides.FieldsOf(group))
+            {
                 DrawField(field, profile);
+            }
         }
 
         private void DrawField(SoundDefField field, SerializedObject profile)
@@ -41,11 +47,26 @@ namespace Bun3.Unity.Audio.Editor
             if (profile != null && GUI.enabled)
             {
                 // Acoustics answers only on its header line; its own rows carry the acoustic profile menu.
-                var menuRect = field == SoundDefField.Acoustics ? new Rect(rect.x, rect.y, rect.width, EditorGUIUtility.singleLineHeight) : rect;
-                SoundOverrideGUI.ContextMenu(menuRect, inherited,
-                    () => { serializedObject.Update(); SoundDefOverrides.Override(serializedObject, field); },
-                    () => { serializedObject.Update(); SoundDefOverrides.Revert(serializedObject, field); });
+                var menuRect =
+                    field == SoundDefField.Acoustics
+                        ? new Rect(rect.x, rect.y, rect.width, EditorGUIUtility.singleLineHeight)
+                        : rect;
+                SoundOverrideGUI.ContextMenu(
+                    menuRect,
+                    inherited,
+                    () =>
+                    {
+                        serializedObject.Update();
+                        SoundDefOverrides.Override(serializedObject, field);
+                    },
+                    () =>
+                    {
+                        serializedObject.Update();
+                        SoundDefOverrides.Revert(serializedObject, field);
+                    }
+                );
             }
+
             SoundOverrideGUI.Field(rect, shown, inherited, profile != null && !inherited);
             local.isExpanded = shown.isExpanded;
         }
@@ -54,12 +75,17 @@ namespace Bun3.Unity.Audio.Editor
         private SerializedObject ProfileObject(SoundProfileGroup group, Object profile)
         {
             ref var cached = ref _profiles[(int)group];
-            if (profile == null) return null;
+            if (profile == null)
+            {
+                return null;
+            }
+
             if (cached == null || cached.targetObject != profile)
             {
                 cached?.Dispose();
                 cached = new SerializedObject(profile);
             }
+
             cached.Update();
             return cached;
         }
@@ -68,13 +94,19 @@ namespace Bun3.Unity.Audio.Editor
         {
             serializedObject.Update();
             using (new EditorGUI.DisabledScope(true))
+            {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+            }
+
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(SoundDef.Clips)), true);
 #if BUN3_ADDRESSABLES
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(SoundDef.AddressableClips)), true);
 #endif
             for (var group = SoundProfileGroup.Playback; group <= SoundProfileGroup.Spatial; group++)
+            {
                 DrawGroup(group);
+            }
+
             DrawCharge((SoundDef)target);
             serializedObject.ApplyModifiedProperties();
 
@@ -83,9 +115,19 @@ namespace Bun3.Unity.Audio.Editor
 
         private void DrawCharge(SoundDef def)
         {
-            if (!def.EffectiveLoop) return;
+            if (!def.EffectiveLoop)
+            {
+                return;
+            }
+
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField(new GUIContent("Charge", "Used only when this sound plays as a charge loop through SoundSystem.PlayCharge."), EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(
+                new GUIContent(
+                    "Charge",
+                    "Used only when this sound plays as a charge loop through SoundSystem.PlayCharge."
+                ),
+                EditorStyles.boldLabel
+            );
             var charge = serializedObject.FindProperty(nameof(SoundDef.Charge));
             EditorGUILayout.PropertyField(charge.FindPropertyRelative(nameof(SoundChargeSettings.VolumeByProgress)));
             EditorGUILayout.PropertyField(charge.FindPropertyRelative(nameof(SoundChargeSettings.PitchByProgress)));
@@ -102,8 +144,17 @@ namespace Bun3.Unity.Audio.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(!hasClips))
-                    if (GUILayout.Button("▶ Preview")) SoundPreview.Play(def);
-                if (GUILayout.Button("■ Stop")) SoundPreview.Stop();
+                {
+                    if (GUILayout.Button("▶ Preview"))
+                    {
+                        SoundPreview.Play(def);
+                    }
+                }
+
+                if (GUILayout.Button("■ Stop"))
+                {
+                    SoundPreview.Stop();
+                }
             }
 
             var hasAddressable = HasAddressableClips(def);
@@ -111,14 +162,16 @@ namespace Bun3.Unity.Audio.Editor
             {
                 EditorGUILayout.HelpBox(
                     "No preview clips: assign Clips (or AddressableClips) to preview this sound.",
-                    MessageType.Warning);
+                    MessageType.Warning
+                );
             }
             else if (!hasClips)
             {
                 EditorGUILayout.HelpBox(
-                    "Only Addressable clips are assigned; they need an async load, so preview " +
-                    "them via Play Mode instead.",
-                    MessageType.Info);
+                    "Only Addressable clips are assigned; they need an async load, so preview "
+                        + "them via Play Mode instead.",
+                    MessageType.Info
+                );
             }
         }
 
@@ -128,6 +181,7 @@ namespace Bun3.Unity.Audio.Editor
             {
                 return false;
             }
+
             for (var i = 0; i < clips.Length; i++)
             {
                 if (clips[i] != null)
@@ -135,6 +189,7 @@ namespace Bun3.Unity.Audio.Editor
                     return true;
                 }
             }
+
             return false;
         }
 

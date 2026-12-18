@@ -18,7 +18,12 @@ namespace Bun3.Unity.Audio.Tests
             return def;
         }
 
-        private readonly List<(int Slot, uint Generation, AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> _scratch = new();
+        private readonly List<(
+            int Slot,
+            uint Generation,
+            AutoResetUniTaskCompletionSource Completion,
+            Action<SoundHandle> Callback
+        )> _scratch = new();
 
         [Test]
         public void MaxInstances_StealsOldestOfSameDef()
@@ -74,7 +79,10 @@ namespace Bun3.Unity.Audio.Tests
             Assert.That(stolen, Is.EqualTo(-1));
             Assert.IsTrue(table.IsValid(slot, generation));
             table.Release(slot);
-            Assert.IsTrue(table.TryAllocate(cooled, 1f, out _, out _, out _), "a refused play must not start its cooldown");
+            Assert.IsTrue(
+                table.TryAllocate(cooled, 1f, out _, out _, out _),
+                "a refused play must not start its cooldown"
+            );
         }
 
         [Test]

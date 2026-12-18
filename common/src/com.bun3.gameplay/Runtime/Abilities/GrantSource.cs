@@ -8,10 +8,13 @@ namespace Bun3.Gameplay.Abilities
     {
         /// <summary>Granted by the unit archetype at creation.</summary>
         Archetype = 0,
+
         /// <summary>Granted by an active effect instance; reclaimed when that instance ends.</summary>
         Effect = 1,
+
         /// <summary>Granted by an item; reclaimed when the item is unequipped or lost.</summary>
         Item = 2,
+
         /// <summary>Granted directly by game code.</summary>
         Code = 3,
     }
@@ -26,10 +29,16 @@ namespace Bun3.Gameplay.Abilities
         }
 
         /// <summary>Kind of the origin.</summary>
-        public GrantSourceKind Kind { get; }
+        public GrantSourceKind Kind
+        {
+            get;
+        }
 
         /// <summary>Id identifying the individual origin within its kind; 0 when the kind has a single origin.</summary>
-        public ulong Key { get; }
+        public ulong Key
+        {
+            get;
+        }
 
         /// <summary>Creates an archetype origin.</summary>
         public static GrantSource Archetype() => new GrantSource(GrantSourceKind.Archetype, 0);

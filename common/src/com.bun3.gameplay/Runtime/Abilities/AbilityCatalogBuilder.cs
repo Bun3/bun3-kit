@@ -19,7 +19,11 @@ namespace Bun3.Gameplay.Abilities
         /// <param name="def">Declaration to add.</param>
         public void Add(AbilityDef def)
         {
-            if (def is null) throw new ArgumentNullException(nameof(def));
+            if (def is null)
+            {
+                throw new ArgumentNullException(nameof(def));
+            }
+
             _defs.Add(def);
         }
 
@@ -31,21 +35,46 @@ namespace Bun3.Gameplay.Abilities
         /// <returns>Compiled catalog.</returns>
         /// <exception cref="InvalidOperationException">Thrown on any validation failure.</exception>
         public AbilityCatalog Build(
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes, EffectCatalog effects)
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes,
+            EffectCatalog effects
+        )
         {
-            if (tags is null) throw new ArgumentNullException(nameof(tags));
-            if (seams is null) throw new ArgumentNullException(nameof(seams));
-            if (attributes is null) throw new ArgumentNullException(nameof(attributes));
-            if (effects is null) throw new ArgumentNullException(nameof(effects));
+            if (tags is null)
+            {
+                throw new ArgumentNullException(nameof(tags));
+            }
+
+            if (seams is null)
+            {
+                throw new ArgumentNullException(nameof(seams));
+            }
+
+            if (attributes is null)
+            {
+                throw new ArgumentNullException(nameof(attributes));
+            }
+
+            if (effects is null)
+            {
+                throw new ArgumentNullException(nameof(effects));
+            }
 
             var nameToId = new Dictionary<string, int>(_defs.Count, StringComparer.Ordinal);
             for (var i = 0; i < _defs.Count; i++)
             {
                 var name = _defs[i].Name;
                 if (string.IsNullOrEmpty(name))
+                {
                     throw new InvalidOperationException($"Ability at index {i} has an empty name.");
+                }
+
                 if (nameToId.ContainsKey(name))
+                {
                     throw new InvalidOperationException($"Ability '{name}' is declared more than once.");
+                }
+
                 nameToId.Add(name, i);
             }
 
@@ -72,14 +101,20 @@ namespace Bun3.Gameplay.Abilities
                     if (!nameToId.ContainsKey(grantedNames[i]))
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{effect.Name}': grants unknown ability '{grantedNames[i]}'.");
+                            $"Effect '{effect.Name}': grants unknown ability '{grantedNames[i]}'."
+                        );
                     }
                 }
             }
         }
 
         private static CompiledAbility Compile(
-            AbilityDef def, TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes, EffectCatalog effects)
+            AbilityDef def,
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes,
+            EffectCatalog effects
+        )
         {
             var owner = $"Ability '{def.Name}'";
 
@@ -90,7 +125,8 @@ namespace Bun3.Gameplay.Abilities
                 if (!attributes.Contains(cost.AttributeId))
                 {
                     throw new InvalidOperationException(
-                        $"{owner}: cost references unregistered attribute {cost.AttributeId}.");
+                        $"{owner}: cost references unregistered attribute {cost.AttributeId}."
+                    );
                 }
 
                 RejectEventMagnitude(cost.Magnitude, owner, "a cost magnitude");
@@ -99,8 +135,8 @@ namespace Bun3.Gameplay.Abilities
                     MagnitudeCompiler.Resolve(cost.Magnitude, owner, def.MaxLevel, tags, seams, attributes);
                 costs[i] = new CompiledCost(
                     cost.AttributeId,
-                    new CompiledMagnitude(
-                        magBase, magPerLevel, magCalc, magCalcTag, magByLevel, magTail, magIncrement));
+                    new CompiledMagnitude(magBase, magPerLevel, magCalc, magCalcTag, magByLevel, magTail, magIncrement)
+                );
             }
 
             var abilityEffects = new CompiledAbilityEffect[def.Effects.Count];
@@ -109,8 +145,7 @@ namespace Bun3.Gameplay.Abilities
                 var entry = def.Effects[i];
                 if (!effects.TryGetId(entry.EffectName, out var effectId))
                 {
-                    throw new InvalidOperationException(
-                        $"{owner}: references unknown effect '{entry.EffectName}'.");
+                    throw new InvalidOperationException($"{owner}: references unknown effect '{entry.EffectName}'.");
                 }
 
                 if (entry.LevelRule == ChainLevelRule.Fixed)
@@ -118,7 +153,8 @@ namespace Bun3.Gameplay.Abilities
                     if (entry.FixedLevel < 1)
                     {
                         throw new InvalidOperationException(
-                            $"{owner}: FixedLevel {entry.FixedLevel} for effect '{entry.EffectName}' must be at least 1.");
+                            $"{owner}: FixedLevel {entry.FixedLevel} for effect '{entry.EffectName}' must be at least 1."
+                        );
                     }
 
                     var targetMaxLevel = effects.GetEffect(effectId).MaxLevel;
@@ -126,7 +162,8 @@ namespace Bun3.Gameplay.Abilities
                     {
                         throw new InvalidOperationException(
                             $"{owner}: FixedLevel ({entry.FixedLevel}) for effect '{entry.EffectName}' "
-                            + $"exceeds MaxLevel ({targetMaxLevel}).");
+                                + $"exceeds MaxLevel ({targetMaxLevel})."
+                        );
                     }
                 }
 
@@ -135,26 +172,42 @@ namespace Bun3.Gameplay.Abilities
                 if (!string.IsNullOrEmpty(entry.SelectorTag))
                 {
                     selector = MagnitudeCompiler.ResolveTargetSelector(
-                        entry.SelectorTag!, owner, tags, seams, out selectorTag);
+                        entry.SelectorTag!,
+                        owner,
+                        tags,
+                        seams,
+                        out selectorTag
+                    );
                 }
 
-                if (entry.SelectorTag == BuiltInSelectors.EventSourceTag || entry.SelectorTag == BuiltInSelectors.EventTargetTag)
+                if (
+                    entry.SelectorTag == BuiltInSelectors.EventSourceTag
+                    || entry.SelectorTag == BuiltInSelectors.EventTargetTag
+                )
                 {
                     throw new InvalidOperationException(
                         $"{owner}: selector '{entry.SelectorTag}' is only meaningful on an OnEvent chain edge, "
-                        + "but ability activation has no event context.");
+                            + "but ability activation has no event context."
+                    );
                 }
 
                 if (entry.Origin == AbilityEffectOrigin.Target && def.Target != AbilityTargetMode.Required)
                 {
                     throw new InvalidOperationException(
                         $"{owner}: effect '{entry.EffectName}' starts from the target, but the ability's Target is "
-                        + $"{def.Target}. Set Target to Required.");
+                            + $"{def.Target}. Set Target to Required."
+                    );
                 }
 
                 abilityEffects[i] = new CompiledAbilityEffect(
-                    effectId, entry.Origin, selector, selectorTag, entry.SelectorParams.ToArray(), entry.LevelRule,
-                    entry.FixedLevel);
+                    effectId,
+                    entry.Origin,
+                    selector,
+                    selectorTag,
+                    entry.SelectorParams.ToArray(),
+                    entry.LevelRule,
+                    entry.FixedLevel
+                );
             }
 
             var cooldownEffectId = -1;
@@ -163,23 +216,32 @@ namespace Bun3.Gameplay.Abilities
                 if (!effects.TryGetId(def.CooldownEffect!, out cooldownEffectId))
                 {
                     throw new InvalidOperationException(
-                        $"{owner}: references unknown cooldown effect '{def.CooldownEffect}'.");
+                        $"{owner}: references unknown cooldown effect '{def.CooldownEffect}'."
+                    );
                 }
 
                 if (effects.GetEffect(cooldownEffectId).GrantedTags.Length == 0)
                 {
                     throw new InvalidOperationException(
                         $"{owner}: cooldown effect '{def.CooldownEffect}' grants no tag, so it can never gate "
-                        + "activation. Add at least one GrantedTags entry to the cooldown effect.");
+                            + "activation. Add at least one GrantedTags entry to the cooldown effect."
+                    );
                 }
             }
 
-            if (def.Target != AbilityTargetMode.Required
-                && (def.TargetRequiredTags.Count > 0 || def.TargetBlockedTags.Count > 0 || def.TargetConditions.Count > 0))
+            if (
+                def.Target != AbilityTargetMode.Required
+                && (
+                    def.TargetRequiredTags.Count > 0
+                    || def.TargetBlockedTags.Count > 0
+                    || def.TargetConditions.Count > 0
+                )
+            )
             {
                 throw new InvalidOperationException(
                     $"{owner}: target tags or conditions are set, but the ability's Target is {def.Target}. "
-                    + "Set Target to Required.");
+                        + "Set Target to Required."
+                );
             }
 
             return new CompiledAbility(
@@ -195,11 +257,16 @@ namespace Bun3.Gameplay.Abilities
                 CompileConditions(def.TargetConditions, owner, "TargetConditions", attributes),
                 costs,
                 cooldownEffectId,
-                abilityEffects);
+                abilityEffects
+            );
         }
 
         private static CompiledCondition[] CompileConditions(
-            List<ConditionDef> defs, string owner, string where, AttributeRegistry attributes)
+            List<ConditionDef> defs,
+            string owner,
+            string where,
+            AttributeRegistry attributes
+        )
         {
             var conditions = new CompiledCondition[defs.Count];
             for (var i = 0; i < defs.Count; i++)
@@ -220,8 +287,10 @@ namespace Bun3.Gameplay.Abilities
         // out whatever it authored (a cost of zero, a condition that always compares against zero).
         private static void RejectEventMagnitude(MagnitudeDef magnitude, string owner, string where)
         {
-            if ((magnitude.Base.HasValue && magnitude.Base.Value.Kind == OperandKind.EventMagnitude)
-                || (magnitude.PerLevel.HasValue && magnitude.PerLevel.Value.Kind == OperandKind.EventMagnitude))
+            if (
+                (magnitude.Base.HasValue && magnitude.Base.Value.Kind == OperandKind.EventMagnitude)
+                || (magnitude.PerLevel.HasValue && magnitude.PerLevel.Value.Kind == OperandKind.EventMagnitude)
+            )
             {
                 throw new InvalidOperationException($"{owner}: EventMagnitude cannot be used in {where}.");
             }

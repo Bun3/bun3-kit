@@ -14,13 +14,14 @@ namespace Bun3.Server.Players
     /// Players in grace are skipped — they were saved immediately on detach, so they are always saved.
     /// Hosting (AddPlayerServer) wires this automatically; non-hosting calls Register directly.
     /// </summary>
-    public sealed class PlayerTicker<TPlayer> where TPlayer : Player
+    public sealed class PlayerTicker<TPlayer>
+        where TPlayer : Player
     {
         private readonly PlayerRegistry<TPlayer> _registry;
         private readonly TimeSpan _tickInterval;
         private readonly TimeSpan _saveInterval;
         private readonly ILogger _logger;
-        private readonly Action<TPlayer> _tickPlayer;   // cached to avoid a per-tick delegate allocation
+        private readonly Action<TPlayer> _tickPlayer; // cached to avoid a per-tick delegate allocation
 
         /// <summary>Configures the ticker from the registry and options. Options are snapshotted.</summary>
         public PlayerTicker(PlayerRegistry<TPlayer> registry, PlayersOptions? options = null, ILogger? logger = null)
@@ -37,13 +38,17 @@ namespace Bun3.Server.Players
         /// <summary>Registers the player tick job on the tick loop. Call before loop.Start.</summary>
         public void Register(TickLoop loop)
         {
-            if (loop == null) throw new ArgumentNullException(nameof(loop));
+            if (loop == null)
+            {
+                throw new ArgumentNullException(nameof(loop));
+            }
+
             loop.Every(_tickInterval, TickAsync, "players");
         }
 
         internal ValueTask TickAsync(TimeSpan _)
         {
-            _registry.ForEachPlayer(_tickPlayer);   // allocation-free iteration — concurrent add/remove safe
+            _registry.ForEachPlayer(_tickPlayer); // allocation-free iteration — concurrent add/remove safe
             return default;
         }
 
@@ -52,7 +57,7 @@ namespace Bun3.Server.Players
             var session = player.CurrentSession;
             if (session == null)
             {
-                return;   // in grace — no tick
+                return; // in grace — no tick
             }
 
             // The tick work closure is cached per (player, session) pair — recreated only on rebinding.
@@ -72,35 +77,36 @@ namespace Bun3.Server.Players
             }
         }
 
-        private Func<ValueTask> CreateTickWork(TPlayer player, RpcSession session) => async () =>
-        {
-            if (!ReferenceEquals(player.CurrentSession, session))
+        private Func<ValueTask> CreateTickWork(TPlayer player, RpcSession session) =>
+            async () =>
             {
-                return;   // re-check at execution time — guards against NewWins transfer/kick races
-            }
+                if (!ReferenceEquals(player.CurrentSession, session))
+                {
+                    return; // re-check at execution time — guards against NewWins transfer/kick races
+                }
 
-            var now = DateTime.UtcNow.Ticks;
-            var delta = TimeSpan.FromTicks(Math.Max(0, now - player.LastTickAtTicksUtc));
-            player.LastTickAtTicksUtc = now;
-            try
-            {
-                await player.OnTickAsync(delta).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "OnTickAsync exception (Player {AccountKey})", player.AccountKey);
-            }
+                var now = DateTime.UtcNow.Ticks;
+                var delta = TimeSpan.FromTicks(Math.Max(0, now - player.LastTickAtTicksUtc));
+                player.LastTickAtTicksUtc = now;
+                try
+                {
+                    await player.OnTickAsync(delta).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "OnTickAsync exception (Player {AccountKey})", player.AccountKey);
+                }
 
-            if (!ReferenceEquals(player.CurrentSession, session))
-            {
-                return;   // ownership transferred (NewWins) during OnTickAsync — the new session's sweep handles saving (stays dirty)
-            }
+                if (!ReferenceEquals(player.CurrentSession, session))
+                {
+                    return; // ownership transferred (NewWins) during OnTickAsync — the new session's sweep handles saving (stays dirty)
+                }
 
-            if (now >= player.NextSaveAtTicksUtc && player.IsDirty)
-            {
-                player.NextSaveAtTicksUtc = now + _saveInterval.Ticks;
-                await _registry.SaveAsync(player).ConfigureAwait(false);
-            }
-        };
+                if (now >= player.NextSaveAtTicksUtc && player.IsDirty)
+                {
+                    player.NextSaveAtTicksUtc = now + _saveInterval.Ticks;
+                    await _registry.SaveAsync(player).ConfigureAwait(false);
+                }
+            };
     }
 }

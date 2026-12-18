@@ -1,6 +1,6 @@
-using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using NUnit.Framework;
 
 namespace Bun3.State.Tests
 {
@@ -23,7 +23,12 @@ namespace Bun3.State.Tests
             root.Numbers.Add(7);
             var changed = owner.ChangedCalls;
             owner.Rollback();
-            Assert.That(root.Numbers, Is.EqualTo(new int?[] { 1, null, 2 }));
+            Assert.That(root.Numbers, Is.EqualTo(new int?[]
+            {
+                1,
+                null,
+                2
+            }));
             Assert.That(owner.ChangedCalls, Is.EqualTo(changed));
         }
 
@@ -49,8 +54,14 @@ namespace Bun3.State.Tests
         [Test]
         public void Node_equality_uses_identity_for_replace_search_and_remove()
         {
-            var a = new TestState { Level = 1 };
-            var b = new TestState { Level = 2 };
+            var a = new TestState
+            {
+                Level = 1
+            };
+            var b = new TestState
+            {
+                Level = 2
+            };
             var root = new TestState();
             root.Children.Add(a);
             root.Children.Add(b);
@@ -67,7 +78,11 @@ namespace Bun3.State.Tests
         [Test]
         public void Null_nodes_are_values_and_enumerator_detects_modification()
         {
-            var list = new TrackedList<TestState?>(4) { null, null };
+            var list = new TrackedList<TestState?>(4)
+            {
+                null,
+                null
+            };
             Assert.That(list.IndexOf(null), Is.Zero);
             var enumerator = list.GetEnumerator();
             Assert.That(enumerator.MoveNext(), Is.True);
@@ -86,10 +101,21 @@ namespace Bun3.State.Tests
         {
             var root = new TestState();
             var child = new TestState();
-            var owner = new ReusingOwner(root) { Active = active };
-            for (var i = 0; i < 100; i++) MutateAndComplete(root, child, owner);
+            var owner = new ReusingOwner(root)
+            {
+                Active = active
+            };
+            for (var i = 0; i < 100; i++)
+            {
+                MutateAndComplete(root, child, owner);
+            }
+
             var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 1000; i++) MutateAndComplete(root, child, owner);
+            for (var i = 0; i < 1000; i++)
+            {
+                MutateAndComplete(root, child, owner);
+            }
+
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(allocated, Is.Zero);
         }

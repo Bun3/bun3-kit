@@ -14,9 +14,20 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             float step = 1f / Math.Max(1, rate * .02f);
             for (int i = 0; i < left.Length; i++)
             {
-                if (current < target) current = Math.Min(target, current + step);
-                else if (current > target) current = Math.Max(target, current - step);
-                if (current == 1) continue;
+                if (current < target)
+                {
+                    current = Math.Min(target, current + step);
+                }
+                else if (current > target)
+                {
+                    current = Math.Max(target, current - step);
+                }
+
+                if (current == 1)
+                {
+                    continue;
+                }
+
                 float mid = (left[i] + right[i]) * .5f;
                 float side = (left[i] - right[i]) * (.5f * current);
                 left[i] = mid + side;
@@ -34,6 +45,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
                 left[i] = (float)(random.NextDouble() * 2 - 1);
                 right[i] = (float)(random.NextDouble() * 2 - 1);
             }
+
             return (left, right);
         }
 
@@ -44,7 +56,8 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             var (expectedLeft, expectedRight) = Noise(7);
             var left = (float[])expectedLeft.Clone();
             var right = (float[])expectedRight.Clone();
-            float expectedCurrent = 1, current = 1;
+            float expectedCurrent = 1,
+                current = 1;
             Reference(expectedLeft, expectedRight, ref expectedCurrent, 0, Rate);
             SteamAudioSpatializerPatch.ApplyPathingWidthForTest(left, right, ref current, 0, Rate);
             for (int i = 0; i < Frames; i++)
@@ -52,6 +65,7 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
                 Assert.That(left[i], Is.EqualTo(expectedLeft[i]).Within(1e-6f), "left " + i);
                 Assert.That(right[i], Is.EqualTo(expectedRight[i]).Within(1e-6f), "right " + i);
             }
+
             Assert.That(current, Is.EqualTo(expectedCurrent).Within(1e-7f));
         }
 
@@ -62,7 +76,10 @@ namespace Bun3.Unity.Audio.SteamAudio.Tests
             var (left, right) = Noise(11);
             float current = 0;
             SteamAudioSpatializerPatch.ApplyPathingWidthForTest(left, right, ref current, 0, Rate);
-            for (int i = 0; i < Frames; i++) Assert.That(left[i], Is.EqualTo(right[i]), "frame " + i);
+            for (int i = 0; i < Frames; i++)
+            {
+                Assert.That(left[i], Is.EqualTo(right[i]), "frame " + i);
+            }
         }
 
         [Test]

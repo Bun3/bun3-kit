@@ -96,8 +96,10 @@ namespace Bun3.Unity.UI.Tests
                 scope.Require(true, "never shown");
             }
 
-            Assert.IsFalse(button.TryGetComponent(out ButtonDisabledClickReceiver _),
-                "A button that never disables must not get the component.");
+            Assert.IsFalse(
+                button.TryGetComponent(out ButtonDisabledClickReceiver _),
+                "A button that never disables must not get the component."
+            );
 
             Click(button);
 
@@ -120,8 +122,11 @@ namespace Bun3.Unity.UI.Tests
 
             Click(button);
 
-            Assert.AreEqual(0, handler.CallCount,
-                "When the button is actually interactable, a leftover reason must not replay.");
+            Assert.AreEqual(
+                0,
+                handler.CallCount,
+                "When the button is actually interactable, a leftover reason must not replay."
+            );
         }
 
         [Test]
@@ -146,8 +151,7 @@ namespace Bun3.Unity.UI.Tests
 
             Click(button);
 
-            Assert.AreEqual(1, handler.CallCount,
-                "IsInteractable() must reflect the parent CanvasGroup's blocking.");
+            Assert.AreEqual(1, handler.CallCount, "IsInteractable() must reflect the parent CanvasGroup's blocking.");
             Assert.AreEqual("not enough gold", handler.Last.DisabledMessage);
         }
 
@@ -163,10 +167,12 @@ namespace Bun3.Unity.UI.Tests
             Click(button);
 
             Assert.AreEqual(1, handler.CallCount);
-            Assert.AreEqual("reason B", handler.Last.DisabledMessage,
-                "The second disable's reason must overwrite.");
-            Assert.AreEqual(1, button.GetComponents<ButtonDisabledClickReceiver>().Length,
-                "The receiver must be reused, not added again.");
+            Assert.AreEqual("reason B", handler.Last.DisabledMessage, "The second disable's reason must overwrite.");
+            Assert.AreEqual(
+                1,
+                button.GetComponents<ButtonDisabledClickReceiver>().Length,
+                "The receiver must be reused, not added again."
+            );
         }
 
         [UnityTest]
@@ -179,7 +185,11 @@ namespace Bun3.Unity.UI.Tests
             // flow that RaycastAll hits the disabled button and that a click dispatched from that
             // hit reaches the receiver and replays the reason.
             var canvasGo = new GameObject(
-                "RaycastCanvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+                "RaycastCanvas",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(GraphicRaycaster)
+            );
             Track(canvasGo);
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
 
@@ -190,8 +200,7 @@ namespace Bun3.Unity.UI.Tests
             var eventSystemGo = new GameObject("RaycastEventSystem", typeof(EventSystem));
             Track(eventSystemGo);
 
-            var buttonGo = new GameObject(
-                "RaycastButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            var buttonGo = new GameObject("RaycastButton", typeof(RectTransform), typeof(Image), typeof(Button));
             Track(buttonGo);
             buttonGo.transform.SetParent(canvasGo.transform, false);
 
@@ -221,8 +230,11 @@ namespace Bun3.Unity.UI.Tests
             EventSystem.current.RaycastAll(pointerData, results);
 
             var hitIndex = results.FindIndex(r => r.gameObject == buttonGo);
-            Assert.GreaterOrEqual(hitIndex, 0,
-                "GraphicRaycaster must not block the raycast even with Selectable.interactable = false.");
+            Assert.GreaterOrEqual(
+                hitIndex,
+                0,
+                "GraphicRaycaster must not block the raycast even with Selectable.interactable = false."
+            );
 
             // Dispatch to the GameObject the raycast returned; using a pre-held reference would
             // disconnect the two halves (hit → dispatch).
@@ -232,8 +244,11 @@ namespace Bun3.Unity.UI.Tests
 
             ExecuteEvents.Execute(hit.gameObject, pointerData, ExecuteEvents.pointerClickHandler);
 
-            Assert.AreEqual(1, handler.CallCount,
-                "A click dispatched from a real raycast hit must reach the receiver.");
+            Assert.AreEqual(
+                1,
+                handler.CallCount,
+                "A click dispatched from a real raycast hit must reach the receiver."
+            );
             Assert.AreEqual("raycast reason", handler.Last.DisabledMessage);
         }
 
@@ -275,8 +290,10 @@ namespace Bun3.Unity.UI.Tests
             }
 
             Assert.IsTrue(button.interactable);
-            Assert.IsTrue(button.TryGetComponent(out ButtonDisabledClickReceiver _),
-                "Once attached, the component is not removed.");
+            Assert.IsTrue(
+                button.TryGetComponent(out ButtonDisabledClickReceiver _),
+                "Once attached, the component is not removed."
+            );
 
             // Disable the button again, this time without a reason.
             using (var scope = new ButtonInteractableScope(button, handler))
@@ -309,8 +326,11 @@ namespace Bun3.Unity.UI.Tests
             UnityEngine.Object.DestroyImmediate(handlerGo);
 
             Assert.DoesNotThrow(() => Click(button));
-            Assert.AreEqual(0, handler.CallCount,
-                "A destroyed UnityEngine.Object handler must not receive the reason.");
+            Assert.AreEqual(
+                0,
+                handler.CallCount,
+                "A destroyed UnityEngine.Object handler must not receive the reason."
+            );
         }
     }
 
@@ -321,8 +341,17 @@ namespace Bun3.Unity.UI.Tests
     /// </summary>
     internal sealed class MonoSpyHandler : MonoBehaviour, IButtonDisabledHandler
     {
-        public int CallCount { get; private set; }
-        public DisabledReason Last { get; private set; }
+        public int CallCount
+        {
+            get;
+            private set;
+        }
+
+        public DisabledReason Last
+        {
+            get;
+            private set;
+        }
 
         public void Handle(DisabledReason reason)
         {

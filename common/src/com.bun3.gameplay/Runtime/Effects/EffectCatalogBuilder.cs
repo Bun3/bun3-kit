@@ -18,7 +18,11 @@ namespace Bun3.Gameplay.Effects
         /// <exception cref="ArgumentNullException"><paramref name="def"/> is null.</exception>
         public void Add(EffectDef def)
         {
-            if (def is null) throw new ArgumentNullException(nameof(def));
+            if (def is null)
+            {
+                throw new ArgumentNullException(nameof(def));
+            }
+
             _defs.Add(def);
         }
 
@@ -61,8 +65,13 @@ namespace Bun3.Gameplay.Effects
         }
 
         private static CompiledEffect Compile(
-            EffectDef def, List<EffectDef> allDefs, Dictionary<string, int> nameToId,
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes)
+            EffectDef def,
+            List<EffectDef> allDefs,
+            Dictionary<string, int> nameToId,
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes
+        )
         {
             ValidateDurationTypeFields(def);
             ValidateExecutionEligibility(def);
@@ -77,15 +86,27 @@ namespace Bun3.Gameplay.Effects
             for (var i = 0; i < def.GrantedAbilities.Count; i++)
             {
                 if (string.IsNullOrEmpty(def.GrantedAbilities[i]))
+                {
                     throw new InvalidOperationException($"Effect '{def.Name}': GrantedAbilities entry is empty.");
+                }
             }
 
             var grantedAbilityNames = def.GrantedAbilities.ToArray();
 
             var grantedTags = MagnitudeCompiler.ResolveTags(def.GrantedTags, $"Effect '{def.Name}'", tags, "granted");
             var assetTags = MagnitudeCompiler.ResolveTags(def.AssetTags, $"Effect '{def.Name}'", tags, "asset");
-            var immunityTags = MagnitudeCompiler.ResolveTags(def.ImmunityTags, $"Effect '{def.Name}'", tags, "immunity");
-            var removeOnApplyTags = MagnitudeCompiler.ResolveTags(def.RemoveOnApplyTags, $"Effect '{def.Name}'", tags, "RemoveOnApply");
+            var immunityTags = MagnitudeCompiler.ResolveTags(
+                def.ImmunityTags,
+                $"Effect '{def.Name}'",
+                tags,
+                "immunity"
+            );
+            var removeOnApplyTags = MagnitudeCompiler.ResolveTags(
+                def.RemoveOnApplyTags,
+                $"Effect '{def.Name}'",
+                tags,
+                "RemoveOnApply"
+            );
 
             var modifiers = new CompiledModifier[def.Modifiers.Count];
             for (var i = 0; i < def.Modifiers.Count; i++)
@@ -94,14 +115,30 @@ namespace Bun3.Gameplay.Effects
                 if (!attributes.Contains(m.AttributeId))
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': references unregistered attribute {m.AttributeId}.");
+                        $"Effect '{def.Name}': references unregistered attribute {m.AttributeId}."
+                    );
                 }
 
-                var (magBase, perLevel, calc, calcTag, byLevel, tail, increment) =
-                    MagnitudeCompiler.Resolve(m.Magnitude, $"Effect '{def.Name}'", def.MaxLevel, tags, seams, attributes);
+                var (magBase, perLevel, calc, calcTag, byLevel, tail, increment) = MagnitudeCompiler.Resolve(
+                    m.Magnitude,
+                    $"Effect '{def.Name}'",
+                    def.MaxLevel,
+                    tags,
+                    seams,
+                    attributes
+                );
                 modifiers[i] = new CompiledModifier(
-                    m.AttributeId, m.Op, magBase, perLevel, calc, calcTag, byLevel, tail, increment,
-                    m.ScaleWithStack);
+                    m.AttributeId,
+                    m.Op,
+                    magBase,
+                    perLevel,
+                    calc,
+                    calcTag,
+                    byLevel,
+                    tail,
+                    increment,
+                    m.ScaleWithStack
+                );
             }
 
             var executions = new CompiledExecution[def.Executions.Count];
@@ -109,7 +146,12 @@ namespace Bun3.Gameplay.Effects
             {
                 var e = def.Executions[i];
                 var calc = MagnitudeCompiler.ResolveExecutionCalc(
-                    e.CalcTag, $"Effect '{def.Name}'", tags, seams, out var calcTag);
+                    e.CalcTag,
+                    $"Effect '{def.Name}'",
+                    tags,
+                    seams,
+                    out var calcTag
+                );
                 var inputs = new Operand[e.Inputs.Count];
                 for (var j = 0; j < e.Inputs.Count; j++)
                 {
@@ -121,9 +163,17 @@ namespace Bun3.Gameplay.Effects
             }
 
             var applicationConditions = ResolveConditions(
-                def.ApplicationConditions, $"Effect '{def.Name}'", attributes, allowSourceAttribute: true);
+                def.ApplicationConditions,
+                $"Effect '{def.Name}'",
+                attributes,
+                allowSourceAttribute: true
+            );
             var ongoingConditions = ResolveConditions(
-                def.OngoingConditions, $"Effect '{def.Name}'", attributes, allowSourceAttribute: false);
+                def.OngoingConditions,
+                $"Effect '{def.Name}'",
+                attributes,
+                allowSourceAttribute: false
+            );
 
             var chains = new CompiledChainEdge[def.Chains.Count];
             for (var i = 0; i < def.Chains.Count; i++)
@@ -138,19 +188,39 @@ namespace Bun3.Gameplay.Effects
                 if (string.IsNullOrEmpty(overflowName) || !nameToId.TryGetValue(overflowName!, out overflowEffectId))
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': cannot resolve OverflowEffectName: {overflowName}");
+                        $"Effect '{def.Name}': cannot resolve OverflowEffectName: {overflowName}"
+                    );
                 }
             }
 
             CompiledMagnitude? chanceToApply = null;
             if (def.ChanceToApply != null)
             {
-                var (chanceBase, chancePerLevel, chanceCalc, chanceCalcTag, chanceByLevel, chanceTail,
-                        chanceIncrement) =
-                    MagnitudeCompiler.Resolve(def.ChanceToApply, $"Effect '{def.Name}'", def.MaxLevel, tags, seams, attributes);
+                var (
+                    chanceBase,
+                    chancePerLevel,
+                    chanceCalc,
+                    chanceCalcTag,
+                    chanceByLevel,
+                    chanceTail,
+                    chanceIncrement
+                ) = MagnitudeCompiler.Resolve(
+                    def.ChanceToApply,
+                    $"Effect '{def.Name}'",
+                    def.MaxLevel,
+                    tags,
+                    seams,
+                    attributes
+                );
                 chanceToApply = new CompiledMagnitude(
-                    chanceBase, chancePerLevel, chanceCalc, chanceCalcTag, chanceByLevel, chanceTail,
-                    chanceIncrement);
+                    chanceBase,
+                    chancePerLevel,
+                    chanceCalc,
+                    chanceCalcTag,
+                    chanceByLevel,
+                    chanceTail,
+                    chanceIncrement
+                );
             }
 
             var durationPerLevel = def.DurationPerLevel?.ToArray();
@@ -158,41 +228,61 @@ namespace Bun3.Gameplay.Effects
             CompiledMagnitude? durationScale = null;
             if (def.DurationScale != null)
             {
-                var (scaleBase, scalePerLevel, scaleCalc, scaleCalcTag, scaleByLevel, scaleTail,
-                        scaleIncrement) =
-                    MagnitudeCompiler.Resolve(def.DurationScale, $"Effect '{def.Name}'", def.MaxLevel, tags, seams, attributes);
+                var (scaleBase, scalePerLevel, scaleCalc, scaleCalcTag, scaleByLevel, scaleTail, scaleIncrement) =
+                    MagnitudeCompiler.Resolve(
+                        def.DurationScale,
+                        $"Effect '{def.Name}'",
+                        def.MaxLevel,
+                        tags,
+                        seams,
+                        attributes
+                    );
                 durationScale = new CompiledMagnitude(
-                    scaleBase, scalePerLevel, scaleCalc, scaleCalcTag, scaleByLevel, scaleTail,
-                    scaleIncrement);
+                    scaleBase,
+                    scalePerLevel,
+                    scaleCalc,
+                    scaleCalcTag,
+                    scaleByLevel,
+                    scaleTail,
+                    scaleIncrement
+                );
             }
 
             var drCategory = GameplayTag.None;
             if (!string.IsNullOrEmpty(def.DrCategory) && !tags.TryGet(def.DrCategory!, out drCategory))
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': cannot resolve DR category tag: {def.DrCategory}");
+                    $"Effect '{def.Name}': cannot resolve DR category tag: {def.DrCategory}"
+                );
             }
 
-            var drStageMultipliers = def.DrStageMultipliers.Count > 0
-                ? def.DrStageMultipliers.ToArray()
-                : Array.Empty<BigNum>();
+            var drStageMultipliers =
+                def.DrStageMultipliers.Count > 0 ? def.DrStageMultipliers.ToArray() : Array.Empty<BigNum>();
 
             var raiseEvents = new CompiledRaiseEvent[def.RaiseEvents.Count];
             for (var i = 0; i < def.RaiseEvents.Count; i++)
             {
                 var raise = def.RaiseEvents[i];
                 if (string.IsNullOrEmpty(raise.Tag))
+                {
                     throw new InvalidOperationException($"Effect '{def.Name}': RaiseEvents entry has an empty Tag.");
+                }
+
                 if (!attributes.Contains(raise.AttributeId))
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': RaiseEvents references unregistered attribute {raise.AttributeId}.");
+                        $"Effect '{def.Name}': RaiseEvents references unregistered attribute {raise.AttributeId}."
+                    );
                 }
 
                 var modified = false;
                 for (var m = 0; m < def.Modifiers.Count; m++)
                 {
-                    if (def.Modifiers[m].AttributeId != raise.AttributeId) continue;
+                    if (def.Modifiers[m].AttributeId != raise.AttributeId)
+                    {
+                        continue;
+                    }
+
                     modified = true;
                     break;
                 }
@@ -200,28 +290,59 @@ namespace Bun3.Gameplay.Effects
                 if (!modified)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': RaiseEvents attribute {attributes.Describe(raise.AttributeId)} is not modified by a " +
-                        "Modifiers entry on this effect. An Executions-only change to the attribute does not " +
-                        "count — add a Modifiers entry targeting it, even a zero-magnitude one, or drop the " +
-                        "RaiseEvents entry.");
+                        $"Effect '{def.Name}': RaiseEvents attribute {attributes.Describe(raise.AttributeId)} is not modified by a "
+                            + "Modifiers entry on this effect. An Executions-only change to the attribute does not "
+                            + "count — add a Modifiers entry targeting it, even a zero-magnitude one, or drop the "
+                            + "RaiseEvents entry."
+                    );
                 }
 
                 raiseEvents[i] = new CompiledRaiseEvent(
-                    MagnitudeCompiler.ResolveTag(raise.Tag, $"Effect '{def.Name}'", tags, "RaiseEvents"), raise.AttributeId);
+                    MagnitudeCompiler.ResolveTag(raise.Tag, $"Effect '{def.Name}'", tags, "RaiseEvents"),
+                    raise.AttributeId
+                );
             }
 
             var stack = new CompiledStackPolicy(
-                def.Stack.MaxStack, def.Stack.OnReapply, def.Stack.AddStackCount,
-                def.Stack.RefreshDurationOnReapply, def.Stack.ResetPeriodOnReapply, def.Stack.OnExpiration,
-                def.Stack.OnOverflow, def.Stack.OverflowEffectName, def.Stack.ClearStacksOnOverflow,
-                def.Stack.LevelFromStack, def.Stack.ExtendCapMultiplier);
+                def.Stack.MaxStack,
+                def.Stack.OnReapply,
+                def.Stack.AddStackCount,
+                def.Stack.RefreshDurationOnReapply,
+                def.Stack.ResetPeriodOnReapply,
+                def.Stack.OnExpiration,
+                def.Stack.OnOverflow,
+                def.Stack.OverflowEffectName,
+                def.Stack.ClearStacksOnOverflow,
+                def.Stack.LevelFromStack,
+                def.Stack.ExtendCapMultiplier
+            );
 
             return new CompiledEffect(
-                def.Name, def.MaxLevel, def.DurationType, def.DurationTicks, def.PeriodTicks, stack,
-                modifiers, executions, applicationConditions, ongoingConditions,
-                grantedTags, grantedAbilityNames, assetTags, immunityTags, chains, overflowEffectId,
-                removeOnApplyTags, chanceToApply, durationPerLevel, durationScale,
-                drCategory, def.DrWindowTicks, drStageMultipliers, raiseEvents);
+                def.Name,
+                def.MaxLevel,
+                def.DurationType,
+                def.DurationTicks,
+                def.PeriodTicks,
+                stack,
+                modifiers,
+                executions,
+                applicationConditions,
+                ongoingConditions,
+                grantedTags,
+                grantedAbilityNames,
+                assetTags,
+                immunityTags,
+                chains,
+                overflowEffectId,
+                removeOnApplyTags,
+                chanceToApply,
+                durationPerLevel,
+                durationScale,
+                drCategory,
+                def.DrWindowTicks,
+                drStageMultipliers,
+                raiseEvents
+            );
         }
 
         private static void ValidateDurationTypeFields(EffectDef def)
@@ -232,31 +353,34 @@ namespace Bun3.Gameplay.Effects
                     if (def.DurationTicks != 0 || def.PeriodTicks != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Instant requires DurationTicks/PeriodTicks to be 0.");
+                            $"Effect '{def.Name}': Instant requires DurationTicks/PeriodTicks to be 0."
+                        );
                     }
 
                     if (def.OngoingConditions.Count != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Instant cannot have OngoingConditions.");
+                            $"Effect '{def.Name}': Instant cannot have OngoingConditions."
+                        );
                     }
 
                     if (def.GrantedTags.Count != 0)
                     {
-                        throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Instant cannot have GrantedTags.");
+                        throw new InvalidOperationException($"Effect '{def.Name}': Instant cannot have GrantedTags.");
                     }
 
                     if (def.GrantedAbilities.Count != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Instant cannot have GrantedAbilities.");
+                            $"Effect '{def.Name}': Instant cannot have GrantedAbilities."
+                        );
                     }
 
                     if (def.Stack.MaxStack != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Instant requires Stack.MaxStack to be 0.");
+                            $"Effect '{def.Name}': Instant requires Stack.MaxStack to be 0."
+                        );
                     }
 
                     break;
@@ -267,7 +391,8 @@ namespace Bun3.Gameplay.Effects
                     if (def.DurationPerLevel == null && def.DurationTicks <= 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Duration requires DurationTicks > 0 (or use DurationPerLevel).");
+                            $"Effect '{def.Name}': Duration requires DurationTicks > 0 (or use DurationPerLevel)."
+                        );
                     }
 
                     break;
@@ -276,7 +401,8 @@ namespace Bun3.Gameplay.Effects
                     if (def.DurationTicks != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Effect '{def.Name}': Infinite requires DurationTicks to be 0.");
+                            $"Effect '{def.Name}': Infinite requires DurationTicks to be 0."
+                        );
                     }
 
                     break;
@@ -285,12 +411,11 @@ namespace Bun3.Gameplay.Effects
 
         private static void ValidateExecutionEligibility(EffectDef def)
         {
-            if (def.Executions.Count > 0
-                && def.DurationType != EffectDurationType.Instant
-                && def.PeriodTicks <= 0)
+            if (def.Executions.Count > 0 && def.DurationType != EffectDurationType.Instant && def.PeriodTicks <= 0)
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': Executions are only allowed for Instant or PeriodTicks > 0.");
+                    $"Effect '{def.Name}': Executions are only allowed for Instant or PeriodTicks > 0."
+                );
             }
         }
 
@@ -300,27 +425,33 @@ namespace Bun3.Gameplay.Effects
         // operand (e.g. Operand.Attribute(id, -0.3) = "reduce current value by 30%").
         private static void ValidateInstantOrPeriodicModifierOps(EffectDef def)
         {
-            if (def.DurationType != EffectDurationType.Instant && def.PeriodTicks <= 0) return;
+            if (def.DurationType != EffectDurationType.Instant && def.PeriodTicks <= 0)
+            {
+                return;
+            }
 
             for (var i = 0; i < def.Modifiers.Count; i++)
             {
                 if (def.Modifiers[i].Op != AttributeModifierOp.Add)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': Instant/periodic modifiers only allow Add — " +
-                        "express percent changes as Add + a self-referencing operand (e.g. Operand.Attribute(id, -0.3)).");
+                        $"Effect '{def.Name}': Instant/periodic modifiers only allow Add — "
+                            + "express percent changes as Add + a self-referencing operand (e.g. Operand.Attribute(id, -0.3))."
+                    );
                 }
             }
         }
 
         private static void ValidateStackOverflowConsistency(EffectDef def)
         {
-            if (def.Stack.MaxStack == 0
-                && (def.Stack.OnOverflow == StackOverflow.ApplyEffect
-                    || def.Stack.OnReapply == StackReapply.AddStack))
+            if (
+                def.Stack.MaxStack == 0
+                && (def.Stack.OnOverflow == StackOverflow.ApplyEffect || def.Stack.OnReapply == StackReapply.AddStack)
+            )
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': ApplyEffect/AddStack policies cannot be used when Stack.MaxStack is 0.");
+                    $"Effect '{def.Name}': ApplyEffect/AddStack policies cannot be used when Stack.MaxStack is 0."
+                );
             }
         }
 
@@ -329,7 +460,8 @@ namespace Bun3.Gameplay.Effects
             if (def.Stack.LevelFromStack && def.Stack.MaxStack == 0)
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': LevelFromStack requires Stack.MaxStack > 0.");
+                    $"Effect '{def.Name}': LevelFromStack requires Stack.MaxStack > 0."
+                );
             }
 
             if (def.Stack.OnReapply == StackReapply.ExtendCapped)
@@ -337,13 +469,15 @@ namespace Bun3.Gameplay.Effects
                 if (def.DurationType != EffectDurationType.Duration)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': StackReapply.ExtendCapped requires DurationType Duration.");
+                        $"Effect '{def.Name}': StackReapply.ExtendCapped requires DurationType Duration."
+                    );
                 }
 
                 if (def.Stack.ExtendCapMultiplier < BigNum.One)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': Stack.ExtendCapMultiplier must be at least 1.");
+                        $"Effect '{def.Name}': Stack.ExtendCapMultiplier must be at least 1."
+                    );
                 }
             }
         }
@@ -357,33 +491,38 @@ namespace Bun3.Gameplay.Effects
                 if (def.DurationType != EffectDurationType.Duration)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': DurationPerLevel requires DurationType Duration.");
+                        $"Effect '{def.Name}': DurationPerLevel requires DurationType Duration."
+                    );
                 }
 
                 if (def.DurationTicks != 0)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': DurationPerLevel cannot be combined with DurationTicks (mutually exclusive).");
+                        $"Effect '{def.Name}': DurationPerLevel cannot be combined with DurationTicks (mutually exclusive)."
+                    );
                 }
 
                 if (def.MaxLevel < 1)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': DurationPerLevel requires MaxLevel >= 1 to be declared.");
+                        $"Effect '{def.Name}': DurationPerLevel requires MaxLevel >= 1 to be declared."
+                    );
                 }
 
                 if (def.DurationPerLevel.Count != def.MaxLevel)
                 {
                     throw new InvalidOperationException(
                         $"Effect '{def.Name}': DurationPerLevel length ({def.DurationPerLevel.Count}) must "
-                        + $"match MaxLevel ({def.MaxLevel}).");
+                            + $"match MaxLevel ({def.MaxLevel})."
+                    );
                 }
             }
 
             if (def.DurationScale != null && def.DurationType != EffectDurationType.Duration)
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': DurationScale requires DurationType Duration.");
+                    $"Effect '{def.Name}': DurationScale requires DurationType Duration."
+                );
             }
         }
 
@@ -391,24 +530,26 @@ namespace Bun3.Gameplay.Effects
         // multipliers non-empty and all non-negative.
         private static void ValidateDrFields(EffectDef def)
         {
-            if (string.IsNullOrEmpty(def.DrCategory)) return;
+            if (string.IsNullOrEmpty(def.DrCategory))
+            {
+                return;
+            }
 
             if (def.DurationType != EffectDurationType.Duration)
             {
-                throw new InvalidOperationException(
-                    $"Effect '{def.Name}': DrCategory requires DurationType Duration.");
+                throw new InvalidOperationException($"Effect '{def.Name}': DrCategory requires DurationType Duration.");
             }
 
             if (def.DrWindowTicks < 1)
             {
-                throw new InvalidOperationException(
-                    $"Effect '{def.Name}': DrCategory requires DrWindowTicks >= 1.");
+                throw new InvalidOperationException($"Effect '{def.Name}': DrCategory requires DrWindowTicks >= 1.");
             }
 
             if (def.DrStageMultipliers.Count == 0)
             {
                 throw new InvalidOperationException(
-                    $"Effect '{def.Name}': DrCategory requires non-empty DrStageMultipliers.");
+                    $"Effect '{def.Name}': DrCategory requires non-empty DrStageMultipliers."
+                );
             }
 
             for (var i = 0; i < def.DrStageMultipliers.Count; i++)
@@ -416,7 +557,8 @@ namespace Bun3.Gameplay.Effects
                 if (def.DrStageMultipliers[i].Sign < 0)
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': DrStageMultipliers must be non-negative (index {i}).");
+                        $"Effect '{def.Name}': DrStageMultipliers must be non-negative (index {i})."
+                    );
                 }
             }
         }
@@ -427,11 +569,14 @@ namespace Bun3.Gameplay.Effects
         {
             for (var i = 0; i < def.OngoingConditions.Count; i++)
             {
-                if (def.OngoingConditions[i].Left.Kind == OperandKind.EventMagnitude
-                    || def.OngoingConditions[i].Right.Kind == OperandKind.EventMagnitude)
+                if (
+                    def.OngoingConditions[i].Left.Kind == OperandKind.EventMagnitude
+                    || def.OngoingConditions[i].Right.Kind == OperandKind.EventMagnitude
+                )
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{def.Name}': EventMagnitude cannot be used in OngoingConditions.");
+                        $"Effect '{def.Name}': EventMagnitude cannot be used in OngoingConditions."
+                    );
                 }
             }
         }
@@ -443,15 +588,23 @@ namespace Bun3.Gameplay.Effects
         // they remain legal even on a periodic def.
         private static void ValidatePeriodicNoEventMagnitudeInModifiersOrExecutions(EffectDef def)
         {
-            if (def.PeriodTicks <= 0) return;
+            if (def.PeriodTicks <= 0)
+            {
+                return;
+            }
 
             for (var i = 0; i < def.Modifiers.Count; i++)
             {
-                if (!MagnitudeUsesEventMagnitude(def.Modifiers[i].Magnitude)) continue;
+                if (!MagnitudeUsesEventMagnitude(def.Modifiers[i].Magnitude))
+                {
+                    continue;
+                }
+
                 throw new InvalidOperationException(
                     $"Effect '{def.Name}': EventMagnitude cannot be used in a periodic effect's Modifiers -- "
-                    + "the event magnitude is a per-application value that does not persist across periodic "
-                    + "executions. ChanceToApply/ApplicationConditions may still use it.");
+                        + "the event magnitude is a per-application value that does not persist across periodic "
+                        + "executions. ChanceToApply/ApplicationConditions may still use it."
+                );
             }
 
             for (var i = 0; i < def.Executions.Count; i++)
@@ -459,11 +612,16 @@ namespace Bun3.Gameplay.Effects
                 var inputs = def.Executions[i].Inputs;
                 for (var k = 0; k < inputs.Count; k++)
                 {
-                    if (inputs[k].Kind != OperandKind.EventMagnitude) continue;
+                    if (inputs[k].Kind != OperandKind.EventMagnitude)
+                    {
+                        continue;
+                    }
+
                     throw new InvalidOperationException(
                         $"Effect '{def.Name}': EventMagnitude cannot be used in a periodic effect's Executions -- "
-                        + "the event magnitude is a per-application value that does not persist across periodic "
-                        + "executions. ChanceToApply/ApplicationConditions may still use it.");
+                            + "the event magnitude is a per-application value that does not persist across periodic "
+                            + "executions. ChanceToApply/ApplicationConditions may still use it."
+                    );
                 }
             }
         }
@@ -482,16 +640,28 @@ namespace Bun3.Gameplay.Effects
                 var chains = defs[i].Chains;
                 for (var c = 0; c < chains.Count; c++)
                 {
-                    if (chains[c].Trigger != ChainTrigger.OnEvent) continue;
-                    if (nameToId.TryGetValue(chains[c].EffectName, out var id)) reachable[id] = true;
+                    if (chains[c].Trigger != ChainTrigger.OnEvent)
+                    {
+                        continue;
+                    }
+
+                    if (nameToId.TryGetValue(chains[c].EffectName, out var id))
+                    {
+                        reachable[id] = true;
+                    }
                 }
             }
 
             for (var i = 0; i < defs.Count; i++)
             {
-                if (reachable[i] || !UsesEventMagnitude(defs[i])) continue;
+                if (reachable[i] || !UsesEventMagnitude(defs[i]))
+                {
+                    continue;
+                }
+
                 throw new InvalidOperationException(
-                    $"Effect '{defs[i].Name}': uses EventMagnitude but no OnEvent chain applies it directly.");
+                    $"Effect '{defs[i].Name}': uses EventMagnitude but no OnEvent chain applies it directly."
+                );
             }
         }
 
@@ -499,7 +669,10 @@ namespace Bun3.Gameplay.Effects
         {
             for (var i = 0; i < def.Modifiers.Count; i++)
             {
-                if (MagnitudeUsesEventMagnitude(def.Modifiers[i].Magnitude)) return true;
+                if (MagnitudeUsesEventMagnitude(def.Modifiers[i].Magnitude))
+                {
+                    return true;
+                }
             }
 
             for (var i = 0; i < def.Executions.Count; i++)
@@ -507,20 +680,28 @@ namespace Bun3.Gameplay.Effects
                 var inputs = def.Executions[i].Inputs;
                 for (var k = 0; k < inputs.Count; k++)
                 {
-                    if (inputs[k].Kind == OperandKind.EventMagnitude) return true;
+                    if (inputs[k].Kind == OperandKind.EventMagnitude)
+                    {
+                        return true;
+                    }
                 }
             }
 
             for (var i = 0; i < def.ApplicationConditions.Count; i++)
             {
-                if (def.ApplicationConditions[i].Left.Kind == OperandKind.EventMagnitude
-                    || def.ApplicationConditions[i].Right.Kind == OperandKind.EventMagnitude)
+                if (
+                    def.ApplicationConditions[i].Left.Kind == OperandKind.EventMagnitude
+                    || def.ApplicationConditions[i].Right.Kind == OperandKind.EventMagnitude
+                )
                 {
                     return true;
                 }
             }
 
-            if (def.DurationScale != null && MagnitudeUsesEventMagnitude(def.DurationScale)) return true;
+            if (def.DurationScale != null && MagnitudeUsesEventMagnitude(def.DurationScale))
+            {
+                return true;
+            }
 
             return def.ChanceToApply != null && MagnitudeUsesEventMagnitude(def.ChanceToApply);
         }
@@ -537,14 +718,22 @@ namespace Bun3.Gameplay.Effects
             for (var i = 0; i < defs.Count; i++)
             {
                 var def = defs[i];
-                if (!def.Stack.LevelFromStack) continue;
+                if (!def.Stack.LevelFromStack)
+                {
+                    continue;
+                }
 
                 for (var m = 0; m < def.Modifiers.Count; m++)
                 {
-                    if (!def.Modifiers[m].ScaleWithStack) continue;
+                    if (!def.Modifiers[m].ScaleWithStack)
+                    {
+                        continue;
+                    }
+
                     warnings.Add(
                         $"[warn] Effect '{def.Name}': LevelFromStack and ScaleWithStack=true are both enabled, "
-                        + "so level curve × stack multiplier apply compounded.");
+                            + "so level curve × stack multiplier apply compounded."
+                    );
                     break;
                 }
             }
@@ -552,17 +741,24 @@ namespace Bun3.Gameplay.Effects
 
         // OngoingConditions cannot have SourceAttribute operands.
         private static CompiledCondition[] ResolveConditions(
-            List<ConditionDef> defs, string ownerName, AttributeRegistry attributes, bool allowSourceAttribute)
+            List<ConditionDef> defs,
+            string ownerName,
+            AttributeRegistry attributes,
+            bool allowSourceAttribute
+        )
         {
             var result = new CompiledCondition[defs.Count];
             for (var i = 0; i < defs.Count; i++)
             {
                 var c = defs[i];
-                if (!allowSourceAttribute
-                    && (c.Left.Kind == OperandKind.SourceAttribute || c.Right.Kind == OperandKind.SourceAttribute))
+                if (
+                    !allowSourceAttribute
+                    && (c.Left.Kind == OperandKind.SourceAttribute || c.Right.Kind == OperandKind.SourceAttribute)
+                )
                 {
                     throw new InvalidOperationException(
-                        $"{ownerName}: OngoingConditions cannot have SourceAttribute operands.");
+                        $"{ownerName}: OngoingConditions cannot have SourceAttribute operands."
+                    );
                 }
 
                 MagnitudeCompiler.ValidateOperandAttribute(c.Left, ownerName, attributes);
@@ -576,13 +772,20 @@ namespace Bun3.Gameplay.Effects
         // Resolves SelectorTag (if any) and EffectName. LevelRule.Fixed also validates that FixedLevel
         // does not exceed the target def's declared MaxLevel.
         private static CompiledChainEdge ResolveChain(
-            ChainEdgeDef edge, EffectDef ownerDef, List<EffectDef> allDefs, Dictionary<string, int> nameToId,
-            TagCatalog tags, SeamRegistry seams, AttributeRegistry attributes)
+            ChainEdgeDef edge,
+            EffectDef ownerDef,
+            List<EffectDef> allDefs,
+            Dictionary<string, int> nameToId,
+            TagCatalog tags,
+            SeamRegistry seams,
+            AttributeRegistry attributes
+        )
         {
             if (string.IsNullOrEmpty(edge.EffectName) || !nameToId.TryGetValue(edge.EffectName, out var effectId))
             {
                 throw new InvalidOperationException(
-                    $"Effect '{ownerDef.Name}': cannot resolve chain target effect: {edge.EffectName}");
+                    $"Effect '{ownerDef.Name}': cannot resolve chain target effect: {edge.EffectName}"
+                );
             }
 
             if (edge.LevelRule == ChainLevelRule.Fixed)
@@ -592,7 +795,8 @@ namespace Bun3.Gameplay.Effects
                 {
                     throw new InvalidOperationException(
                         $"Effect '{ownerDef.Name}': FixedLevel ({edge.FixedLevel}) for chain target '{edge.EffectName}' "
-                        + $"exceeds MaxLevel ({targetMaxLevel}).");
+                            + $"exceeds MaxLevel ({targetMaxLevel})."
+                    );
                 }
             }
 
@@ -601,13 +805,24 @@ namespace Bun3.Gameplay.Effects
             if (!string.IsNullOrEmpty(edge.SelectorTag))
             {
                 selector = MagnitudeCompiler.ResolveTargetSelector(
-                    edge.SelectorTag!, $"Effect '{ownerDef.Name}'", tags, seams, out selectorTag);
-                if (edge.Trigger != ChainTrigger.OnEvent
-                    && (edge.SelectorTag == BuiltInSelectors.EventSourceTag || edge.SelectorTag == BuiltInSelectors.EventTargetTag))
+                    edge.SelectorTag!,
+                    $"Effect '{ownerDef.Name}'",
+                    tags,
+                    seams,
+                    out selectorTag
+                );
+                if (
+                    edge.Trigger != ChainTrigger.OnEvent
+                    && (
+                        edge.SelectorTag == BuiltInSelectors.EventSourceTag
+                        || edge.SelectorTag == BuiltInSelectors.EventTargetTag
+                    )
+                )
                 {
                     throw new InvalidOperationException(
                         $"Effect '{ownerDef.Name}': selector '{edge.SelectorTag}' is only meaningful on an OnEvent "
-                        + $"chain edge, but this edge's trigger is {edge.Trigger}.");
+                            + $"chain edge, but this edge's trigger is {edge.Trigger}."
+                    );
                 }
             }
 
@@ -617,7 +832,8 @@ namespace Bun3.Gameplay.Effects
                 if (string.IsNullOrEmpty(edge.EventTag))
                 {
                     throw new InvalidOperationException(
-                        $"Effect '{ownerDef.Name}': an OnEvent chain requires EventTag.");
+                        $"Effect '{ownerDef.Name}': an OnEvent chain requires EventTag."
+                    );
                 }
 
                 eventTag = MagnitudeCompiler.ResolveTag(edge.EventTag!, $"Effect '{ownerDef.Name}'", tags, "EventTag");
@@ -625,28 +841,46 @@ namespace Bun3.Gameplay.Effects
             else if (!string.IsNullOrEmpty(edge.EventTag))
             {
                 throw new InvalidOperationException(
-                    $"Effect '{ownerDef.Name}': EventTag is only valid on an OnEvent chain.");
+                    $"Effect '{ownerDef.Name}': EventTag is only valid on an OnEvent chain."
+                );
             }
 
-            var conditions = ResolveConditions(edge.Conditions, $"Effect '{ownerDef.Name}'", attributes, allowSourceAttribute: true);
+            var conditions = ResolveConditions(
+                edge.Conditions,
+                $"Effect '{ownerDef.Name}'",
+                attributes,
+                allowSourceAttribute: true
+            );
             if (edge.Trigger != ChainTrigger.OnEvent)
             {
                 for (var i = 0; i < conditions.Length; i++)
                 {
-                    if (conditions[i].Left.Kind != OperandKind.EventMagnitude
-                        && conditions[i].Right.Kind != OperandKind.EventMagnitude)
+                    if (
+                        conditions[i].Left.Kind != OperandKind.EventMagnitude
+                        && conditions[i].Right.Kind != OperandKind.EventMagnitude
+                    )
                     {
                         continue;
                     }
 
                     throw new InvalidOperationException(
-                        $"Effect '{ownerDef.Name}': EventMagnitude cannot be used in a non-OnEvent chain edge's Conditions.");
+                        $"Effect '{ownerDef.Name}': EventMagnitude cannot be used in a non-OnEvent chain edge's Conditions."
+                    );
                 }
             }
 
             return new CompiledChainEdge(
-                edge.Trigger, effectId, selector, selectorTag, edge.SelectorParams.ToArray(),
-                conditions, edge.LevelRule, edge.FixedLevel, eventTag, edge.Listen);
+                edge.Trigger,
+                effectId,
+                selector,
+                selectorTag,
+                edge.SelectorParams.ToArray(),
+                conditions,
+                edge.LevelRule,
+                edge.FixedLevel,
+                eventTag,
+                edge.Listen
+            );
         }
 
         // Cycle detection via DFS gray/black coloring following OnApplication edges only. A cycle passing
@@ -669,7 +903,7 @@ namespace Bun3.Gameplay.Effects
                 adjacency[i] = list;
             }
 
-            var color = new byte[compiled.Length];   // 0=white, 1=gray (on stack), 2=black (done)
+            var color = new byte[compiled.Length]; // 0=white, 1=gray (on stack), 2=black (done)
             var stack = new List<int>();
 
             void Visit(int node)
@@ -682,8 +916,9 @@ namespace Bun3.Gameplay.Effects
                     {
                         var startIndex = stack.IndexOf(next);
                         var cycleNodes = stack.GetRange(startIndex, stack.Count - startIndex);
-                        var hasDurationOrPeriod = cycleNodes.Exists(
-                            n => compiled[n].DurationTicks > 0 || compiled[n].PeriodTicks > 0);
+                        var hasDurationOrPeriod = cycleNodes.Exists(n =>
+                            compiled[n].DurationTicks > 0 || compiled[n].PeriodTicks > 0
+                        );
                         var severity = hasDurationOrPeriod ? "low" : "high";
                         var names = string.Join(" -> ", cycleNodes.ConvertAll(n => compiled[n].Name));
                         warnings.Add($"[{severity}] Chain cycle: {names} -> {compiled[next].Name}");
@@ -760,7 +995,7 @@ namespace Bun3.Gameplay.Effects
                 adjacency[i] = list;
             }
 
-            var color = new byte[compiled.Length];   // 0=white, 1=gray (on stack), 2=black (done)
+            var color = new byte[compiled.Length]; // 0=white, 1=gray (on stack), 2=black (done)
             var stack = new List<int>();
             var incomingViaEvent = new List<bool>(); // incomingViaEvent[k]: edge stack[k] -> stack[k+1]
 

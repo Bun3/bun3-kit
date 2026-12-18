@@ -11,7 +11,10 @@ public class ReplyTests
     [Test]
     public void Ok_holds_value_with_status_zero()
     {
-        var res = new BuyItemResponse { RemainingGold = 900 };
+        var res = new BuyItemResponse
+        {
+            RemainingGold = 900
+        };
         var reply = Reply<BuyItemResponse>.Ok(res);
         Assert.That(reply.IsOk, Is.True);
         Assert.That(reply.Status, Is.EqualTo(0));
@@ -21,7 +24,10 @@ public class ReplyTests
     [Test]
     public void Implicit_conversion_from_value_is_Ok()
     {
-        Reply<BuyItemResponse> reply = new BuyItemResponse { RemainingGold = 1 };
+        Reply<BuyItemResponse> reply = new BuyItemResponse
+        {
+            RemainingGold = 1
+        };
         Assert.That(reply.IsOk, Is.True);
     }
 

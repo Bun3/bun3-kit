@@ -10,7 +10,10 @@ await builder.Build().RunAsync();
 /// <summary>Minimal session that echoes received packets back — smallest Bun3.Server assembly example.</summary>
 public sealed class EchoSession : Session
 {
-    public EchoSession(IConnection connection) : base(connection) { }
+    public EchoSession(IConnection connection)
+        : base(connection)
+    {
+    }
 
     protected override ValueTask OnPacketAsync(ReadOnlyMemory<byte> packet) => SendAsync(packet);
 }

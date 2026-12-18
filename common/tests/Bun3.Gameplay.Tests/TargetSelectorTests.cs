@@ -22,7 +22,11 @@ public sealed class TargetSelectorTests
         public int Select(in SelectorContext ctx, Span<TargetId> results)
         {
             SeenOrigin = ctx.Origin;
-            for (var i = 0; i < ctx.CandidateCount; i++) SeenCandidates.Add(ctx.CandidateAt(i));
+            for (var i = 0; i < ctx.CandidateCount; i++)
+            {
+                SeenCandidates.Add(ctx.CandidateAt(i));
+            }
+
             ctx.TryGetAttribute(ctx.Origin, EffectTestKit.Hp, out SeenHp);
             SawTags = ctx.TryGetTags(ctx.Origin, out _);
             return 0;

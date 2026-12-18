@@ -30,9 +30,14 @@ namespace Bun3.Gameplay.Unity.Tests
             try
             {
                 var applied = GameplayTagRefDrawer.ApplyPath(
-                    new UnityEngine.Object[] { first, second },
+                    new UnityEngine.Object[]
+                    {
+                        first,
+                        second
+                    },
                     "_tag",
-                    "Ability.Attack");
+                    "Ability.Attack"
+                );
 
                 Assert.That(applied, Is.True);
                 Assert.That(first.Tag.Path, Is.EqualTo("ability.attack"));
@@ -59,9 +64,14 @@ namespace Bun3.Gameplay.Unity.Tests
             try
             {
                 var applied = GameplayTagRefDrawer.ApplyPath(
-                    new UnityEngine.Object[] { first, second },
+                    new UnityEngine.Object[]
+                    {
+                        first,
+                        second
+                    },
                     "_tag",
-                    string.Empty);
+                    string.Empty
+                );
 
                 Assert.That(applied, Is.True);
                 Assert.That(first.Tag.IsEmpty, Is.True);
@@ -82,7 +92,11 @@ namespace Bun3.Gameplay.Unity.Tests
             var second = CreateHost("ability.defend");
             try
             {
-                var serialized = new SerializedObject(new UnityEngine.Object[] { first, second });
+                var serialized = new SerializedObject(new UnityEngine.Object[]
+                {
+                    first,
+                    second
+                });
                 var property = serialized.FindProperty("_tag");
 
                 var initial = GameplayTagRefDrawer.GetInitialPickerPath(property, out var isMixed);
@@ -101,8 +115,7 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Invalid_and_missing_raw_paths_remain_visible_with_warnings()
         {
-            var workspace = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace(
-                "tag-ref-drawer", "ability.attack");
+            var workspace = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace("tag-ref-drawer", "ability.attack");
 
             var malformed = GameplayTagRefFieldState.Describe("Legacy..Broken", isMixed: false, workspace);
             var missing = GameplayTagRefFieldState.Describe("Legacy.Missing", isMixed: false, workspace);
@@ -155,15 +168,19 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Workspace_cache_never_substitutes_a_last_good_snapshot_after_refresh()
         {
-            var valid = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace(
-                "tag-ref-cache", "ability.attack");
+            var valid = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace("tag-ref-cache", "ability.attack");
             var game = valid.Snapshot!.Sources.Single(source => source.Descriptor.SourceId == "game");
             var invalid = GameplayTagEditorWorkspace.Open(
                 new GameplayTagBuildContextResolution(
                     null,
-                    new[] { "B3TAG3003: provider became invalid" },
-                    permitsGameOnlyValidation: false),
-                game);
+                    new[]
+                    {
+                        "B3TAG3003: provider became invalid"
+                    },
+                    permitsGameOnlyValidation: false
+                ),
+                game
+            );
             var now = 10d;
             var openCount = 0;
             var current = valid;
@@ -174,7 +191,8 @@ namespace Bun3.Gameplay.Unity.Tests
                     return current;
                 },
                 () => now,
-                0.75d);
+                0.75d
+            );
 
             Assert.That(cache.Open(), Is.SameAs(valid));
             current = invalid;
@@ -202,14 +220,21 @@ namespace Bun3.Gameplay.Unity.Tests
         private static GameplayTagEditorWorkspace CreateInvalidWorkspace()
         {
             var valid = GameplayTagDevelopmentCatalogTests.CreateValidWorkspace(
-                "tag-ref-invalid-workspace", "ability.attack");
+                "tag-ref-invalid-workspace",
+                "ability.attack"
+            );
             var game = valid.Snapshot!.Sources.Single(source => source.Descriptor.SourceId == "game");
             return GameplayTagEditorWorkspace.Open(
                 new GameplayTagBuildContextResolution(
                     null,
-                    new[] { "B3TAG3003: package Source is malformed" },
-                    permitsGameOnlyValidation: false),
-                game);
+                    new[]
+                    {
+                        "B3TAG3003: package Source is malformed"
+                    },
+                    permitsGameOnlyValidation: false
+                ),
+                game
+            );
         }
 
         private sealed class TagRefHost : ScriptableObject

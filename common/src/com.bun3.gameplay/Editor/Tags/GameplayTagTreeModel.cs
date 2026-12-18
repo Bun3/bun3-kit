@@ -15,15 +15,21 @@ namespace Bun3.Gameplay.Editor.Tags
             CanonicalPath = canonicalPath ?? throw new ArgumentNullException(nameof(canonicalPath));
         }
 
-        internal string SourceId { get; }
-        internal string CanonicalPath { get; }
+        internal string SourceId
+        {
+            get;
+        }
+
+        internal string CanonicalPath
+        {
+            get;
+        }
 
         public bool Equals(GameplayTagTreeSelectionKey other) =>
             string.Equals(SourceId, other.SourceId, StringComparison.Ordinal)
             && string.Equals(CanonicalPath, other.CanonicalPath, StringComparison.Ordinal);
 
-        public override bool Equals(object? obj) =>
-            obj is GameplayTagTreeSelectionKey other && Equals(other);
+        public override bool Equals(object? obj) => obj is GameplayTagTreeSelectionKey other && Equals(other);
 
         public override int GetHashCode()
         {
@@ -48,7 +54,8 @@ namespace Bun3.Gameplay.Editor.Tags
             bool isSourceRoot,
             bool isExplicit,
             bool isReadOnly,
-            bool directMatch)
+            bool directMatch
+        )
         {
             Id = id;
             ParentId = parentId;
@@ -63,26 +70,74 @@ namespace Bun3.Gameplay.Editor.Tags
             IsDirectMatch = directMatch;
         }
 
-        internal int Id { get; }
-        internal int ParentId { get; }
-        internal ushort RuntimeIndex { get; }
-        internal string SourceId { get; }
-        internal string DisplayName { get; }
-        internal string Path { get; }
-        internal string Comment { get; }
-        internal bool IsSourceRoot { get; }
-        internal bool IsExplicit { get; }
-        internal bool IsReadOnly { get; }
-        internal bool IsDirectMatch { get; }
+        internal int Id
+        {
+            get;
+        }
+
+        internal int ParentId
+        {
+            get;
+        }
+
+        internal ushort RuntimeIndex
+        {
+            get;
+        }
+
+        internal string SourceId
+        {
+            get;
+        }
+
+        internal string DisplayName
+        {
+            get;
+        }
+
+        internal string Path
+        {
+            get;
+        }
+
+        internal string Comment
+        {
+            get;
+        }
+
+        internal bool IsSourceRoot
+        {
+            get;
+        }
+
+        internal bool IsExplicit
+        {
+            get;
+        }
+
+        internal bool IsReadOnly
+        {
+            get;
+        }
+
+        internal bool IsDirectMatch
+        {
+            get;
+        }
+
         internal string DisplaySegment => DisplayName;
+
         int IGameplayTagProjectionRow.Id => Id;
+
         int IGameplayTagProjectionRow.ParentId => ParentId;
+
         string IGameplayTagProjectionRow.DisplaySegment => DisplaySegment;
-        internal GameplayTagTreeSelectionKey SelectionKey =>
-            new GameplayTagTreeSelectionKey(SourceId, Path);
+
+        internal GameplayTagTreeSelectionKey SelectionKey => new GameplayTagTreeSelectionKey(SourceId, Path);
 
         // Kept so the shared TreeView renderer can use the same shape for source and merged projections.
         internal int Index => Id;
+
         internal int ParentIndex => ParentId;
     }
 
@@ -92,7 +147,10 @@ namespace Bun3.Gameplay.Editor.Tags
 
         internal GameplayTagTreeModel(GameplayTagWorkspaceSnapshot snapshot)
         {
-            if (snapshot is null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot is null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
 
             Snapshot = snapshot;
             _rows = CreateRows(snapshot);
@@ -106,22 +164,40 @@ namespace Bun3.Gameplay.Editor.Tags
         }
 
         internal IReadOnlyList<GameplayTagTreeRowModel> Rows => _rows;
-        internal GameplayTagWorkspaceSnapshot Snapshot { get; }
-        internal int ActiveCount { get; }
-        internal string FingerprintPrefix { get; }
+
+        internal GameplayTagWorkspaceSnapshot Snapshot
+        {
+            get;
+        }
+
+        internal int ActiveCount
+        {
+            get;
+        }
+
+        internal string FingerprintPrefix
+        {
+            get;
+        }
 
         internal IReadOnlyList<GameplayTagTreeRowModel> Filter(string search)
         {
-            if (search is null) throw new ArgumentNullException(nameof(search));
-            if (search.Length == 0) return _rows;
+            if (search is null)
+            {
+                throw new ArgumentNullException(nameof(search));
+            }
+
+            if (search.Length == 0)
+            {
+                return _rows;
+            }
 
             var included = new bool[_rows.Length + 1];
             var directMatches = new bool[_rows.Length + 1];
             for (var rowIndex = 0; rowIndex < _rows.Length; rowIndex++)
             {
                 var row = _rows[rowIndex];
-                if (row.IsSourceRoot
-                    || row.Path.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
+                if (row.IsSourceRoot || row.Path.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     continue;
                 }
@@ -139,19 +215,26 @@ namespace Bun3.Gameplay.Editor.Tags
             for (var rowIndex = 0; rowIndex < _rows.Length; rowIndex++)
             {
                 var row = _rows[rowIndex];
-                if (!included[row.Id]) continue;
-                results.Add(new GameplayTagTreeRowModel(
-                    row.Id,
-                    row.ParentId,
-                    row.RuntimeIndex,
-                    row.SourceId,
-                    row.DisplayName,
-                    row.Path,
-                    row.Comment,
-                    row.IsSourceRoot,
-                    row.IsExplicit,
-                    row.IsReadOnly,
-                    directMatches[row.Id]));
+                if (!included[row.Id])
+                {
+                    continue;
+                }
+
+                results.Add(
+                    new GameplayTagTreeRowModel(
+                        row.Id,
+                        row.ParentId,
+                        row.RuntimeIndex,
+                        row.SourceId,
+                        row.DisplayName,
+                        row.Path,
+                        row.Comment,
+                        row.IsSourceRoot,
+                        row.IsExplicit,
+                        row.IsReadOnly,
+                        directMatches[row.Id]
+                    )
+                );
             }
 
             return results;
@@ -160,30 +243,35 @@ namespace Bun3.Gameplay.Editor.Tags
         private static GameplayTagTreeRowModel[] CreateRows(GameplayTagWorkspaceSnapshot snapshot)
         {
             var sources = new TagSourceDocument[snapshot.Sources.Count];
-            for (var index = 0; index < sources.Length; index++) sources[index] = snapshot.Sources[index];
-            Array.Sort(
-                sources,
-                (left, right) => StringComparer.Ordinal.Compare(
-                    left.Descriptor.SourceId,
-                    right.Descriptor.SourceId));
+            for (var index = 0; index < sources.Length; index++)
+            {
+                sources[index] = snapshot.Sources[index];
+            }
+
+            Array.Sort(sources, (left, right) =>
+                StringComparer.Ordinal.Compare(left.Descriptor.SourceId, right.Descriptor.SourceId)
+            );
 
             var rows = new List<GameplayTagTreeRowModel>(snapshot.Catalog.Count + sources.Length);
             for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
             {
                 var descriptor = sources[sourceIndex].Descriptor;
                 var rootId = rows.Count + 1;
-                rows.Add(new GameplayTagTreeRowModel(
-                    rootId,
-                    parentId: 0,
-                    runtimeIndex: 0,
-                    descriptor.SourceId,
-                    descriptor.DisplayName,
-                    path: string.Empty,
-                    comment: string.Empty,
-                    isSourceRoot: true,
-                    isExplicit: false,
-                    descriptor.IsReadOnly,
-                    directMatch: false));
+                rows.Add(
+                    new GameplayTagTreeRowModel(
+                        rootId,
+                        parentId: 0,
+                        runtimeIndex: 0,
+                        descriptor.SourceId,
+                        descriptor.DisplayName,
+                        path: string.Empty,
+                        comment: string.Empty,
+                        isSourceRoot: true,
+                        isExplicit: false,
+                        descriptor.IsReadOnly,
+                        directMatch: false
+                    )
+                );
 
                 var idsByPath = new Dictionary<string, int>(StringComparer.Ordinal);
                 for (var runtimeIndex = 1; runtimeIndex <= snapshot.Catalog.Count; runtimeIndex++)
@@ -192,60 +280,72 @@ namespace Bun3.Gameplay.Editor.Tags
                     var path = snapshot.Catalog.GetDisplayName(tag);
                     var contributions = snapshot.Provenance.GetContributions(path);
                     TagSourceContribution? contribution = null;
-                    for (var contributionIndex = 0;
-                        contributionIndex < contributions.Count;
-                        contributionIndex++)
+                    for (var contributionIndex = 0; contributionIndex < contributions.Count; contributionIndex++)
                     {
-                        if (string.Equals(
+                        if (
+                            string.Equals(
                                 contributions[contributionIndex].SourceId,
                                 descriptor.SourceId,
-                                StringComparison.Ordinal))
+                                StringComparison.Ordinal
+                            )
+                        )
                         {
                             contribution = contributions[contributionIndex];
                             break;
                         }
                     }
 
-                    if (contribution is null) continue;
+                    if (contribution is null)
+                    {
+                        continue;
+                    }
+
                     var lastDot = path.LastIndexOf('.');
-                    var parentId = lastDot < 0
-                        ? rootId
-                        : idsByPath[path.Substring(0, lastDot)];
+                    var parentId = lastDot < 0 ? rootId : idsByPath[path.Substring(0, lastDot)];
                     var id = rows.Count + 1;
                     idsByPath.Add(path, id);
-                    rows.Add(new GameplayTagTreeRowModel(
-                        id,
-                        parentId,
-                        tag.Index,
-                        descriptor.SourceId,
-                        path.Substring(lastDot + 1),
-                        path,
-                        contribution.Comment,
-                        isSourceRoot: false,
-                        contribution.IsExplicit,
-                        contribution.IsReadOnly,
-                        directMatch: false));
+                    rows.Add(
+                        new GameplayTagTreeRowModel(
+                            id,
+                            parentId,
+                            tag.Index,
+                            descriptor.SourceId,
+                            path.Substring(lastDot + 1),
+                            path,
+                            contribution.Comment,
+                            isSourceRoot: false,
+                            contribution.IsExplicit,
+                            contribution.IsReadOnly,
+                            directMatch: false
+                        )
+                    );
                 }
             }
 
             return rows.ToArray();
         }
 
-        private static GameplayTagWorkspaceSnapshot CreateGameOnlySnapshot(
-            GameplayTagCatalogEditSession session)
+        private static GameplayTagWorkspaceSnapshot CreateGameOnlySnapshot(GameplayTagCatalogEditSession session)
         {
-            if (session is null) throw new ArgumentNullException(nameof(session));
-            var sources = new[] { session.GameSource };
+            if (session is null)
+            {
+                throw new ArgumentNullException(nameof(session));
+            }
+
+            var sources = new[]
+            {
+                session.GameSource
+            };
             var compilation = TagCatalogCompiler.Compile(
                 sources,
-                new TagCatalogIdentity("game", TagCatalogVersions.Development));
+                new TagCatalogIdentity("game", TagCatalogVersions.Development)
+            );
             if (!compilation.Succeeded)
             {
                 throw new InvalidOperationException("The Game Source cannot be projected as a tree.");
             }
 
-            return new GameplayTagWorkspaceSnapshot(
-                compilation.Catalog!, compilation.Provenance!, sources);
+            return new GameplayTagWorkspaceSnapshot(compilation.Catalog!, compilation.Provenance!, sources);
         }
 
         private static string FormatFingerprintPrefix(ReadOnlySpan<byte> fingerprint)

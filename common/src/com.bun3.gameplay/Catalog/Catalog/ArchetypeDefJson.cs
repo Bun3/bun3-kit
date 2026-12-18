@@ -27,13 +27,19 @@ namespace Bun3.Gameplay.Catalog
         /// <exception cref="TagCatalogException">The JSON syntax or archetype shape is invalid.</exception>
         public static List<ArchetypeDef> Load(Stream utf8Json, AttributeRegistry attributes) =>
             LoadDocument(
-                utf8Json, (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId, "archetypes",
-                ReadArchetype);
+                utf8Json,
+                (attributes ?? throw new ArgumentNullException(nameof(attributes))).NameToId,
+                "archetypes",
+                ReadArchetype
+            );
 
         private static ArchetypeDef ReadArchetype(JObject archetype, IReadOnlyDictionary<string, ushort> attributeNames)
         {
             RequireAllowedProperties(archetype, "name", "attributes", "abilities");
-            var def = new ArchetypeDef { Name = RequireString(archetype, "name") };
+            var def = new ArchetypeDef
+            {
+                Name = RequireString(archetype, "name")
+            };
 
             if (archetype.Property("attributes", StringComparison.Ordinal) != null)
             {
@@ -44,10 +50,13 @@ namespace Bun3.Gameplay.Catalog
                         throw Error($"Unknown attribute name: {property.Name}", property);
                     }
 
-                    def.Attributes.Add(new ArchetypeAttributeDef
-                    {
-                        AttributeId = attributeId, Base = RequireBigNumToken(property.Value),
-                    });
+                    def.Attributes.Add(
+                        new ArchetypeAttributeDef
+                        {
+                            AttributeId = attributeId,
+                            Base = RequireBigNumToken(property.Value),
+                        }
+                    );
                 }
             }
 
@@ -57,10 +66,13 @@ namespace Bun3.Gameplay.Catalog
                 {
                     var entry = AsObject(item, "abilities items must be objects.");
                     RequireAllowedProperties(entry, "ability", "level");
-                    def.Abilities.Add(new ArchetypeAbilityDef
-                    {
-                        AbilityName = RequireString(entry, "ability"), Level = ReadOptionalInt(entry, "level", 1),
-                    });
+                    def.Abilities.Add(
+                        new ArchetypeAbilityDef
+                        {
+                            AbilityName = RequireString(entry, "ability"),
+                            Level = ReadOptionalInt(entry, "level", 1),
+                        }
+                    );
                 }
             }
 

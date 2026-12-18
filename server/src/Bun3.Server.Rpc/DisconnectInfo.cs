@@ -7,10 +7,16 @@ namespace Bun3.Server.Rpc
     public readonly struct DisconnectInfo
     {
         /// <summary>Disconnect reason — 1-99 framework (DisconnectCode), negative game-defined, 0 not received.</summary>
-        public int Code { get; }
+        public int Code
+        {
+            get;
+        }
 
         /// <summary>Transport-layer error, if any.</summary>
-        public Exception? Error { get; }
+        public Exception? Error
+        {
+            get;
+        }
 
         /// <summary>Whether a reason was delivered.</summary>
         public bool HasReason => Code != 0;

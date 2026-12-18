@@ -27,7 +27,8 @@ namespace Bun3.Gameplay.Tags
             ushort[] subtreeEnds,
             byte[] fingerprint,
             string catalogId,
-            string catalogVersion)
+            string catalogVersion
+        )
         {
             _byCanonicalName = byCanonicalName;
             _redirects = redirects;
@@ -53,7 +54,8 @@ namespace Bun3.Gameplay.Tags
                 canonicalNames,
                 build.Parents,
                 build.SubtreeEnds,
-                fingerprintRedirects);
+                fingerprintRedirects
+            );
             return new TagCatalog(
                 build.ByCanonicalName,
                 redirects,
@@ -62,7 +64,8 @@ namespace Bun3.Gameplay.Tags
                 build.SubtreeEnds,
                 fingerprint,
                 string.Empty,
-                string.Empty);
+                string.Empty
+            );
         }
 
         internal static TagCatalog CreateCompiled(
@@ -70,13 +73,34 @@ namespace Bun3.Gameplay.Tags
             string[] canonicalNames,
             ushort[] parents,
             ushort[] subtreeEnds,
-            IReadOnlyList<CompiledRedirect> compiledRedirects)
+            IReadOnlyList<CompiledRedirect> compiledRedirects
+        )
         {
-            if (identity is null) throw new ArgumentNullException(nameof(identity));
-            if (canonicalNames is null) throw new ArgumentNullException(nameof(canonicalNames));
-            if (parents is null) throw new ArgumentNullException(nameof(parents));
-            if (subtreeEnds is null) throw new ArgumentNullException(nameof(subtreeEnds));
-            if (compiledRedirects is null) throw new ArgumentNullException(nameof(compiledRedirects));
+            if (identity is null)
+            {
+                throw new ArgumentNullException(nameof(identity));
+            }
+
+            if (canonicalNames is null)
+            {
+                throw new ArgumentNullException(nameof(canonicalNames));
+            }
+
+            if (parents is null)
+            {
+                throw new ArgumentNullException(nameof(parents));
+            }
+
+            if (subtreeEnds is null)
+            {
+                throw new ArgumentNullException(nameof(subtreeEnds));
+            }
+
+            if (compiledRedirects is null)
+            {
+                throw new ArgumentNullException(nameof(compiledRedirects));
+            }
+
             if (canonicalNames.Length != parents.Length || canonicalNames.Length != subtreeEnds.Length)
             {
                 throw new ArgumentException("Compiled tag arrays must have equal lengths.", nameof(canonicalNames));
@@ -98,21 +122,14 @@ namespace Bun3.Gameplay.Tags
                 redirectEntries[index] = new RedirectEntry(redirect.From, redirect.To);
             }
 
-            Array.Sort(
-                redirectEntries,
-                (left, right) => StringComparer.Ordinal.Compare(left.From, right.From));
+            Array.Sort(redirectEntries, (left, right) => StringComparer.Ordinal.Compare(left.From, right.From));
             var redirects = new Dictionary<string, ushort>(redirectEntries.Length, StringComparer.Ordinal);
             for (var index = 0; index < redirectEntries.Length; index++)
             {
                 redirects.Add(redirectEntries[index].From, byCanonicalName[redirectEntries[index].To]);
             }
 
-            var fingerprint = ComputeFingerprint(
-                2,
-                names,
-                parentCopy,
-                subtreeEndCopy,
-                redirectEntries);
+            var fingerprint = ComputeFingerprint(2, names, parentCopy, subtreeEndCopy, redirectEntries);
             return new TagCatalog(
                 byCanonicalName,
                 redirects,
@@ -121,13 +138,15 @@ namespace Bun3.Gameplay.Tags
                 subtreeEndCopy,
                 fingerprint,
                 identity.CatalogId,
-                identity.CatalogVersion);
+                identity.CatalogVersion
+            );
         }
 
         private static Dictionary<string, ushort> BuildRedirects(
             List<ParsedRedirect> parsedRedirects,
             Dictionary<string, ushort> byCanonicalName,
-            out RedirectEntry[] fingerprintRedirects)
+            out RedirectEntry[] fingerprintRedirects
+        )
         {
             var redirects = new Dictionary<string, ushort>(parsedRedirects.Count, StringComparer.Ordinal);
             var entries = new List<RedirectEntry>(parsedRedirects.Count);
@@ -139,7 +158,8 @@ namespace Bun3.Gameplay.Tags
                         "Redirect source must not collide with an active tag.",
                         redirect.FromJsonPath,
                         redirect.FromLineNumber,
-                        redirect.FromLinePosition);
+                        redirect.FromLinePosition
+                    );
                 }
 
                 if (!byCanonicalName.TryGetValue(redirect.To, out var target))
@@ -148,7 +168,8 @@ namespace Bun3.Gameplay.Tags
                         "Redirect target must be an active tag.",
                         redirect.ToJsonPath,
                         redirect.ToLineNumber,
-                        redirect.ToLinePosition);
+                        redirect.ToLinePosition
+                    );
                 }
 
                 if (!redirects.TryAdd(redirect.From, target))
@@ -157,7 +178,8 @@ namespace Bun3.Gameplay.Tags
                         "Duplicate redirect source (case-insensitive).",
                         redirect.FromJsonPath,
                         redirect.FromLineNumber,
-                        redirect.FromLinePosition);
+                        redirect.FromLinePosition
+                    );
                 }
 
                 entries.Add(new RedirectEntry(redirect.From, redirect.To));
@@ -180,7 +202,10 @@ namespace Bun3.Gameplay.Tags
         }
 
         /// <summary>Number of tags in the catalog, excluding None.</summary>
-        public int Count { get; }
+        public int Count
+        {
+            get;
+        }
 
         /// <summary>Game product ID of a compiled catalog; empty for a legacy JSON catalog.</summary>
         public string CatalogId => _catalogId;
@@ -198,7 +223,8 @@ namespace Bun3.Gameplay.Tags
         /// <param name="expectedExactKinds">Expected number of exact tag kinds; 0 to 64.</param>
         /// <returns>An empty tag count container.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="expectedExactKinds"/> is outside the 0 to 64 range.</exception>
-        public TagCountContainer CreateCountContainer(int expectedExactKinds = 0) => new TagCountContainer(this, expectedExactKinds);
+        public TagCountContainer CreateCountContainer(int expectedExactKinds = 0) =>
+            new TagCountContainer(this, expectedExactKinds);
 
         /// <summary>Gets the canonical SHA-256 fingerprint of the catalog.</summary>
         public ReadOnlySpan<byte> Fingerprint => _fingerprint;
@@ -334,7 +360,8 @@ namespace Bun3.Gameplay.Tags
                 int fromLinePosition,
                 string toJsonPath,
                 int toLineNumber,
-                int toLinePosition)
+                int toLinePosition
+            )
             {
                 From = from;
                 To = to;
@@ -346,14 +373,45 @@ namespace Bun3.Gameplay.Tags
                 ToLinePosition = toLinePosition;
             }
 
-            internal string From { get; }
-            internal string To { get; }
-            internal string FromJsonPath { get; }
-            internal int FromLineNumber { get; }
-            internal int FromLinePosition { get; }
-            internal string ToJsonPath { get; }
-            internal int ToLineNumber { get; }
-            internal int ToLinePosition { get; }
+            internal string From
+            {
+                get;
+            }
+
+            internal string To
+            {
+                get;
+            }
+
+            internal string FromJsonPath
+            {
+                get;
+            }
+
+            internal int FromLineNumber
+            {
+                get;
+            }
+
+            internal int FromLinePosition
+            {
+                get;
+            }
+
+            internal string ToJsonPath
+            {
+                get;
+            }
+
+            internal int ToLineNumber
+            {
+                get;
+            }
+
+            internal int ToLinePosition
+            {
+                get;
+            }
         }
 
         private readonly struct RedirectEntry
@@ -364,8 +422,15 @@ namespace Bun3.Gameplay.Tags
                 To = to;
             }
 
-            internal string From { get; }
-            internal string To { get; }
+            internal string From
+            {
+                get;
+            }
+
+            internal string To
+            {
+                get;
+            }
         }
     }
 }

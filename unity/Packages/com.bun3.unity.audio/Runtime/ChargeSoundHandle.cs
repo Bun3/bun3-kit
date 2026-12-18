@@ -15,7 +15,14 @@ namespace Bun3.Unity.Audio
         internal readonly float BasePitch;
         internal readonly SpatialMode? Spatial;
 
-        internal ChargeSoundHandle(SoundHandle loop, SoundDef loopDef, SoundDef completeDef, SoundDef cancelDef, float basePitch, SpatialMode? spatial)
+        internal ChargeSoundHandle(
+            SoundHandle loop,
+            SoundDef loopDef,
+            SoundDef completeDef,
+            SoundDef cancelDef,
+            float basePitch,
+            SpatialMode? spatial
+        )
         {
             Loop = loop;
             LoopDef = loopDef;
@@ -43,7 +50,8 @@ namespace Bun3.Unity.Audio
         /// the Complete sound's handle, or an invalid handle when there is none or the charge is
         /// no longer valid. Ends the charge; later calls do nothing.
         /// </summary>
-        public SoundHandle Complete() => Loop.Owner != null ? Loop.Owner.EndCharge(this, completed: true) : SoundHandle.Invalid;
+        public SoundHandle Complete() =>
+            Loop.Owner != null ? Loop.Owner.EndCharge(this, completed: true) : SoundHandle.Invalid;
 
         /// <summary>
         /// Fades the loop out over <see cref="SoundChargeSettings.CancelFadeOut"/> and plays the
@@ -51,7 +59,8 @@ namespace Bun3.Unity.Audio
         /// the Cancel sound's handle, or an invalid handle when there is none or the charge is
         /// no longer valid. Ends the charge; later calls do nothing.
         /// </summary>
-        public SoundHandle Cancel() => Loop.Owner != null ? Loop.Owner.EndCharge(this, completed: false) : SoundHandle.Invalid;
+        public SoundHandle Cancel() =>
+            Loop.Owner != null ? Loop.Owner.EndCharge(this, completed: false) : SoundHandle.Invalid;
 
         /// <summary>
         /// Stops the loop at once without a Complete or Cancel sound, cutting short a fade already in progress.

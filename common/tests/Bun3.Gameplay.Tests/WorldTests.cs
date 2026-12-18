@@ -13,8 +13,11 @@ public sealed class WorldTests
     {
         ReadOnlySpan<ushort> attributes = stackalloc ushort[]
         {
-            EffectTestKit.Hp, EffectTestKit.MaxHp, EffectTestKit.Mp,
-            EffectTestKit.Attack, EffectTestKit.Resistance,
+            EffectTestKit.Hp,
+            EffectTestKit.MaxHp,
+            EffectTestKit.Mp,
+            EffectTestKit.Attack,
+            EffectTestKit.Resistance,
         };
         return new Unit(new TargetId(id), EffectTestKit.BuildAttributeRegistry(), attributes, kit.TagCatalog, ownerId);
     }
@@ -30,16 +33,38 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
-        var slash = new AbilityDef { Name = "slash", MaxLevel = 3 };
-        slash.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+        var slash = new AbilityDef
+        {
+            Name = "slash",
+            MaxLevel = 3
+        };
+        slash.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "bolt"
+        });
         var abilityBuilder = new AbilityCatalogBuilder();
         abilityBuilder.Add(slash);
         var abilities = abilityBuilder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
 
-        var warrior = new ArchetypeDef { Name = "warrior" };
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.Hp, Base = 80 });
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.MaxHp, Base = 100 });
-        warrior.Abilities.Add(new ArchetypeAbilityDef { AbilityName = "slash", Level = 2 });
+        var warrior = new ArchetypeDef
+        {
+            Name = "warrior"
+        };
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.Hp,
+            Base = 80
+        });
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.MaxHp,
+            Base = 100
+        });
+        warrior.Abilities.Add(new ArchetypeAbilityDef
+        {
+            AbilityName = "slash",
+            Level = 2
+        });
         var archetypeBuilder = new ArchetypeCatalogBuilder();
         archetypeBuilder.Add(warrior);
         var database = kit.Database(abilities, archetypeBuilder.Build(kit.Attributes, abilities));
@@ -48,7 +73,11 @@ public sealed class WorldTests
         var unit = world.CreateUnit(new TargetId(1), database.Archetypes.GetRequiredId("warrior"), ownerId: 7);
 
         Assert.That(world.UnitCount, Is.Zero, "created, not yet spawned");
-        Assert.That(unit.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)80), "authored before its MaxHp bound, still not clamped");
+        Assert.That(
+            unit.Attributes.GetBase(EffectTestKit.Hp),
+            Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)80),
+            "authored before its MaxHp bound, still not clamped"
+        );
         Assert.That(unit.Attributes.Has(EffectTestKit.Mp), Is.False);
         Assert.That(unit.Abilities.GetLevel(abilities.GetRequiredId("slash")), Is.EqualTo(2));
         Assert.That(unit.Abilities.GetGrant(0).Source, Is.EqualTo(GrantSource.Archetype()));
@@ -66,9 +95,20 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         var abilities = new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
-        var warrior = new ArchetypeDef { Name = "warrior" };
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.Hp, Base = 80 });
-        warrior.Attributes.Add(new ArchetypeAttributeDef { AttributeId = EffectTestKit.MaxHp, Base = 100 });
+        var warrior = new ArchetypeDef
+        {
+            Name = "warrior"
+        };
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.Hp,
+            Base = 80
+        });
+        warrior.Attributes.Add(new ArchetypeAttributeDef
+        {
+            AttributeId = EffectTestKit.MaxHp,
+            Base = 100
+        });
         var archetypes = new ArchetypeCatalogBuilder();
         archetypes.Add(warrior);
         var database = kit.Database(abilities, archetypes.Build(kit.Attributes, abilities));
@@ -87,17 +127,39 @@ public sealed class WorldTests
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInstant("bolt"));
         var abilityBuilder = new AbilityCatalogBuilder();
-        foreach (var name in new[] { "slash", "guard", "dash" })
+        foreach (var name in new[]
         {
-            var ability = new AbilityDef { Name = name, MaxLevel = 3 };
-            ability.Effects.Add(new AbilityEffectDef { EffectName = "bolt" });
+            "slash",
+            "guard",
+            "dash"
+        })
+        {
+            var ability = new AbilityDef
+            {
+                Name = name,
+                MaxLevel = 3
+            };
+            ability.Effects.Add(new AbilityEffectDef
+            {
+                EffectName = "bolt"
+            });
             abilityBuilder.Add(ability);
         }
 
         var abilities = abilityBuilder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
-        var warrior = new ArchetypeDef { Name = "warrior" };
-        warrior.Abilities.Add(new ArchetypeAbilityDef { AbilityName = "slash", Level = 2 });
-        warrior.Abilities.Add(new ArchetypeAbilityDef { AbilityName = "guard" });
+        var warrior = new ArchetypeDef
+        {
+            Name = "warrior"
+        };
+        warrior.Abilities.Add(new ArchetypeAbilityDef
+        {
+            AbilityName = "slash",
+            Level = 2
+        });
+        warrior.Abilities.Add(new ArchetypeAbilityDef
+        {
+            AbilityName = "guard"
+        });
         var archetypes = new ArchetypeCatalogBuilder();
         archetypes.Add(warrior);
         var world = new World(kit.Database(abilities, archetypes.Build(kit.Attributes, abilities)), new XorShiftRng(1));
@@ -233,10 +295,18 @@ public sealed class WorldTests
         kit.AddEffect(EffectTestKit.MinimalInstant("noop"));
         var abilities = new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
         var world = new World(kit.Database(abilities), new XorShiftRng(12345), 2);
-        for (ulong id = 1; id <= 3; id++) world.Spawn(MakeUnit(kit, id));
+        for (ulong id = 1; id <= 3; id++)
+        {
+            world.Spawn(MakeUnit(kit, id));
+        }
+
         world.Tick();
 
-        for (var i = 0; i < 7; i++) world.EnqueueApply(kit.EffectId("noop"), new TargetId(1), new TargetId(1));
+        for (var i = 0; i < 7; i++)
+        {
+            world.EnqueueApply(kit.EffectId("noop"), new TargetId(1), new TargetId(1));
+        }
+
         world.Tick();
 
         Assert.That(world.Pipeline.PendingApplyCount, Is.EqualTo(1), "2 per unit x 3 units drains 6 of 7");
@@ -261,12 +331,17 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         var damage = EffectTestKit.MinimalInstant("hit");
-        damage.Modifiers.Add(new ModifierDef
-        {
-            AttributeId = EffectTestKit.Hp,
-            Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Bun3.Gameplay.Attributes.Operand.Constant(-30) },
-        });
+        damage.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Bun3.Gameplay.Attributes.Operand.Constant(-30)
+                },
+            }
+        );
         kit.AddEffect(damage);
         var world = MakeWorld(kit);
 
@@ -294,8 +369,14 @@ public sealed class WorldTests
         Assert.That(() => world.EnqueueApply(1, unit.Id, unit.Id), Throws.InstanceOf<ArgumentOutOfRangeException>());
         Assert.That(world.PendingCommandCount, Is.Zero);
 
-        Assert.That(() => world.Pipeline.EnqueueApply(-1, unit.Id, unit.Id), Throws.InstanceOf<ArgumentOutOfRangeException>());
-        Assert.That(() => world.Pipeline.EnqueueApply(1, unit.Id, unit.Id), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        Assert.That(
+            () => world.Pipeline.EnqueueApply(-1, unit.Id, unit.Id),
+            Throws.InstanceOf<ArgumentOutOfRangeException>()
+        );
+        Assert.That(
+            () => world.Pipeline.EnqueueApply(1, unit.Id, unit.Id),
+            Throws.InstanceOf<ArgumentOutOfRangeException>()
+        );
         Assert.That(world.Pipeline.PendingApplyCount, Is.Zero);
     }
 
@@ -330,13 +411,22 @@ public sealed class WorldTests
     private static EffectDef Bolt()
     {
         var bolt = EffectTestKit.MinimalInstant("bolt");
-        bolt.Modifiers.Add(new ModifierDef
+        bolt.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Bun3.Gameplay.Attributes.Operand.Constant(-10)
+                },
+            }
+        );
+        bolt.RaiseEvents.Add(new RaiseEventDef
         {
-            AttributeId = EffectTestKit.Hp,
-            Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Bun3.Gameplay.Attributes.Operand.Constant(-10) },
+            Tag = "event.damage.taken",
+            AttributeId = EffectTestKit.Hp
         });
-        bolt.RaiseEvents.Add(new RaiseEventDef { Tag = "event.damage.taken", AttributeId = EffectTestKit.Hp });
         return bolt;
     }
 
@@ -369,7 +459,11 @@ public sealed class WorldTests
         Assert.That(world.PendingEffectEvents.Length, Is.Zero);
         Assert.That(world.PendingAttributeChanges.Length, Is.Zero);
         world.Tick();
-        Assert.That(unit.Attributes.GetBase(EffectTestKit.Hp), Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)80), "the discarded bolt never lands");
+        Assert.That(
+            unit.Attributes.GetBase(EffectTestKit.Hp),
+            Is.EqualTo((Bun3.Gameplay.Numerics.BigNum)80),
+            "the discarded bolt never lands"
+        );
     }
 
     [Test]
@@ -386,7 +480,11 @@ public sealed class WorldTests
         unit.Attributes.SetBase(EffectTestKit.Hp, 80);
         var snapshot = world.CreateSnapshot();
 
-        for (var i = 0; i < 3; i++) world.EnqueueApply(kit.EffectId("bolt"), unit.Id, unit.Id);
+        for (var i = 0; i < 3; i++)
+        {
+            world.EnqueueApply(kit.EffectId("bolt"), unit.Id, unit.Id);
+        }
+
         world.Tick();
         Assert.That(world.Pipeline.PendingApplyCount, Is.EqualTo(2), "precondition");
 
@@ -461,7 +559,11 @@ public sealed class WorldTests
         var second = Replay();
 
         Assert.That(second, Is.EqualTo(first));
-        Assert.That(first[^1], Is.InRange((Bun3.Gameplay.Numerics.BigNum)810, (Bun3.Gameplay.Numerics.BigNum)990), "the rolls both hit and miss");
+        Assert.That(
+            first[^1],
+            Is.InRange((Bun3.Gameplay.Numerics.BigNum)810, (Bun3.Gameplay.Numerics.BigNum)990),
+            "the rolls both hit and miss"
+        );
 
         Bun3.Gameplay.Numerics.BigNum[] Replay()
         {
@@ -593,7 +695,11 @@ public sealed class WorldTests
     public void Removal_and_base_write_commands_run_inside_the_next_tick()
     {
         var kit = EffectTestKit.Create();
-        foreach (var name in new[] { "aura.a", "aura.b" })
+        foreach (var name in new[]
+        {
+            "aura.a",
+            "aura.b"
+        })
         {
             var aura = EffectTestKit.MinimalInfinite(name);
             aura.AssetTags.Add("effect.frost");
@@ -643,12 +749,21 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInfinite("aura"));
-        var abilityDef = new AbilityDef { Name = "cast", MaxLevel = 1 };
-        abilityDef.Costs.Add(new CostDef
+        var abilityDef = new AbilityDef
         {
-            AttributeId = EffectTestKit.Mp,
-            Magnitude = new MagnitudeDef { Base = Bun3.Gameplay.Attributes.Operand.Constant(5) },
-        });
+            Name = "cast",
+            MaxLevel = 1
+        };
+        abilityDef.Costs.Add(
+            new CostDef
+            {
+                AttributeId = EffectTestKit.Mp,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Bun3.Gameplay.Attributes.Operand.Constant(5)
+                },
+            }
+        );
         var abilityBuilder = new AbilityCatalogBuilder();
         abilityBuilder.Add(abilityDef);
         var abilities = abilityBuilder.Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog);
@@ -681,7 +796,10 @@ public sealed class WorldTests
     public void Attribute_changes_of_several_units_arrive_in_tick_order_with_their_targets()
     {
         var kit = EffectTestKit.Create();
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
         var first = MakeUnit(kit, 1);
         var second = MakeUnit(kit, 2);
         world.Spawn(first);
@@ -703,7 +821,10 @@ public sealed class WorldTests
     public void A_unit_spawned_this_tick_records_the_commands_of_the_same_tick()
     {
         var kit = EffectTestKit.Create();
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
         var unit = MakeUnit(kit, 1);
 
         world.Spawn(unit);
@@ -718,7 +839,10 @@ public sealed class WorldTests
     public void A_despawned_unit_no_longer_records_into_the_world()
     {
         var kit = EffectTestKit.Create();
-        var world = new World(kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)), new XorShiftRng(1));
+        var world = new World(
+            kit.Database(new AbilityCatalogBuilder().Build(kit.TagCatalog, kit.Seams, kit.Attributes, kit.Catalog)),
+            new XorShiftRng(1)
+        );
         var unit = MakeUnit(kit, 1);
         world.Spawn(unit);
         world.Tick();
@@ -735,13 +859,22 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         var bolt = EffectTestKit.MinimalInstant("bolt");
-        bolt.Modifiers.Add(new ModifierDef
+        bolt.Modifiers.Add(
+            new ModifierDef
+            {
+                AttributeId = EffectTestKit.Hp,
+                Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
+                Magnitude = new MagnitudeDef
+                {
+                    Base = Bun3.Gameplay.Attributes.Operand.Constant(-5)
+                },
+            }
+        );
+        bolt.RaiseEvents.Add(new RaiseEventDef
         {
-            AttributeId = EffectTestKit.Hp,
-            Op = Bun3.Gameplay.Attributes.AttributeModifierOp.Add,
-            Magnitude = new MagnitudeDef { Base = Bun3.Gameplay.Attributes.Operand.Constant(-5) },
+            Tag = "event.damage.taken",
+            AttributeId = EffectTestKit.Hp
         });
-        bolt.RaiseEvents.Add(new RaiseEventDef { Tag = "event.damage.taken", AttributeId = EffectTestKit.Hp });
         kit.AddEffect(bolt);
         var world = MakeWorld(kit);
         var unit = MakeUnit(kit, 1);
@@ -775,9 +908,17 @@ public sealed class WorldTests
     {
         var kit = EffectTestKit.Create();
         kit.AddEffect(EffectTestKit.MinimalInfinite("mark"));
-        kit.AddEffect(EffectTestKit.MinimalInfinite("mark.echo"));   // distinct id: a same-id apply would merge
-        var abilityDef = new AbilityDef { Name = "echo", MaxLevel = 1 };
-        abilityDef.Effects.Add(new AbilityEffectDef { EffectName = "mark", SelectorTag = "selector.team" });
+        kit.AddEffect(EffectTestKit.MinimalInfinite("mark.echo")); // distinct id: a same-id apply would merge
+        var abilityDef = new AbilityDef
+        {
+            Name = "echo",
+            MaxLevel = 1
+        };
+        abilityDef.Effects.Add(new AbilityEffectDef
+        {
+            EffectName = "mark",
+            SelectorTag = "selector.team"
+        });
         var abilityBuilder = new AbilityCatalogBuilder();
         abilityBuilder.Add(abilityDef);
         World? world = null;
@@ -805,8 +946,14 @@ public sealed class WorldTests
     private sealed class EchoSelector : Bun3.Gameplay.Seams.ITargetSelector
     {
         private readonly Func<World> _world;
+
         internal EchoSelector(Func<World> world) => _world = world;
-        internal int EffectId { get; set; }
+
+        internal int EffectId
+        {
+            get;
+            set;
+        }
 
         public int Select(in Bun3.Gameplay.Seams.SelectorContext ctx, Span<TargetId> results)
         {

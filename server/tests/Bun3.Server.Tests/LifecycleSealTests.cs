@@ -25,8 +25,9 @@ public class LifecycleSealTests
             if (MarkDirtyDuringNextSave)
             {
                 MarkDirtyDuringNextSave = false;
-                MarkDirty();   // change arriving mid-save — without a version counter, the clear would erase it
+                MarkDirty(); // change arriving mid-save — without a version counter, the clear would erase it
             }
+
             return default;
         }
 
@@ -39,7 +40,10 @@ public class LifecycleSealTests
 
     private sealed class SealSession : PlayerSession<SealPlayer>
     {
-        public SealSession(IConnection connection) : base(connection) { }
+        public SealSession(IConnection connection)
+            : base(connection)
+        {
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
@@ -50,47 +54,83 @@ public class LifecycleSealTests
         public TickLoop? Loop;
 
         public static async Task<Harness> StartAsync(
-            PlayersOptions? playersOptions = null, bool withTicker = false,
-            Func<string, ValueTask<SealPlayer>>? loader = null)
+            PlayersOptions? playersOptions = null,
+            bool withTicker = false,
+            Func<string, ValueTask<SealPlayer>>? loader = null
+        )
         {
             var h = new Harness();
             var options = playersOptions ?? new PlayersOptions();
             h.Registry = new PlayerRegistry<SealPlayer>(
-                loader ?? (_ => new ValueTask<SealPlayer>(new SealPlayer())), options);
+                loader ?? (_ => new ValueTask<SealPlayer>(new SealPlayer())),
+                options
+            );
 
             var config = new PlayersConfig<SealSession>();
-            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(async (s, req) =>
-            {
-                var result = await s.SignInAsync($"guest:{req.DeviceId}");
-                return new LoginResponse { Gold = 0, IsReconnect = result.IsReconnect };
-            });
-            config.OnRequest<AddGoldRequest, AddGoldResponse>((s, req) =>
-            {
-                s.Player!.MarkDirty();
-                return new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse { Gold = 0 });
-            });
-            config.OnRequest<GetGoldRequest, GetGoldResponse>((s, req) =>
-                new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse { Gold = 0 }));
+            config.OnRequestUnauthenticated<LoginRequest, LoginResponse>(
+                async (s, req) =>
+                {
+                    var result = await s.SignInAsync($"guest:{req.DeviceId}");
+                    return new LoginResponse
+                    {
+                        Gold = 0,
+                        IsReconnect = result.IsReconnect
+                    };
+                }
+            );
+            config.OnRequest<AddGoldRequest, AddGoldResponse>(
+                (s, req) =>
+                {
+                    s.Player!.MarkDirty();
+                    return new ValueTask<Reply<AddGoldResponse>>(new AddGoldResponse
+                    {
+                        Gold = 0
+                    });
+                }
+            );
+            config.OnRequest<GetGoldRequest, GetGoldResponse>(
+                (s, req) => new ValueTask<Reply<GetGoldResponse>>(new GetGoldResponse
+                {
+                    Gold = 0
+                })
+            );
 
-            h.Listener = new TcpTransportListener(new TcpTransportOptions { Port = 0 });
+            h.Listener = new TcpTransportListener(new TcpTransportOptions
+            {
+                Port = 0
+            });
             h.Server = new RpcServer<SealSession, PlayersRequest, PlayersResponse, PlayersUpdate>(
-                h.Listener, h.Registry.Wrap(config, conn => new SealSession(conn)), config.Rpc);
+                h.Listener,
+                h.Registry.Wrap(config, conn => new SealSession(conn)),
+                config.Rpc
+            );
             await h.Server.StartAsync();
 
             if (withTicker)
             {
-                h.Loop = new TickLoop(new TickingOptions { TickInterval = TimeSpan.FromMilliseconds(20) });
+                h.Loop = new TickLoop(new TickingOptions
+                {
+                    TickInterval = TimeSpan.FromMilliseconds(20)
+                });
                 new PlayerTicker<SealPlayer>(h.Registry, options).Register(h.Loop);
                 h.Loop.Start();
             }
+
             return h;
         }
 
-        public async Task<(RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> Client, SealSession Session)>
-            ConnectAsync()
+        public async Task<(
+            RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate> Client,
+            SealSession Session
+        )> ConnectAsync()
         {
             var client = await RpcClient<PlayersRequest, PlayersResponse, PlayersUpdate>.ConnectAsync(
-                new TcpConnector(new TcpConnectorOptions { Host = "127.0.0.1", Port = Listener.BoundPort!.Value }));
+                new TcpConnector(new TcpConnectorOptions
+                {
+                    Host = "127.0.0.1",
+                    Port = Listener.BoundPort!.Value
+                })
+            );
             var deadline = DateTime.UtcNow + Timeout;
             while (DateTime.UtcNow < deadline)
             {
@@ -98,14 +138,20 @@ public class LifecycleSealTests
                 {
                     return (client, session);
                 }
+
                 await Task.Delay(10);
             }
+
             throw new TimeoutException("session was not created");
         }
 
         public async ValueTask DisposeAsync()
         {
-            if (Loop != null) await Loop.StopAsync();
+            if (Loop != null)
+            {
+                await Loop.StopAsync();
+            }
+
             await Server.StopAsync();
             await Registry.RetireAllAsync();
             Registry.Dispose();
@@ -125,13 +171,24 @@ public class LifecycleSealTests
 
         var results = await Task.WhenAll(WrapAsync(first), WrapAsync(second));
         Assert.That(results.Count(r => r == null), Is.EqualTo(1), "exactly one succeeds");
-        Assert.That(results.Count(r => r is InvalidOperationException), Is.EqualTo(1), "the other gets InvalidOperationException");
+        Assert.That(
+            results.Count(r => r is InvalidOperationException),
+            Is.EqualTo(1),
+            "the other gets InvalidOperationException"
+        );
         client.Close();
 
         static async Task<Exception?> WrapAsync(Task task)
         {
-            try { await task; return null; }
-            catch (Exception ex) { return ex; }
+            try
+            {
+                await task;
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex;
+            }
         }
     }
 
@@ -144,8 +201,13 @@ public class LifecycleSealTests
         await h.Registry.RetireAllAsync();
 
         // Closed admission rejects the request before invoking the login handler.
-        var reply = await client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = "late" })
-            .AsTask().WaitAsync(Timeout);
+        var reply = await client
+            .RequestAsync<LoginResponse>(new LoginRequest
+            {
+                DeviceId = "late"
+            })
+            .AsTask()
+            .WaitAsync(Timeout);
         Assert.That(reply.Status, Is.EqualTo(RpcStatus.InvalidOperation));
         Assert.That(h.Registry.TryGet("guest:late"), Is.Null, "a retired registry must not grow a new entry");
         client.Close();
@@ -154,19 +216,30 @@ public class LifecycleSealTests
     [Test]
     public async Task MarkDirty_during_save_survives_to_next_sweep()
     {
-        await using var h = await Harness.StartAsync(new PlayersOptions
-        {
-            PlayerTickInterval = TimeSpan.FromMilliseconds(40),
-            SaveInterval = TimeSpan.FromMilliseconds(120),
-        }, withTicker: true);
+        await using var h = await Harness.StartAsync(
+            new PlayersOptions
+            {
+                PlayerTickInterval = TimeSpan.FromMilliseconds(40),
+                SaveInterval = TimeSpan.FromMilliseconds(120),
+            },
+            withTicker: true
+        );
         var (client, _) = await h.ConnectAsync();
-        var login = await client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = "d" })
-            .AsTask().WaitAsync(Timeout);
+        var login = await client
+            .RequestAsync<LoginResponse>(new LoginRequest
+            {
+                DeviceId = "d"
+            })
+            .AsTask()
+            .WaitAsync(Timeout);
         Assert.That(login.IsOk, Is.True);
         var player = h.Registry.TryGet("guest:d")!;
 
         player.MarkDirtyDuringNextSave = true;
-        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest { Amount = 1 }).AsTask().WaitAsync(Timeout);
+        await client.RequestAsync<AddGoldResponse>(new AddGoldRequest
+        {
+            Amount = 1
+        }).AsTask().WaitAsync(Timeout);
 
         var deadline = DateTime.UtcNow + Timeout;
         while ((player.SaveCalls < 2 || player.IsDirty) && DateTime.UtcNow < deadline)
@@ -183,21 +256,28 @@ public class LifecycleSealTests
     [Test]
     public async Task Dispose_stops_sweep_and_is_idempotent()
     {
-        await using var h = await Harness.StartAsync(new PlayersOptions
-        {
-            GracePeriod = TimeSpan.FromMilliseconds(100),
-        });
+        await using var h = await Harness.StartAsync(
+            new PlayersOptions
+            {
+                GracePeriod = TimeSpan.FromMilliseconds(100)
+            }
+        );
         var (client, _) = await h.ConnectAsync();
-        var login = await client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = "sweep" })
-            .AsTask().WaitAsync(Timeout);
+        var login = await client
+            .RequestAsync<LoginResponse>(new LoginRequest
+            {
+                DeviceId = "sweep"
+            })
+            .AsTask()
+            .WaitAsync(Timeout);
         Assert.That(login.IsOk, Is.True);
         var player = h.Registry.TryGet("guest:sweep")!;
 
         h.Registry.Dispose();
-        h.Registry.Dispose();   // idempotent
+        h.Registry.Dispose(); // idempotent
 
-        client.Close();          // detach — enters grace
-        await Task.Delay(500);   // wait 5x the grace period (100ms)
+        client.Close(); // detach — enters grace
+        await Task.Delay(500); // wait 5x the grace period (100ms)
 
         // Dispose is not retirement — the sweep stopped, so grace expiry causes no retirement
         Assert.That(player.RetireCalls, Is.Zero);
@@ -218,7 +298,10 @@ public class LifecycleSealTests
         var (client, _) = await h.ConnectAsync();
 
         // Retirement must wait for an admitted load and then discard its result.
-        var loginTask = client.RequestAsync<LoginResponse>(new LoginRequest { DeviceId = "slow" }).AsTask();
+        var loginTask = client.RequestAsync<LoginResponse>(new LoginRequest
+        {
+            DeviceId = "slow"
+        }).AsTask();
         Task retirement;
         try
         {
@@ -226,13 +309,20 @@ public class LifecycleSealTests
             retirement = h.Registry.RetireAllAsync().AsTask();
             Assert.That(retirement.IsCompleted, Is.False, "the active load still owns admission");
         }
-        finally { gate.TrySetResult(true); }
+        finally
+        {
+            gate.TrySetResult(true);
+        }
 
         await retirement.WaitAsync(Timeout);
         var reply = await loginTask.WaitAsync(Timeout);
 
         Assert.That(reply.Status, Is.EqualTo(RpcStatus.HandlerException));
-        Assert.That(h.Registry.TryGet("guest:slow"), Is.Null, "a slow-loaded new entry must not be orphaned during retirement");
+        Assert.That(
+            h.Registry.TryGet("guest:slow"),
+            Is.Null,
+            "a slow-loaded new entry must not be orphaned during retirement"
+        );
         client.Close();
     }
 }

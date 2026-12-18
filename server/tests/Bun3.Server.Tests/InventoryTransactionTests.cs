@@ -12,8 +12,8 @@ public class InventoryTransactionTests
     private const uint FlagLocked = 1u << 0;
 
     private ItemCatalog<string> _catalog = null!;
-    private ItemId _gold;      // stackable
-    private ItemId _sword;     // unstackable
+    private ItemId _gold; // stackable
+    private ItemId _sword; // unstackable
     private long _nextId;
     private ItemInventory<ItemState> _inventory = null!;
 
@@ -31,14 +31,15 @@ public class InventoryTransactionTests
             _catalog,
             instanceIdIssuer: () => ++_nextId,
             stateFactory: _ => new ItemState(),
-            removeBlockingFlags: FlagLocked);
+            removeBlockingFlags: FlagLocked
+        );
     }
 
     [Test]
     public void Commit_mixes_definition_and_instance_ops_atomically()
     {
         var created = new List<ItemInstance<ItemState>>();
-        _inventory.TryAdd(_sword, 2, created);   // swords #1, #2
+        _inventory.TryAdd(_sword, 2, created); // swords #1, #2
         _inventory.TryAdd(_gold, 100);
 
         // Destroy a specific sword + spend gold + grant a new sword — a batch TryApply cannot express
@@ -57,7 +58,7 @@ public class InventoryTransactionTests
     public void Targeted_instances_are_excluded_from_definition_pool()
     {
         var created = new List<ItemInstance<ItemState>>();
-        _inventory.TryAdd(_sword, 2, created);   // 2 swords
+        _inventory.TryAdd(_sword, 2, created); // 2 swords
 
         // If a definition-level removal (1) picked the targeted instance, the targeted removal
         // would break — it must be excluded from the pool. Ordering definition removal before
@@ -89,7 +90,7 @@ public class InventoryTransactionTests
         // Partial instance removal and definition removal settle against the same pool
         var tx = _inventory.BeginTransaction();
         tx.RemoveInstance(goldId, 60);
-        tx.Remove(_gold, 50);   // remaining 40 < 50
+        tx.Remove(_gold, 50); // remaining 40 < 50
         Assert.That(tx.Commit(out var failedIndex), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(failedIndex, Is.EqualTo(1));
         Assert.That(_inventory.GetQuantity(_gold), Is.EqualTo((BigNum)100));
@@ -97,7 +98,7 @@ public class InventoryTransactionTests
         // Full-instance removal (RemoveInstanceAll) settles the entire remainder
         var tx2 = _inventory.BeginTransaction();
         tx2.Remove(_gold, 40);
-        tx2.RemoveInstance(goldId);   // all remaining 60
+        tx2.RemoveInstance(goldId); // all remaining 60
         Assert.That(tx2.Commit(out _), Is.EqualTo(InventoryError.None));
         Assert.That(_inventory.InstanceCount, Is.EqualTo(0));
     }
@@ -110,7 +111,7 @@ public class InventoryTransactionTests
 
         var tx = _inventory.BeginTransaction();
         tx.RemoveInstance(created[0].InstanceId);
-        tx.RemoveInstance(created[0].InstanceId);   // same instance targeted twice
+        tx.RemoveInstance(created[0].InstanceId); // same instance targeted twice
         Assert.That(tx.Commit(out var failedIndex), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(failedIndex, Is.EqualTo(1));
 
@@ -127,7 +128,7 @@ public class InventoryTransactionTests
         var tx = _inventory.BeginTransaction();
         tx.Add(_gold, 1);
 
-        var tx2 = _inventory.BeginTransaction();   // discards the previous batch
+        var tx2 = _inventory.BeginTransaction(); // discards the previous batch
         Assert.That(() => tx.Add(_gold, 1), Throws.InvalidOperationException);
 
         tx2.Add(_gold, 5);
@@ -141,7 +142,7 @@ public class InventoryTransactionTests
     {
         _inventory.TryAdd(_gold, 1_000_000);
 
-        for (var i = 0; i < 3; i++)   // warmup
+        for (var i = 0; i < 3; i++) // warmup
         {
             var warm = _inventory.BeginTransaction();
             warm.Add(_gold, 10);
@@ -161,6 +162,9 @@ public class InventoryTransactionTests
         // Compare outside NUnit: in Release the JIT can sink the counter read past
         // Is.EqualTo's own constraint allocation, counting NUnit's 24-byte object.
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        if (allocated != 0) Assert.Fail($"allocated {allocated} bytes across 1000 commits");
+        if (allocated != 0)
+        {
+            Assert.Fail($"allocated {allocated} bytes across 1000 commits");
+        }
     }
 }

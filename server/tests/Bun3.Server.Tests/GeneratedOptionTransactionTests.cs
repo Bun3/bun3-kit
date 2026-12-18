@@ -1,6 +1,6 @@
-using Bun3.Server.Core;
-using Bun3.Server.Achievements;
 using Bun3.Gameplay.Numerics;
+using Bun3.Server.Achievements;
+using Bun3.Server.Core;
 using Bun3.Server.Items;
 using Bun3.State;
 using NUnit.Framework;
@@ -14,6 +14,7 @@ public class GeneratedOptionTransactionTests
     {
         internal readonly InvalidOperationException Failure = new("custom restore failed");
         internal Action? BeforeThrow;
+
         public void RestoreValue(int slot, int value)
         {
             BeforeThrow?.Invoke();
@@ -26,9 +27,14 @@ public class GeneratedOptionTransactionTests
         private readonly StateNode _tracking;
         internal readonly InvalidOperationException Failure = new("custom ownership cleanup failed");
         internal bool FailTracking;
+
         internal ThrowingDetachState() => _tracking = new StateNode(this);
+
         StateNode ITrackedNode.Tracking => FailTracking ? throw Failure : _tracking;
-        void ITrackedNode.VisitChildren(IStateChildVisitor visitor) { }
+
+        void ITrackedNode.VisitChildren(IStateChildVisitor visitor)
+        {
+        }
     }
 
     [Test]
@@ -42,7 +48,10 @@ public class GeneratedOptionTransactionTests
         var root = new GeneratedOptionState();
         inventory.TryLoadInstance(1, sword, 1, 0, root);
         inventory.TryGetInstance(1, out var item);
-        var target = new ThrowingRestoreTarget { BeforeThrow = () => brokenRoot.FailTracking = true };
+        var target = new ThrowingRestoreTarget
+        {
+            BeforeThrow = () => brokenRoot.FailTracking = true
+        };
         var scope = tx.Begin();
         root.Level = 5;
         item.Flags = 2;
@@ -51,7 +60,11 @@ public class GeneratedOptionTransactionTests
         ((IStateOwner)item).BeforeChange()!.RecordValue(target, 0, 0);
 
         var error = Assert.Throws<AggregateException>(() => scope.Dispose())!;
-        Assert.That(error.InnerExceptions, Is.EqualTo(new[] { target.Failure, brokenRoot.Failure }));
+        Assert.That(error.InnerExceptions, Is.EqualTo(new[]
+        {
+            target.Failure,
+            brokenRoot.Failure
+        }));
         Assert.That(inventory.InstanceCount, Is.EqualTo(1));
         Assert.That(item.Flags, Is.Zero);
         Assert.That(root.Level, Is.EqualTo(1));
@@ -62,31 +75,52 @@ public class GeneratedOptionTransactionTests
         Assert.That(phantom.TxToken, Is.Zero);
         Assert.That(item.TxSnapshotIndex, Is.EqualTo(-1));
         Assert.That(phantom.TxSnapshotIndex, Is.EqualTo(-1));
-        using (tx.Begin()) { item.Flags = 3; }
+        using (tx.Begin())
+        {
+            item.Flags = 3;
+        }
+
         Assert.That(item.Flags, Is.Zero);
-        using (tx.Begin()) { root.Level = 9; }
+        using (tx.Begin())
+        {
+            root.Level = 9;
+        }
+
         Assert.That(root.Level, Is.EqualTo(1));
     }
 
     [Test]
     public void Journal_failure_still_restores_inventory_cleans_ownership_and_allows_transaction_reuse()
     {
-        var catalog = new ItemCatalogBuilder<string>().Register("material", "Material")
-            .Register("sword", "Sword", unstackable: true).Build();
+        var catalog = new ItemCatalogBuilder<string>()
+            .Register("material", "Material")
+            .Register("sword", "Sword", unstackable: true)
+            .Build();
         var material = catalog.GetRequired("material");
         var sword = catalog.GetRequired("sword");
         var tx = new Transaction();
         var dirty = 0;
         var applied = 0;
         long next = 2;
-        var inventory = new ItemInventory<GeneratedOptionState>(catalog, () => ++next, _ => new(),
-            transaction: tx, onDirty: () => dirty++, onApplied: _ => applied++);
+        var inventory = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => ++next,
+            _ => new(),
+            transaction: tx,
+            onDirty: () => dirty++,
+            onApplied: _ => applied++
+        );
         var root = new GeneratedOptionState();
         inventory.TryLoadInstance(1, material, 10, 0, new());
         inventory.TryLoadInstance(2, sword, 1, 0, root);
         inventory.TryGetInstance(2, out var item);
         item.Flags = 1;
-        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(new[] { new AchievementDefinition("upgrade", 1) });
+        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(
+            new[]
+            {
+                new AchievementDefinition("upgrade", 1)
+            }
+        );
         var achievement = achievementsCatalog.GetRequired("upgrade");
         var achievements = new AchievementManager<AchievementDefinition>(achievementsCatalog, transaction: tx);
         var target = new ThrowingRestoreTarget();
@@ -128,25 +162,52 @@ public class GeneratedOptionTransactionTests
         Assert.That(applied, Is.Zero);
         var changes = new List<ItemChange<GeneratedOptionState>>();
         inventory.DrainChanges(changes);
-        Assert.That(changes.Select(change => (change.InstanceId, change.Kind)),
-            Is.EqualTo(new[] { (2L, ItemChangeKind.Updated) }));
+        Assert.That(
+            changes.Select(change => (change.InstanceId, change.Kind)),
+            Is.EqualTo(new[]
+            {
+                (2L, ItemChangeKind.Updated)
+            })
+        );
         var receiver = new ItemInventory<GeneratedOptionState>(catalog, () => 10, _ => new());
         Assert.That(receiver.TryLoadInstance(9, sword, 1, 0, phantomRoot), Is.EqualTo(InventoryError.None));
         phantomRoot.Level = 30;
         Assert.That(inventory.HasChanges, Is.False);
-        Assert.That(() => failedJournal.Rollback(), Throws.InvalidOperationException,
-            "Retiring the inventory reference must not reset a standalone failed journal.");
+        Assert.That(
+            () => failedJournal.Rollback(),
+            Throws.InvalidOperationException,
+            "Retiring the inventory reference must not reset a standalone failed journal."
+        );
 
-        using (tx.Begin()) { item.Flags = 4; inventory.TryRemove(material, 2); }
+        using (tx.Begin())
+        {
+            item.Flags = 4;
+            inventory.TryRemove(material, 2);
+        }
+
         Assert.That(item.Flags, Is.EqualTo(1));
         Assert.That(inventory.GetQuantity(material), Is.EqualTo((BigNum)10));
-        using (var commit = tx.Begin()) { item.Flags = 6; commit.Commit(); }
+        using (var commit = tx.Begin())
+        {
+            item.Flags = 6;
+            commit.Commit();
+        }
+
         Assert.That(item.Flags, Is.EqualTo(6));
         Assert.That(dirty, Is.EqualTo(2));
         Assert.That(applied, Is.Zero);
-        using (tx.Begin()) { root.Level = 7; }
+        using (tx.Begin())
+        {
+            root.Level = 7;
+        }
+
         Assert.That(root.Level, Is.EqualTo(1));
-        using (var commit = tx.Begin()) { root.Level = 9; commit.Commit(); }
+        using (var commit = tx.Begin())
+        {
+            root.Level = 9;
+            commit.Commit();
+        }
+
         Assert.That(root.Level, Is.EqualTo(9));
         Assert.That(dirty, Is.EqualTo(3));
     }
@@ -162,15 +223,32 @@ public class GeneratedOptionTransactionTests
         var removedRoot = new GeneratedOptionState();
         var secondCallbacks = 0;
         var achievementCallbacks = 0;
-        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(new[] { new AchievementDefinition("upgrade", 1) });
+        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(
+            new[]
+            {
+                new AchievementDefinition("upgrade", 1)
+            }
+        );
         var achievement = achievementsCatalog.GetRequired("upgrade");
-        var achievements = new AchievementManager<AchievementDefinition>(achievementsCatalog, transaction: tx,
-            onDirty: () => achievementCallbacks++);
-        var second = new ItemInventory<GeneratedOptionState>(catalog, () => 3, _ => new(), transaction: tx,
-            onDirty: () => secondCallbacks++);
+        var achievements = new AchievementManager<AchievementDefinition>(
+            achievementsCatalog,
+            transaction: tx,
+            onDirty: () => achievementCallbacks++
+        );
+        var second = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => 3,
+            _ => new(),
+            transaction: tx,
+            onDirty: () => secondCallbacks++
+        );
         var receiver = new ItemInventory<GeneratedOptionState>(catalog, () => 9, _ => new());
         var firstCallbacks = 0;
-        var first = new ItemInventory<GeneratedOptionState>(catalog, () => 2, _ => new(), transaction: tx,
+        var first = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => 2,
+            _ => new(),
+            transaction: tx,
             onDirty: () =>
             {
                 firstCallbacks++;
@@ -178,8 +256,12 @@ public class GeneratedOptionTransactionTests
                 Assert.That(second.InstanceCount, Is.Zero);
                 Assert.That(achievements.GetState(achievement).Progress, Is.EqualTo(1));
                 Assert.That(receiver.TryLoadInstance(8, sword, 1, 0, removedRoot), Is.EqualTo(InventoryError.None));
-                if (throws) throw new InvalidOperationException("callback");
-            });
+                if (throws)
+                {
+                    throw new InvalidOperationException("callback");
+                }
+            }
+        );
         first.TryLoadInstance(1, sword, 1, 0, firstRoot);
         second.TryLoadInstance(4, sword, 1, 0, removedRoot);
         var scope = tx.Begin();
@@ -187,13 +269,24 @@ public class GeneratedOptionTransactionTests
         removedRoot.Level = 7;
         second.TryRemoveByInstance(4, 1);
         achievements.Increase(achievement, 1);
-        if (throws) Assert.That(() => scope.Commit(), Throws.InvalidOperationException);
-        else scope.Commit();
+        if (throws)
+        {
+            Assert.That(() => scope.Commit(), Throws.InvalidOperationException);
+        }
+        else
+        {
+            scope.Commit();
+        }
+
         scope.Dispose();
         Assert.That(firstCallbacks, Is.EqualTo(1));
         Assert.That(secondCallbacks, Is.EqualTo(1));
         Assert.That(achievementCallbacks, Is.EqualTo(1));
-        using (tx.Begin()) { firstRoot.Level = 20; }
+        using (tx.Begin())
+        {
+            firstRoot.Level = 20;
+        }
+
         Assert.That(firstRoot.Level, Is.EqualTo(5));
     }
 
@@ -204,7 +297,11 @@ public class GeneratedOptionTransactionTests
         var tx = new Transaction();
         var root = new GeneratedOptionState();
         var callbacks = 0;
-        var inventory = new ItemInventory<GeneratedOptionState>(catalog, () => 2, _ => new(), transaction: tx,
+        var inventory = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => 2,
+            _ => new(),
+            transaction: tx,
             onDirty: () =>
             {
                 callbacks++;
@@ -212,13 +309,23 @@ public class GeneratedOptionTransactionTests
                 {
                     root.Option.Level = 11;
                 }
-            });
+            }
+        );
         inventory.TryLoadInstance(1, catalog.GetRequired("sword"), 1, 0, root);
-        using (var scope = tx.Begin()) { root.Level = 5; scope.Commit(); }
+        using (var scope = tx.Begin())
+        {
+            root.Level = 5;
+            scope.Commit();
+        }
+
         Assert.That(root.Option.Level, Is.EqualTo(11));
         Assert.That(callbacks, Is.EqualTo(2));
         inventory.DrainChanges(new List<ItemChange<GeneratedOptionState>>());
-        using (tx.Begin()) { root.Option.Level = 15; }
+        using (tx.Begin())
+        {
+            root.Option.Level = 15;
+        }
+
         Assert.That(root.Option.Level, Is.EqualTo(11));
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(callbacks, Is.EqualTo(2));
@@ -248,8 +355,10 @@ public class GeneratedOptionTransactionTests
                 Assert.That(() => secondItem.State = firstRoot, Throws.InvalidOperationException);
                 scope.Commit();
             }
+
             firstRoot.Level = 9;
         }
+
         Assert.That(firstRoot.Level, Is.EqualTo(1));
         Assert.That(secondRoot.Level, Is.EqualTo(7));
         Assert.That(first.HasChanges, Is.False);
@@ -275,13 +384,17 @@ public class GeneratedOptionTransactionTests
             item.State = root;
             root.Level = 8;
         }
+
         Assert.That(item.State, Is.Null);
         Assert.That(root.Level, Is.EqualTo(1));
         Assert.That(root.Option.Level, Is.EqualTo(2));
         Assert.That(inventory.HasChanges, Is.False);
         Assert.That(() => item.BeginStateChange(), Throws.InvalidOperationException);
         var receiver = new ItemInventory<GeneratedOptionState>(catalog, () => 3, _ => new());
-        Assert.That(receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, root), Is.EqualTo(InventoryError.None));
+        Assert.That(
+            receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, root),
+            Is.EqualTo(InventoryError.None)
+        );
     }
 
     [Test]
@@ -302,6 +415,7 @@ public class GeneratedOptionTransactionTests
             root.Options.Add(added);
             added.Level = 12;
         }
+
         Assert.That(root.Options.Count, Is.EqualTo(1));
         Assert.That(root.Options[0], Is.SameAs(child));
         Assert.That(child.Level, Is.EqualTo(2));
@@ -332,8 +446,12 @@ public class GeneratedOptionTransactionTests
             inventory.TryRemoveByInstance(1, 1);
             first.Level = 8;
             second.Level = 9;
-            if (commit) scope.Commit();
+            if (commit)
+            {
+                scope.Commit();
+            }
         }
+
         Assert.That(first.Level, Is.EqualTo(commit ? 8 : 1));
         Assert.That(first.Option.Level, Is.EqualTo(commit ? 7 : 2));
         Assert.That(second.Level, Is.EqualTo(commit ? 9 : 1));
@@ -345,8 +463,14 @@ public class GeneratedOptionTransactionTests
         Assert.That(inventory.InstanceCount, Is.Zero);
         Assert.That(inventory.HasChanges, Is.False);
         var receiver = new ItemInventory<GeneratedOptionState>(catalog, () => 3, _ => new());
-        Assert.That(receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, first), Is.EqualTo(InventoryError.None));
-        Assert.That(receiver.TryLoadInstance(3, catalog.GetRequired("sword"), 1, 0, second), Is.EqualTo(InventoryError.None));
+        Assert.That(
+            receiver.TryLoadInstance(2, catalog.GetRequired("sword"), 1, 0, first),
+            Is.EqualTo(InventoryError.None)
+        );
+        Assert.That(
+            receiver.TryLoadInstance(3, catalog.GetRequired("sword"), 1, 0, second),
+            Is.EqualTo(InventoryError.None)
+        );
     }
 
     [TestCase(false)]
@@ -366,12 +490,20 @@ public class GeneratedOptionTransactionTests
             root.Option.Level = 7;
             item.State = other;
             other.Level = 9;
-            if (commit) scope.Commit();
+            if (commit)
+            {
+                scope.Commit();
+            }
         }
+
         Assert.That(root.Option.Level, Is.EqualTo(commit ? 7 : 2));
         Assert.That(other.Level, Is.EqualTo(commit ? 9 : 1));
         Assert.That(inventory.InstanceCount, Is.EqualTo(commit ? 0 : 1));
-        if (!commit) Assert.That(item.State, Is.SameAs(root));
+        if (!commit)
+        {
+            Assert.That(item.State, Is.SameAs(root));
+        }
+
         inventory.DrainChanges(new List<ItemChange<GeneratedOptionState>>());
         other.Level = 20;
         Assert.That(inventory.HasChanges, Is.False);
@@ -383,20 +515,38 @@ public class GeneratedOptionTransactionTests
     [TestCase(true)]
     public void Composite_rollback_preserves_prior_pending_changes(bool alreadyDirty)
     {
-        var catalog = new ItemCatalogBuilder<string>().Register("material", "Material").Register("sword", "Sword", unstackable: true).Build();
+        var catalog = new ItemCatalogBuilder<string>()
+            .Register("material", "Material")
+            .Register("sword", "Sword", unstackable: true)
+            .Build();
         var material = catalog.GetRequired("material");
         var sword = catalog.GetRequired("sword");
         var tx = new Transaction();
         var dirty = 0;
-        var inventory = new ItemInventory<GeneratedOptionState>(catalog, () => 3, _ => new(), transaction: tx, onDirty: () => dirty++);
+        var inventory = new ItemInventory<GeneratedOptionState>(
+            catalog,
+            () => 3,
+            _ => new(),
+            transaction: tx,
+            onDirty: () => dirty++
+        );
         inventory.TryLoadInstance(1, material, 10, 0, new());
         var root = new GeneratedOptionState();
         var child = root.Option;
         inventory.TryLoadInstance(2, sword, 1, 0, root);
         inventory.TryGetInstance(2, out var item);
-        if (alreadyDirty) item.Flags = 1;
+        if (alreadyDirty)
+        {
+            item.Flags = 1;
+        }
+
         var beforeDirty = dirty;
-        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(new[] { new AchievementDefinition("upgrade", 10) });
+        var achievementsCatalog = new AchievementCatalog<AchievementDefinition>(
+            new[]
+            {
+                new AchievementDefinition("upgrade", 10)
+            }
+        );
         var achievement = achievementsCatalog.GetRequired("upgrade");
         var achievements = new AchievementManager<AchievementDefinition>(achievementsCatalog, transaction: tx);
         using (tx.Begin())
@@ -406,6 +556,7 @@ public class GeneratedOptionTransactionTests
             child.Level = 9;
             achievements.Increase(achievement, 1);
         }
+
         Assert.That(inventory.GetQuantity(material), Is.EqualTo((BigNum)10));
         Assert.That(item.State, Is.SameAs(root));
         Assert.That(root.Option, Is.SameAs(child));
@@ -436,6 +587,7 @@ public class GeneratedOptionTransactionTests
             first.Option.Level = 8;
             second.Option.Level = 9;
         }
+
         Assert.That(item.State, Is.SameAs(first));
         Assert.That(first.Option.Level, Is.EqualTo(2));
         Assert.That(second.Option.Level, Is.EqualTo(2));

@@ -7,7 +7,10 @@ namespace Bun3.Server.Players
     public sealed class DuplicateLoginException : Exception
     {
         /// <summary>Account key of the attempted duplicate login.</summary>
-        public string AccountKey { get; }
+        public string AccountKey
+        {
+            get;
+        }
 
         /// <summary>Creates the exception for the given account key.</summary>
         public DuplicateLoginException(string accountKey)

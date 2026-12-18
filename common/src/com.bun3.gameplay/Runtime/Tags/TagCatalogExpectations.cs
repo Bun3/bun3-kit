@@ -15,9 +15,18 @@ namespace Bun3.Gameplay.Tags
             _expectedFingerprint = expectedFingerprint;
         }
 
-        internal string CatalogId { get; }
-        internal string CatalogVersion { get; }
+        internal string CatalogId
+        {
+            get;
+        }
+
+        internal string CatalogVersion
+        {
+            get;
+        }
+
         internal ReadOnlySpan<byte> ExpectedFingerprint => _expectedFingerprint;
+
         internal bool RequiresFingerprint => _expectedFingerprint is not null;
 
         /// <summary>Creates expectations requiring the exact catalog ID and the development version.</summary>
@@ -39,7 +48,8 @@ namespace Bun3.Gameplay.Tags
         public static TagCatalogExpectations ForPublished(
             string catalogId,
             string catalogVersion,
-            ReadOnlySpan<byte> expectedFingerprint)
+            ReadOnlySpan<byte> expectedFingerprint
+        )
         {
             ValidateText(catalogId, nameof(catalogId), "Catalog ID");
             ValidateText(catalogVersion, nameof(catalogVersion), "Catalog version");
@@ -47,24 +57,24 @@ namespace Bun3.Gameplay.Tags
             {
                 throw new ArgumentException(
                     "The reserved development catalog version cannot be used for published expectations.",
-                    nameof(catalogVersion));
+                    nameof(catalogVersion)
+                );
             }
 
-            return new TagCatalogExpectations(
-                catalogId,
-                catalogVersion,
-                CopyFingerprint(expectedFingerprint));
+            return new TagCatalogExpectations(catalogId, catalogVersion, CopyFingerprint(expectedFingerprint));
         }
 
         internal static TagCatalogExpectations ForPreparedDevelopment(
             string catalogId,
-            ReadOnlySpan<byte> expectedFingerprint)
+            ReadOnlySpan<byte> expectedFingerprint
+        )
         {
             ValidateText(catalogId, nameof(catalogId), "Catalog ID");
             return new TagCatalogExpectations(
                 catalogId,
                 TagCatalogVersions.Development,
-                CopyFingerprint(expectedFingerprint));
+                CopyFingerprint(expectedFingerprint)
+            );
         }
 
         private static byte[] CopyFingerprint(ReadOnlySpan<byte> expectedFingerprint)
@@ -73,7 +83,8 @@ namespace Bun3.Gameplay.Tags
             {
                 throw new ArgumentException(
                     "Published fingerprint must be exactly 32 bytes.",
-                    nameof(expectedFingerprint));
+                    nameof(expectedFingerprint)
+                );
             }
 
             return expectedFingerprint.ToArray();

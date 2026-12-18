@@ -42,23 +42,26 @@ namespace Bun3.Unity.Colliders.Editor
         public const string MoveUndoName = "Move Collider Points";
 
         /// <summary>Number of point paths: the polygon's paths, 1 for an edge, 0 for other colliders.</summary>
-        public static int PathCount(Collider2D collider) => collider switch
-        {
-            PolygonCollider2D polygon => polygon.pathCount,
-            EdgeCollider2D _ => 1,
-            _ => 0,
-        };
+        public static int PathCount(Collider2D collider) =>
+            collider switch
+            {
+                PolygonCollider2D polygon => polygon.pathCount,
+                EdgeCollider2D _ => 1,
+                _ => 0,
+            };
 
         /// <summary>Local points of a path, before the collider offset.</summary>
-        public static Vector2[] GetPath(Collider2D collider, int path) => collider switch
-        {
-            PolygonCollider2D polygon => polygon.GetPath(path),
-            EdgeCollider2D edge => edge.points,
-            _ => Array.Empty<Vector2>(),
-        };
+        public static Vector2[] GetPath(Collider2D collider, int path) =>
+            collider switch
+            {
+                PolygonCollider2D polygon => polygon.GetPath(path),
+                EdgeCollider2D edge => edge.points,
+                _ => Array.Empty<Vector2>(),
+            };
 
         /// <summary>World position of a local point of the collider.</summary>
-        public static Vector3 ToWorld(Collider2D collider, Vector2 point) => collider.transform.TransformPoint(point + collider.offset);
+        public static Vector3 ToWorld(Collider2D collider, Vector2 point) =>
+            collider.transform.TransformPoint(point + collider.offset);
 
         /// <summary>
         /// Deletes the points with Undo. A polygon path left with fewer than 3 points is removed with them. Nothing changes
@@ -66,7 +69,11 @@ namespace Bun3.Unity.Colliders.Editor
         /// </summary>
         public static bool Delete(Collider2D collider, ICollection<ColliderPoint> points)
         {
-            if (points.Count == 0) return false;
+            if (points.Count == 0)
+            {
+                return false;
+            }
+
             switch (collider)
             {
                 case PolygonCollider2D polygon:
@@ -74,16 +81,32 @@ namespace Bun3.Unity.Colliders.Editor
                     for (int p = 0; p < polygon.pathCount; p++)
                     {
                         var kept = Keep(polygon.GetPath(p), p, points);
-                        if (kept.Length >= 3) paths.Add(kept);
+                        if (kept.Length >= 3)
+                        {
+                            paths.Add(kept);
+                        }
                     }
-                    if (paths.Count == 0) return false;
+
+                    if (paths.Count == 0)
+                    {
+                        return false;
+                    }
+
                     Undo.RecordObject(polygon, DeleteUndoName);
                     polygon.pathCount = paths.Count;
-                    for (int p = 0; p < paths.Count; p++) polygon.SetPath(p, paths[p]);
+                    for (int p = 0; p < paths.Count; p++)
+                    {
+                        polygon.SetPath(p, paths[p]);
+                    }
+
                     return true;
                 case EdgeCollider2D edge:
                     var left = Keep(edge.points, 0, points);
-                    if (left.Length < 2) return false;
+                    if (left.Length < 2)
+                    {
+                        return false;
+                    }
+
                     Undo.RecordObject(edge, DeleteUndoName);
                     edge.points = left;
                     return true;
@@ -98,7 +121,11 @@ namespace Bun3.Unity.Colliders.Editor
         /// </summary>
         public static bool Move(Collider2D collider, ICollection<ColliderPoint> points, Vector2 worldDelta)
         {
-            if (points.Count == 0) return false;
+            if (points.Count == 0)
+            {
+                return false;
+            }
+
             Vector2 local = collider.transform.InverseTransformVector(worldDelta);
             switch (collider)
             {
@@ -107,13 +134,21 @@ namespace Bun3.Unity.Colliders.Editor
                     for (int p = 0; p < polygon.pathCount; p++)
                     {
                         var path = polygon.GetPath(p);
-                        if (Shift(path, p, points, local)) polygon.SetPath(p, path);
+                        if (Shift(path, p, points, local))
+                        {
+                            polygon.SetPath(p, path);
+                        }
                     }
+
                     return true;
                 case EdgeCollider2D edge:
                     Undo.RecordObject(edge, MoveUndoName);
                     var edgePoints = edge.points;
-                    if (Shift(edgePoints, 0, points, local)) edge.points = edgePoints;
+                    if (Shift(edgePoints, 0, points, local))
+                    {
+                        edge.points = edgePoints;
+                    }
+
                     return true;
                 default:
                     return false;
@@ -125,10 +160,15 @@ namespace Bun3.Unity.Colliders.Editor
             bool changed = false;
             for (int i = 0; i < path.Length; i++)
             {
-                if (!moved.Contains(new ColliderPoint(pathIndex, i))) continue;
+                if (!moved.Contains(new ColliderPoint(pathIndex, i)))
+                {
+                    continue;
+                }
+
                 path[i] += delta;
                 changed = true;
             }
+
             return changed;
         }
 

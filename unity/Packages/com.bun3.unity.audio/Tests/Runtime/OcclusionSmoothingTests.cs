@@ -9,7 +9,12 @@ namespace Bun3.Unity.Audio.Tests
 {
     public sealed class OcclusionSmoothingTests
     {
-        private readonly List<(int Slot, uint Generation, AutoResetUniTaskCompletionSource Completion, Action<SoundHandle> Callback)> _scratch = new();
+        private readonly List<(
+            int Slot,
+            uint Generation,
+            AutoResetUniTaskCompletionSource Completion,
+            Action<SoundHandle> Callback
+        )> _scratch = new();
 
         private static SoundDef LoopingDef()
         {

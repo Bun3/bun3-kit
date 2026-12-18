@@ -16,8 +16,15 @@ namespace Bun3.Gameplay.Editor.Tags
         /// <inheritdoc />
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (label is null) throw new ArgumentNullException(nameof(label));
+            if (property is null)
+            {
+                throw new ArgumentNullException(nameof(property));
+            }
+
+            if (label is null)
+            {
+                throw new ArgumentNullException(nameof(label));
+            }
 
             EditorGUI.BeginProperty(position, label, property);
             try
@@ -43,22 +50,20 @@ namespace Bun3.Gameplay.Editor.Tags
                     valueRect.xMax - ClearButtonWidth,
                     valueRect.y,
                     ClearButtonWidth,
-                    valueRect.height);
+                    valueRect.height
+                );
                 var dropdownRect = new Rect(
                     valueRect.x,
                     valueRect.y,
                     Math.Max(0f, valueRect.width - ClearButtonWidth - Spacing),
-                    valueRect.height);
+                    valueRect.height
+                );
 
                 var previousMixed = EditorGUI.showMixedValue;
                 EditorGUI.showMixedValue = isMixed;
                 try
                 {
-                    if (EditorGUI.DropdownButton(
-                        dropdownRect,
-                        content,
-                        FocusType.Keyboard,
-                        EditorStyles.popup))
+                    if (EditorGUI.DropdownButton(dropdownRect, content, FocusType.Keyboard, EditorStyles.popup))
                     {
                         OpenPicker(property, initialPath);
                     }
@@ -72,10 +77,7 @@ namespace Bun3.Gameplay.Editor.Tags
                 {
                     if (GUI.Button(clearRect, new GUIContent("×", "Clear to None."), EditorStyles.miniButton))
                     {
-                        ApplyPath(
-                            property.serializedObject.targetObjects,
-                            property.propertyPath,
-                            string.Empty);
+                        ApplyPath(property.serializedObject.targetObjects, property.propertyPath, string.Empty);
                     }
                 }
             }
@@ -85,11 +87,13 @@ namespace Bun3.Gameplay.Editor.Tags
             }
         }
 
-        internal static string GetInitialPickerPath(
-            SerializedProperty property,
-            out bool isMixed)
+        internal static string GetInitialPickerPath(SerializedProperty property, out bool isMixed)
         {
-            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (property is null)
+            {
+                throw new ArgumentNullException(nameof(property));
+            }
+
             var pathProperty = property.FindPropertyRelative("_path")
                 ?? throw new ArgumentException("GameplayTagRef path property is missing.", nameof(property));
             isMixed = pathProperty.hasMultipleDifferentValues;
@@ -99,28 +103,47 @@ namespace Bun3.Gameplay.Editor.Tags
         internal static bool ApplyPath(
             IReadOnlyList<UnityEngine.Object> targets,
             string propertyPath,
-            string selectedPath)
+            string selectedPath
+        )
         {
-            if (targets is null) throw new ArgumentNullException(nameof(targets));
-            if (propertyPath is null) throw new ArgumentNullException(nameof(propertyPath));
-            if (selectedPath is null) throw new ArgumentNullException(nameof(selectedPath));
+            if (targets is null)
+            {
+                throw new ArgumentNullException(nameof(targets));
+            }
 
-            var canonicalPath = selectedPath.Length == 0
-                ? string.Empty
-                : new GameplayTagRef(selectedPath).Path;
+            if (propertyPath is null)
+            {
+                throw new ArgumentNullException(nameof(propertyPath));
+            }
+
+            if (selectedPath is null)
+            {
+                throw new ArgumentNullException(nameof(selectedPath));
+            }
+
+            var canonicalPath = selectedPath.Length == 0 ? string.Empty : new GameplayTagRef(selectedPath).Path;
             var liveTargets = new List<UnityEngine.Object>(targets.Count);
             for (var index = 0; index < targets.Count; index++)
             {
-                if (targets[index] != null) liveTargets.Add(targets[index]);
+                if (targets[index] != null)
+                {
+                    liveTargets.Add(targets[index]);
+                }
             }
 
-            if (liveTargets.Count == 0) return false;
+            if (liveTargets.Count == 0)
+            {
+                return false;
+            }
 
             var serialized = new SerializedObject(liveTargets.ToArray());
             serialized.UpdateIfRequiredOrScript();
             var referenceProperty = serialized.FindProperty(propertyPath);
             var pathProperty = referenceProperty?.FindPropertyRelative("_path");
-            if (pathProperty is null) return false;
+            if (pathProperty is null)
+            {
+                return false;
+            }
 
             pathProperty.stringValue = canonicalPath;
             serialized.ApplyModifiedProperties();
@@ -131,10 +154,9 @@ namespace Bun3.Gameplay.Editor.Tags
         {
             var targets = (UnityEngine.Object[])property.serializedObject.targetObjects.Clone();
             var propertyPath = property.propertyPath;
-            GameplayTagPickerWindow.ShowLive(
-                GameplayTagRefInspectorWorkspace.OpenCurrent,
-                initialPath,
-                selected => ApplyPath(targets, propertyPath, selected));
+            GameplayTagPickerWindow.ShowLive(GameplayTagRefInspectorWorkspace.OpenCurrent, initialPath, selected =>
+                ApplyPath(targets, propertyPath, selected)
+            );
         }
     }
 }

@@ -33,7 +33,8 @@ namespace Bun3.State
                 if (_completionFailed)
                 {
                     throw new InvalidOperationException(
-                        "The previous state completion failed; record a new change to start a fresh cycle.");
+                        "The previous state completion failed; record a new change to start a fresh cycle."
+                    );
                 }
 
                 return;
@@ -89,10 +90,16 @@ namespace Bun3.State
 
             internal void Add(Exception error)
             {
-                if (_first == null) _first = ExceptionDispatchInfo.Capture(error);
+                if (_first == null)
+                {
+                    _first = ExceptionDispatchInfo.Capture(error);
+                }
                 else
                 {
-                    _multiple ??= new List<Exception> { _first.SourceException };
+                    _multiple ??= new List<Exception>
+                    {
+                        _first.SourceException
+                    };
                     _multiple.Add(error);
                 }
             }
@@ -100,14 +107,21 @@ namespace Bun3.State
             internal void Throw()
             {
                 if (_multiple != null)
+                {
                     throw new AggregateException("Multiple state completion operations failed.", _multiple);
+                }
+
                 _first?.Throw();
             }
         }
 
         private void BeginRecord()
         {
-            if (!_completed) return;
+            if (!_completed)
+            {
+                return;
+            }
+
             _completed = false;
             _completionFailed = false;
         }
@@ -126,8 +140,15 @@ namespace Bun3.State
                 Index = index;
             }
 
-            internal IUndoBuffer Buffer { get; }
-            internal int Index { get; }
+            internal IUndoBuffer Buffer
+            {
+                get;
+            }
+
+            internal int Index
+            {
+                get;
+            }
         }
     }
 }

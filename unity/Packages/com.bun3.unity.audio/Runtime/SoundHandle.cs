@@ -35,8 +35,8 @@ namespace Bun3.Unity.Audio
         /// Invalid handles complete immediately. One awaiter per voice; a second concurrent
         /// WaitAsync on the same voice is unsupported.
         /// </summary>
-        public UniTask WaitAsync(System.Threading.CancellationToken ct = default)
-            => Owner == null ? UniTask.CompletedTask : Owner.WaitInternal(this, ct);
+        public UniTask WaitAsync(System.Threading.CancellationToken ct = default) =>
+            Owner == null ? UniTask.CompletedTask : Owner.WaitInternal(this, ct);
 
         /// <summary>Begins a fade-out and completes when it finishes. Invalid handles complete immediately.</summary>
         public UniTask StopAsync(float fadeOut, System.Threading.CancellationToken ct = default)
@@ -45,6 +45,7 @@ namespace Bun3.Unity.Audio
             {
                 return UniTask.CompletedTask;
             }
+
             var wait = Owner.WaitInternal(this, ct);
             Owner.Stop(this, fadeOut);
             return wait;

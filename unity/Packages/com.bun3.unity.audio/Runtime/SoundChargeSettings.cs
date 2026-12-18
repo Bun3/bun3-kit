@@ -32,6 +32,7 @@ namespace Bun3.Unity.Audio
             {
                 return 1f;
             }
+
             return curve.Evaluate(float.IsNaN(progress) ? 0f : Mathf.Clamp01(progress));
         }
     }

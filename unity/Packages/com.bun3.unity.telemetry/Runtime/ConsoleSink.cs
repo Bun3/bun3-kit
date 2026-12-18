@@ -14,12 +14,18 @@ namespace Bun3.Unity.Telemetry
         /// <inheritdoc />
         public void Write(TelemetryRecord record)
         {
-            if (record.Category == TelemetryCategory.EngineLog) return;
+            if (record.Category == TelemetryCategory.EngineLog)
+            {
+                return;
+            }
+
             Debug.Log(ZString.Concat("[Bun3.Telemetry] ", TelemetryJson.RecordLine(record)));
         }
 
         /// <inheritdoc />
-        public void Tick(double now) { }
+        public void Tick(double now)
+        {
+        }
 
         /// <inheritdoc />
         public UniTask FlushAsync(TimeSpan timeout) => UniTask.CompletedTask;

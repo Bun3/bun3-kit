@@ -21,7 +21,11 @@ namespace Bun3.Gameplay.Tags
         /// <exception cref="ArgumentException">The tag path syntax is invalid.</exception>
         public GameplayTagRef(string path)
         {
-            if (path is null) throw new ArgumentNullException(nameof(path));
+            if (path is null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
+
             if (path.Length == 0)
             {
                 _path = string.Empty;
@@ -49,7 +53,11 @@ namespace Bun3.Gameplay.Tags
         /// <exception cref="ArgumentNullException"><paramref name="catalog"/> is null.</exception>
         public bool TryResolve(TagCatalog catalog, out GameplayTag tag)
         {
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
             if (IsEmpty)
             {
                 tag = GameplayTag.None;
@@ -73,8 +81,16 @@ namespace Bun3.Gameplay.Tags
         /// <exception cref="KeyNotFoundException">The tag path is not in the current catalog.</exception>
         public GameplayTag ResolveRequired(TagCatalog catalog)
         {
-            if (catalog is null) throw new ArgumentNullException(nameof(catalog));
-            if (IsEmpty) return GameplayTag.None;
+            if (catalog is null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            if (IsEmpty)
+            {
+                return GameplayTag.None;
+            }
+
             if (!TagName.TryFold(Path, out _))
             {
                 throw new ArgumentException("Invalid serialized tag path syntax.", nameof(Path));
@@ -86,8 +102,7 @@ namespace Bun3.Gameplay.Tags
         /// <summary>Checks whether the serialized paths of two references are ordinally equal.</summary>
         /// <param name="other">Reference to compare with.</param>
         /// <returns>True if the paths are equal.</returns>
-        public bool Equals(GameplayTagRef other) =>
-            string.Equals(Path, other.Path, StringComparison.Ordinal);
+        public bool Equals(GameplayTagRef other) => string.Equals(Path, other.Path, StringComparison.Ordinal);
 
         /// <summary>Checks whether the given object is a reference with the same path.</summary>
         /// <param name="obj">Object to compare with.</param>

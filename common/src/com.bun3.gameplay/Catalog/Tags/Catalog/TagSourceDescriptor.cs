@@ -9,23 +9,38 @@ namespace Bun3.Gameplay.Tags.Catalog
     public sealed class TagSourceDescriptor
     {
         /// <summary>Tag source identifier.</summary>
-        public string SourceId { get; }
+        public string SourceId
+        {
+            get;
+        }
 
         /// <summary>Source name shown to users.</summary>
-        public string DisplayName { get; }
+        public string DisplayName
+        {
+            get;
+        }
 
         /// <summary>Delivery kind of the source.</summary>
-        public TagSourceKind Kind { get; }
+        public TagSourceKind Kind
+        {
+            get;
+        }
 
         /// <summary>Whether the source is read-only.</summary>
-        public bool IsReadOnly { get; }
+        public bool IsReadOnly
+        {
+            get;
+        }
 
         /// <summary>Creates a validated tag source descriptor.</summary>
         public TagSourceDescriptor(string sourceId, string displayName, TagSourceKind kind, bool isReadOnly)
         {
             if (!IsValidSourceId(sourceId))
             {
-                throw new ArgumentException("A source ID must be lowercase alphanumeric segments joined by dots or hyphens.", nameof(sourceId));
+                throw new ArgumentException(
+                    "A source ID must be lowercase alphanumeric segments joined by dots or hyphens.",
+                    nameof(sourceId)
+                );
             }
 
             if (string.IsNullOrWhiteSpace(displayName))
@@ -37,14 +52,20 @@ namespace Bun3.Gameplay.Tags.Catalog
             {
                 if (!string.Equals(sourceId, "game", StringComparison.Ordinal) || isReadOnly)
                 {
-                    throw new ArgumentException("A GameJson source must have the ID \"game\" and be editable.", nameof(sourceId));
+                    throw new ArgumentException(
+                        "A GameJson source must have the ID \"game\" and be editable.",
+                        nameof(sourceId)
+                    );
                 }
             }
             else
             {
                 if (string.Equals(sourceId, "game", StringComparison.Ordinal) || !isReadOnly)
                 {
-                    throw new ArgumentException("Sources other than the \"game\" ID must be read-only.", nameof(sourceId));
+                    throw new ArgumentException(
+                        "Sources other than the \"game\" ID must be read-only.",
+                        nameof(sourceId)
+                    );
                 }
 
                 if (kind != TagSourceKind.PackageJson && kind != TagSourceKind.Native)
@@ -61,7 +82,11 @@ namespace Bun3.Gameplay.Tags.Catalog
 
         private static bool IsValidSourceId(string? value)
         {
-            if (string.IsNullOrEmpty(value)) return false;
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
             var sourceId = value!;
             var previousWasSeparator = true;
             for (var i = 0; i < sourceId.Length; i++)

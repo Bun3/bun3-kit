@@ -11,7 +11,8 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         public readonly Dictionary<uint, uint> Groups = new Dictionary<uint, uint>();
         public readonly Dictionary<uint, ulong> RemoteIds = new Dictionary<uint, ulong>();
         public readonly Queue<(uint Connection, byte[] Data)> Inbox = new Queue<(uint Connection, byte[] Data)>();
-        public readonly List<(uint Connection, int Flags, byte[] Data)> Sent = new List<(uint Connection, int Flags, byte[] Data)>();
+        public readonly List<(uint Connection, int Flags, byte[] Data)> Sent =
+            new List<(uint Connection, int Flags, byte[] Data)>();
         public uint ListenSocket = 10;
         public uint PollGroup = 20;
         public uint OutgoingConnection = 30;
@@ -21,14 +22,25 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         public ulong ConnectedTo;
         public EResult SendResult = EResult.k_EResultOK;
 
-        public bool IsAvailable { get; set; } = true;
+        public bool IsAvailable
+        {
+            get;
+            set;
+        } = true;
+
         public event Action<SteamConnectionStatus> StatusChanged;
 
         public void InitRelayNetworkAccess() => RelayInits++;
+
         public uint CreateListenSocket(int virtualPort) => ListenSocket;
+
         public void CloseListenSocket(uint socket) => ListenSocketClosed = true;
+
         public uint CreatePollGroup() => PollGroup;
-        public void DestroyPollGroup(uint group) { }
+
+        public void DestroyPollGroup(uint group)
+        {
+        }
 
         public uint Connect(ulong steamId, int virtualPort)
         {
@@ -43,7 +55,9 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         }
 
         public void SetPollGroup(uint connection, uint group) => Groups[connection] = group;
+
         public void Close(uint connection, bool linger) => Closed.Add(connection);
+
         public ulong GetRemoteSteamId(uint connection) => RemoteIds.TryGetValue(connection, out ulong id) ? id : 0;
 
         public EResult Send(uint connection, ArraySegment<byte> payload, int flags)
@@ -56,9 +70,17 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         {
             size = 0;
             connection = 0;
-            if (Inbox.Count == 0) return false;
+            if (Inbox.Count == 0)
+            {
+                return false;
+            }
+
             var (from, data) = Inbox.Dequeue();
-            if (buffer.Length < data.Length) buffer = new byte[data.Length];
+            if (buffer.Length < data.Length)
+            {
+                buffer = new byte[data.Length];
+            }
+
             Buffer.BlockCopy(data, 0, buffer, 0, data.Length);
             size = data.Length;
             connection = from;
@@ -66,6 +88,7 @@ namespace Bun3.Unity.Steam.Ngo.Tests
         }
 
         public void DiscardReceived() => Inbox.Clear();
+
         public int GetPing(uint connection)
         {
             PingCalls++;

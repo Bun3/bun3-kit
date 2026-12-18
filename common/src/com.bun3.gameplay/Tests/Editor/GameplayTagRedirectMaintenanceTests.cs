@@ -18,21 +18,37 @@ namespace Bun3.Gameplay.Unity.Tests
         {
             var redirects = new[]
             {
+                new GameplayTagRedirectRowModel("game", "Game", "State.Killed", "State.Dead", false, false),
+                new GameplayTagRedirectRowModel("game", "Game", "Ability.Old", "Ability.New", false, false),
                 new GameplayTagRedirectRowModel(
-                    "game", "Game", "State.Killed", "State.Dead", false, false),
-                new GameplayTagRedirectRowModel(
-                    "game", "Game", "Ability.Old", "Ability.New", false, false),
-                new GameplayTagRedirectRowModel(
-                    "bun3.gameplay", "Bun3.Gameplay", "Framework.Old", "Ability.New", true, false)
+                    "bun3.gameplay",
+                    "Bun3.Gameplay",
+                    "Framework.Old",
+                    "Ability.New",
+                    true,
+                    false
+                ),
             };
-            var result = GameplayTagReferenceSearchResult.Complete(new[]
-            {
-                new GameplayTagReferenceMatch(
-                    "State.Killed", "C:/Project/Assets/A.prefab", "Assets/A.prefab", 7, "State.Killed")
-            });
+            var result = GameplayTagReferenceSearchResult.Complete(
+                new[]
+                {
+                    new GameplayTagReferenceMatch(
+                        "State.Killed",
+                        "C:/Project/Assets/A.prefab",
+                        "Assets/A.prefab",
+                        7,
+                        "State.Killed"
+                    ),
+                }
+            );
 
-            Assert.That(GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, result),
-                Is.EqualTo(new[] { "Ability.Old" }));
+            Assert.That(
+                GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, result),
+                Is.EqualTo(new[]
+                {
+                    "Ability.Old"
+                })
+            );
         }
 
         /// <summary>Verifies the per-source redirect projection orders by source ID and old path and preserves shadow state.</summary>
@@ -45,10 +61,13 @@ namespace Bun3.Gameplay.Unity.Tests
                     new TagSourceDescriptor("game", "Game", TagSourceKind.GameJson, false),
                     "GameplayTags.json",
                     Array.Empty<TagSourceTag>(),
-                    new[] { new TagSourceRedirect("z.old", "active.tag") }),
+                    new[]
+                    {
+                        new TagSourceRedirect("z.old", "active.tag")
+                    }
+                ),
                 new TagSourceDocument(
-                    new TagSourceDescriptor(
-                        "bun3.gameplay", "Bun3.Gameplay", TagSourceKind.PackageJson, true),
+                    new TagSourceDescriptor("bun3.gameplay", "Bun3.Gameplay", TagSourceKind.PackageJson, true),
                     "Bun3.Gameplay.tags.json",
                     new[]
                     {
@@ -58,23 +77,28 @@ namespace Bun3.Gameplay.Unity.Tests
                     new[]
                     {
                         new TagSourceRedirect("active.tag", "active.tag.child"),
-                        new TagSourceRedirect("a.old", "active.tag")
-                    })
+                        new TagSourceRedirect("a.old", "active.tag"),
+                    }
+                ),
             };
             var compilation = TagCatalogCompiler.Compile(
-                sources, new TagCatalogIdentity("redirect-tests", "0.0.0-dev"));
+                sources,
+                new TagCatalogIdentity("redirect-tests", "0.0.0-dev")
+            );
             Assert.That(compilation.Succeeded, Is.True);
-            var snapshot = new GameplayTagWorkspaceSnapshot(
-                compilation.Catalog!, compilation.Provenance!, sources);
+            var snapshot = new GameplayTagWorkspaceSnapshot(compilation.Catalog!, compilation.Provenance!, sources);
 
             var rows = GameplayTagRedirectMaintenance.CreateRows(snapshot);
 
-            Assert.That(rows.Select(row => (row.SourceId, row.From)), Is.EqualTo(new[]
-            {
-                ("bun3.gameplay", "a.old"),
-                ("bun3.gameplay", "active.tag"),
-                ("game", "z.old")
-            }));
+            Assert.That(
+                rows.Select(row => (row.SourceId, row.From)),
+                Is.EqualTo(new[]
+                {
+                    ("bun3.gameplay", "a.old"),
+                    ("bun3.gameplay", "active.tag"),
+                    ("game", "z.old")
+                })
+            );
             Assert.That(rows[1].IsReadOnly, Is.True);
             Assert.That(rows[1].IsShadowed, Is.True);
             Assert.That(rows[0].IsShadowed, Is.False);
@@ -88,28 +112,47 @@ namespace Bun3.Gameplay.Unity.Tests
             {
                 new EditableRedirectRow("State.Killed", "State.Dead"),
                 new EditableRedirectRow("Ability.Old", "Ability.New"),
-                new EditableRedirectRow("Item.Old", "Item.New")
+                new EditableRedirectRow("Item.Old", "Item.New"),
             };
-            var result = GameplayTagReferenceSearchResult.Complete(new[]
-            {
-                new GameplayTagReferenceMatch(
-                    "ability.old", "C:/Project/Assets/A.prefab", "Assets/A.prefab", 3, "ability.old")
-            });
+            var result = GameplayTagReferenceSearchResult.Complete(
+                new[]
+                {
+                    new GameplayTagReferenceMatch(
+                        "ability.old",
+                        "C:/Project/Assets/A.prefab",
+                        "Assets/A.prefab",
+                        3,
+                        "ability.old"
+                    ),
+                }
+            );
 
-            Assert.That(GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, result),
-                Is.EqualTo(new[] { "State.Killed", "Item.Old" }));
+            Assert.That(
+                GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, result),
+                Is.EqualTo(new[]
+                {
+                    "State.Killed",
+                    "Item.Old"
+                })
+            );
         }
 
         /// <summary>Verifies an incomplete search produces no cleanup candidates.</summary>
         [Test]
         public void Incomplete_scan_cannot_produce_cleanup_candidates()
         {
-            var redirects = new[] { new EditableRedirectRow("State.Killed", "State.Dead") };
+            var redirects = new[]
+            {
+                new EditableRedirectRow("State.Killed", "State.Dead")
+            };
             var incomplete = GameplayTagReferenceSearchResult.Incomplete(
-                cancelled: true, errors: Array.Empty<string>());
+                cancelled: true,
+                errors: Array.Empty<string>()
+            );
 
-            Assert.Throws<InvalidOperationException>(
-                () => GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, incomplete));
+            Assert.Throws<InvalidOperationException>(() =>
+                GameplayTagRedirectMaintenance.GetUnreferencedSources(redirects, incomplete)
+            );
         }
 
         /// <summary>Verifies referenced-redirect dialog results convert to explicit decisions.</summary>
@@ -119,7 +162,9 @@ namespace Bun3.Gameplay.Unity.Tests
         [TestCase(1, ReferencedRedirectDecision.Cancel)]
         [TestCase(2, ReferencedRedirectDecision.RemoveAnyway)]
         public void Referenced_redirect_dialog_result_maps_to_an_explicit_decision(
-            int result, ReferencedRedirectDecision expected)
+            int result,
+            ReferencedRedirectDecision expected
+        )
         {
             Assert.That(GameplayTagRedirectMaintenance.MapReferencedDialogResult(result), Is.EqualTo(expected));
         }
@@ -128,19 +173,26 @@ namespace Bun3.Gameplay.Unity.Tests
         [Test]
         public void Unknown_dialog_result_is_rejected()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => GameplayTagRedirectMaintenance.MapReferencedDialogResult(3));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                GameplayTagRedirectMaintenance.MapReferencedDialogResult(3)
+            );
         }
 
         /// <summary>Verifies the cleanup warning always mentions uninspected external data.</summary>
         [Test]
         public void Cleanup_warning_always_names_the_unscanned_external_data()
         {
-            Assert.That(GameplayTagRedirectMaintenance.NoProjectReferencesWarning,
-                Does.StartWith("No project references were found."));
-            Assert.That(GameplayTagRedirectMaintenance.ExternalDataScopeWarning,
-                Does.Contain("Save data").And.Contain("server configuration")
-                    .And.Contain("external files").And.Contain("deployed builds"));
+            Assert.That(
+                GameplayTagRedirectMaintenance.NoProjectReferencesWarning,
+                Does.StartWith("No project references were found.")
+            );
+            Assert.That(
+                GameplayTagRedirectMaintenance.ExternalDataScopeWarning,
+                Does.Contain("Save data")
+                    .And.Contain("server configuration")
+                    .And.Contain("external files")
+                    .And.Contain("deployed builds")
+            );
         }
     }
 }

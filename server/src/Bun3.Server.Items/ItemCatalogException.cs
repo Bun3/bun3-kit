@@ -6,12 +6,14 @@ namespace Bun3.Server.Items
     public sealed class ItemCatalogException : Exception
     {
         /// <summary>Creates the exception with a message.</summary>
-        public ItemCatalogException(string message) : base(message)
+        public ItemCatalogException(string message)
+            : base(message)
         {
         }
 
         /// <summary>Creates the exception with a message and inner exception.</summary>
-        public ItemCatalogException(string message, Exception innerException) : base(message, innerException)
+        public ItemCatalogException(string message, Exception innerException)
+            : base(message, innerException)
         {
         }
     }

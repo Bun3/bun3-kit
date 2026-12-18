@@ -38,7 +38,12 @@ namespace Bun3.Common.Tests
         [Test]
         public void DirectlyConstructed_DisposeIsNoOp()
         {
-            var list = new PooledList<byte> { 1, 2, 3 };
+            var list = new PooledList<byte>
+            {
+                1,
+                2,
+                3
+            };
             Assert.DoesNotThrow(() => list.Dispose());
             Assert.DoesNotThrow(() => list.Dispose());
         }
@@ -49,7 +54,10 @@ namespace Bun3.Common.Tests
             var pool = new ConcurrentObjectPool<PooledList<short>>(maxRetainedCount: 4);
             var list = pool.Get();
             for (short i = 0; i < 5; i++)
+            {
                 list.Add(i);
+            }
+
             list.Dispose(); // 5 > 4 — dropped, not pooled
 
             var next = pool.Get();
@@ -63,7 +71,10 @@ namespace Bun3.Common.Tests
             var pool = new ConcurrentObjectPool<PooledList<long>>(maxRetainedCount: 4);
             var list = pool.Get();
             for (long i = 0; i < 4; i++)
+            {
                 list.Add(i);
+            }
+
             list.Dispose(); // 4 <= 4 — pooled
 
             var next = pool.Get();
@@ -88,6 +99,7 @@ namespace Bun3.Common.Tests
                 Assert.That(greetings.Count, Is.EqualTo(2));
                 first = greetings[0];
             }
+
             Assert.That(first, Is.EqualTo("hello"));
 
             var reused = PooledList<string>.Get();

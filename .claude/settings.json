@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "cleaning-repository-artifacts@bun3-skills": true,
+    "writing-gitmoji-commits@bun3-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "bun3-skills": {
+      "source": {
+        "source": "github",
+        "repo": "Bun3/ai-skills"
+      }
+    }
+  }
+}

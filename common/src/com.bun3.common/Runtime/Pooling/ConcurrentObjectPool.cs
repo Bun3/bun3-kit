@@ -10,13 +10,21 @@ namespace Bun3.Common.Pooling
     /// lock free. Size is tracked with an <see cref="Interlocked"/> counter instead of
     /// <c>ConcurrentBag.Count</c>, which would lock and walk every thread-local queue.
     /// </summary>
-    public class ConcurrentObjectPool<T> : IObjectPool<T> where T : class, IPooledObject<T>, new()
+    public class ConcurrentObjectPool<T> : IObjectPool<T>
+        where T : class, IPooledObject<T>, new()
     {
         private readonly ConcurrentBag<T> _items = new ConcurrentBag<T>();
         private int _count;
 
-        public int MaxCapacity { get; }
-        public int MaxRetainedCount { get; }
+        public int MaxCapacity
+        {
+            get;
+        }
+
+        public int MaxRetainedCount
+        {
+            get;
+        }
 
         /// <param name="maxCapacity">
         /// Most items the pool retains; further releases are dropped. Values &lt;= 0 select
@@ -25,18 +33,21 @@ namespace Bun3.Common.Pooling
         /// <param name="maxRetainedCount">See <see cref="IObjectPool{T}.MaxRetainedCount"/>.</param>
         public ConcurrentObjectPool(int maxCapacity = 0, int maxRetainedCount = 8192)
         {
-            MaxCapacity = maxCapacity > 0
-                ? maxCapacity
-                : Math.Max(32, 2 * Environment.ProcessorCount);
+            MaxCapacity = maxCapacity > 0 ? maxCapacity : Math.Max(32, 2 * Environment.ProcessorCount);
             MaxRetainedCount = maxRetainedCount;
         }
 
         public T Get()
         {
             if (_items.TryTake(out var item))
+            {
                 Interlocked.Decrement(ref _count);
+            }
             else
+            {
                 item = new T();
+            }
+
             item.SetPool(this);
             return item;
         }
@@ -53,6 +64,7 @@ namespace Bun3.Common.Pooling
                 Interlocked.Decrement(ref _count);
                 return;
             }
+
             _items.Add(item);
         }
     }

@@ -17,9 +17,9 @@ public class ItemTransferTests
     private const uint FlagLocked = 1u << 0;
 
     private ItemCatalog<string> _catalog = null!;
-    private ItemId _gold;      // stackable, unbounded
-    private ItemId _potion;    // stackable, maxCount 10
-    private ItemId _sword;     // unstackable, max 3
+    private ItemId _gold; // stackable, unbounded
+    private ItemId _potion; // stackable, maxCount 10
+    private ItemId _sword; // unstackable, max 3
     private long _nextId;
     private ItemInventory<ItemState> _bag = null!;
     private ItemInventory<ItemState> _warehouse = null!;
@@ -50,7 +50,7 @@ public class ItemTransferTests
         _bag.TryAdd(_sword, 2, created);
         created[0].State.Level = 7;
         var movedId = created[0].InstanceId;
-        _bag.DrainChanges(new List<ItemChange<ItemState>>());   // simulate save — INSERT completed
+        _bag.DrainChanges(new List<ItemChange<ItemState>>()); // simulate save — INSERT completed
 
         Assert.That(_bag.TryTransferByInstance(_warehouse, movedId), Is.EqualTo(InventoryError.None));
         Assert.That(_bag.GetQuantity(_sword), Is.EqualTo(BigNum.One));
@@ -87,7 +87,11 @@ public class ItemTransferTests
         _bag.TryAdd(_gold, 100, created);
         created[0].Flags = FlagLocked;
 
-        Assert.That(_bag.TryTransfer(_warehouse, _sword, 2), Is.EqualTo(InventoryError.Insufficient), "only 1 unlocked");
+        Assert.That(
+            _bag.TryTransfer(_warehouse, _sword, 2),
+            Is.EqualTo(InventoryError.Insufficient),
+            "only 1 unlocked"
+        );
         Assert.That(_bag.TryTransferByInstance(_warehouse, created[0].InstanceId), Is.EqualTo(InventoryError.Locked));
         Assert.That(_bag.TryTransfer(_warehouse, _gold, 200), Is.EqualTo(InventoryError.Insufficient));
         Assert.That(_bag.GetQuantity(_sword), Is.EqualTo((BigNum)2));
@@ -114,10 +118,18 @@ public class ItemTransferTests
     public void Transfer_notifies_both_sides_with_balances()
     {
         var log = new List<(string Side, BigNum Delta, BigNum Balance)>();
-        var source = new ItemInventory<ItemState>(_catalog, () => ++_nextId, _ => new ItemState(),
-            onApplied: applied => log.Add(("src", applied[0].Delta, applied[0].Balance)));
-        var target = new ItemInventory<ItemState>(_catalog, () => ++_nextId, _ => new ItemState(),
-            onApplied: applied => log.Add(("dst", applied[0].Delta, applied[0].Balance)));
+        var source = new ItemInventory<ItemState>(
+            _catalog,
+            () => ++_nextId,
+            _ => new ItemState(),
+            onApplied: applied => log.Add(("src", applied[0].Delta, applied[0].Balance))
+        );
+        var target = new ItemInventory<ItemState>(
+            _catalog,
+            () => ++_nextId,
+            _ => new ItemState(),
+            onApplied: applied => log.Add(("dst", applied[0].Delta, applied[0].Balance))
+        );
         source.TryAdd(_gold, 100);
         log.Clear();
 
@@ -133,9 +145,17 @@ public class ItemTransferTests
         var transactionA = new Transaction();
         var transactionB = new Transaction();
         var inventoryA = new ItemInventory<ItemState>(
-            _catalog, () => ++_nextId, _ => new ItemState(), transaction: transactionA);
+            _catalog,
+            () => ++_nextId,
+            _ => new ItemState(),
+            transaction: transactionA
+        );
         var inventoryB = new ItemInventory<ItemState>(
-            _catalog, () => ++_nextId, _ => new ItemState(), transaction: transactionB);
+            _catalog,
+            () => ++_nextId,
+            _ => new ItemState(),
+            transaction: transactionB
+        );
 
         var created = new List<ItemInstance<ItemState>>();
         inventoryA.TryAdd(_sword, 1, created);
@@ -153,7 +173,10 @@ public class ItemTransferTests
             x.Flags = 4;
         } // disposed without Commit — should roll back too
 
-        Assert.That(x.Flags, Is.EqualTo(0u),
-            "a stale TxToken from inventory A must not collide with inventory B's independent counter");
+        Assert.That(
+            x.Flags,
+            Is.EqualTo(0u),
+            "a stale TxToken from inventory A must not collide with inventory B's independent counter"
+        );
     }
 }

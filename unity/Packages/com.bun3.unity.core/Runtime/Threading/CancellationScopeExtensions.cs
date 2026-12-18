@@ -21,7 +21,10 @@ namespace Bun3.Unity.Core.Threading
         public static CancellationScope CreateCancellationScope(this MonoBehaviour owner)
         {
             if (owner == null)
+            {
                 throw new ArgumentNullException(nameof(owner));
+            }
+
             return CancellationScope.Create(owner.destroyCancellationToken);
         }
 
@@ -34,9 +37,15 @@ namespace Bun3.Unity.Core.Threading
         public static void Run(this CancellationScope scope, Func<CancellationToken, UniTask> operation)
         {
             if (scope == null)
+            {
                 throw new ArgumentNullException(nameof(scope));
+            }
+
             if (operation == null)
+            {
                 throw new ArgumentNullException(nameof(operation));
+            }
+
             operation(scope.Token).Forget();
         }
     }

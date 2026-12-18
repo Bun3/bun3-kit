@@ -19,7 +19,10 @@ namespace Bun3.Unity.Core.Tests
         [TearDown]
         public void TearDown()
         {
-            if (go != null) Object.DestroyImmediate(go);
+            if (go != null)
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]
